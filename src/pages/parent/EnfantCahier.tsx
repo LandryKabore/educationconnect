@@ -1,4 +1,7 @@
 import { CahierFeedView } from "@/components/CahierFeedView";
+import { isNativeApp } from "@/lib/platform";
+import { ParentChildScreen } from "@/native/parent/child";
+import { StudentCahier } from "@/native/eleve/StudentCahier";
 import { EmptyState, PageHeader } from "@/components/ui";
 import {
   childDisplayName,
@@ -12,7 +15,7 @@ import {
 } from "@/pages/parent/ParentChildGate";
 
 /** Parent: the lesson log of the child's class. */
-export default function EnfantCahier() {
+function EnfantCahierWeb() {
   const id = useParentChildParams();
   const { data: link, isLoading: linkLoading } = useParentChildLink(id);
   const childName = childDisplayName(link?.profils);
@@ -35,5 +38,16 @@ export default function EnfantCahier() {
         )}
       </div>
     </ParentChildGate>
+  );
+}
+
+/** Android: the iOS child tab (ChildGate + sticky child bar + the student screen for this child); web: unchanged. */
+export default function EnfantCahier() {
+  return isNativeApp() ? (
+    <ParentChildScreen page="cahier">
+      <StudentCahier />
+    </ParentChildScreen>
+  ) : (
+    <EnfantCahierWeb />
   );
 }

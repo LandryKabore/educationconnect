@@ -3,6 +3,7 @@ import { addDays, addWeeks, format, startOfWeek } from "date-fns";
 import { fr } from "date-fns/locale";
 import { CalendarClock, Calendar, ChevronRight, CircleHelp, Clock, CupSoda, Download, List as ListIcon, MapPin, SunMedium, User } from "lucide-react";
 import { coachTarget, TourHelpButton, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
+import { useChildSwitchStep, useChildView } from "@/native/parent/child";
 import { dbDayOfWeek } from "@/lib/timetableSchedule";
 import { timeToMinutes } from "@/lib/timetableConflicts";
 import { formatRoomLabel } from "@/lib/timetableLayout";
@@ -147,7 +148,19 @@ export function TimetableNative({
     { id: "edt.pdf", icon: <Download />, title: "Télécharger", message: "Télécharge ou partage ton emploi du temps de la semaine en PDF." },
     { id: "edt.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touche ce bouton à tout moment pour relancer la visite." },
   ];
-  const tour = useTabTour("emploi-du-temps.v4", tourSteps);
+  // parent (Android): the child's timetable, « vous » wording of iOS TimetableView
+  const child = useChildView();
+  const sw = useChildSwitchStep("l’emploi du temps");
+  const parentSteps: CoachMarkStep[] = sw.withStep([
+    { id: "edt.scope", icon: <Calendar />, title: "Jour ou semaine", message: "Voyez la journée heure par heure, ou toute la semaine d’un coup." },
+    { id: "edt.days", icon: <CalendarClock />, title: "Choisir un jour", message: "Touchez un jour, ou glissez la journée vers la gauche ou la droite. Les points montrent combien de cours il y a." },
+    tourSteps[2]!,
+    { id: "edt.timeline", icon: <ListIcon />, title: "La journée heure par heure", message: "Chaque cours avec son heure, son professeur et sa salle. Le cours en cours et le prochain sont signalés ; les cours passés sont grisés, les récréations et la pause déjeuner sont nommées." },
+    { id: "edt.pdf", icon: <Download />, title: "Télécharger", message: "Téléchargez ou partagez l’emploi du temps de la semaine en PDF." },
+    { id: "edt.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+  ]);
+  const tour = useTabTour("emploi-du-temps.v4", () => (child ? parentSteps : tourSteps), { actionDone: sw.done });
+  sw.sync(tour.showing);
   useEffect(() => {
     if (onPdf) tour.autoStartOnce();
   }, [onPdf, tour]);

@@ -82,6 +82,7 @@ import MonBulletin from "@/pages/eleve/MonBulletin";
 import Enfants from "@/pages/parent/Enfants";
 import EnfantNotes from "@/pages/parent/EnfantNotes";
 const EnfantPresences = lazy(() => import("@/pages/parent/EnfantPresences"));
+const ParentTodoDetail = lazy(() => import("@/native/parent/ParentTodoDetail"));
 import EnfantBulletin from "@/pages/parent/EnfantBulletin";
 import EnfantEmploiDuTemps from "@/pages/parent/EnfantEmploiDuTemps";
 import {
@@ -664,6 +665,17 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["parent"]}>
               <EnfantExercicesPage />
+            </RequireAuth>
+          }
+        />
+        {/* Android: « Voir » of the parent home « À faire » (iOS ParentTodoDetailView) */}
+        <Route
+          path="/enfants/:id/a-faire/:kind"
+          element={
+            <RequireAuth roles={["parent"]}>
+              <Suspense fallback={<ScreenSkeleton />}>
+                <ParentTodoDetail />
+              </Suspense>
             </RequireAuth>
           }
         />

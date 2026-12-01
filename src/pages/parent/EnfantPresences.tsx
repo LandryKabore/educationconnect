@@ -1,4 +1,8 @@
 import { useEffect } from "react";
+import { isNativeApp } from "@/lib/platform";
+import { ParentChildScreen, useChildView } from "@/native/parent/child";
+import { AttendanceBoard } from "@/components/AttendanceBoard";
+import { deName } from "@/native/parent/child";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -9,7 +13,7 @@ import { fullName } from "@/lib/utils";
 import { AttendanceOverview } from "@/components/AttendanceOverview";
 import { EmptyState, PageHeader } from "@/components/ui";
 
-export default function EnfantPresences() {
+function EnfantPresencesWeb() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { markSeen } = usePresencePendingChanges();
@@ -65,6 +69,30 @@ export default function EnfantPresences() {
         enabled={!!link}
         audience="parent"
       />
+    </div>
+  );
+}
+
+/** Android: the iOS child tab (ChildGate + sticky child bar + the student screen for this child); web: unchanged. */
+export default function EnfantPresences() {
+  return isNativeApp() ? (
+    <ParentChildScreen page="presences">
+      <EnfantPresencesNative />
+    </ParentChildScreen>
+  ) : (
+    <EnfantPresencesWeb />
+  );
+}
+
+function EnfantPresencesNative() {
+  const child = useChildView()!;
+  const { markSeen } = usePresencePendingChanges();
+  useEffect(() => {
+    markSeen(child.id);
+  }, [child.id, markSeen]);
+  return (
+    <div className="pb-8">
+      <AttendanceBoard studentId={child.id} keyRoot="enfant-presences" audience="parent" title={`Présences ${deName(child.firstName)}`} childFirstName={child.firstName} />
     </div>
   );
 }

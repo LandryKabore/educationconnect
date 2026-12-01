@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui";
 import { isNativeApp } from "@/lib/platform";
 import { coachTarget, useTabTour, TourHelpButton, type CoachMarkStep } from "@/native/common/CoachMarks";
+import { useChildSwitchStep } from "@/native/parent/child";
 import { focusIds, pushHighlight, usePushFocus } from "@/native/common/push";
 import { WriteToSchoolButton } from "@/native/common/WriteToSchoolButton";
 import { BarChart3, CalendarDays, CircleHelp, Grid3x3, List, ListFilter, ShieldCheck } from "lucide-react";
@@ -89,7 +90,9 @@ export function AttendanceBoard({ studentId, keyRoot, audience, title, childFirs
     { id: "presence.subjects", icon: <BarChart3 />, title: "Par matière", message: isParent ? "Depuis le début de l’année : le taux de présence de chaque matière." : "Depuis le début de l’année : ton taux de présence dans chaque matière." },
     { id: "presence.help", icon: <CircleHelp />, title: "Revoir ce guide", message: isParent ? "Touchez ce bouton à tout moment pour relancer la visite." : "Touche ce bouton à tout moment pour relancer la visite." },
   ];
-  const tour = useTabTour("presences", tourSteps);
+  const sw = useChildSwitchStep("les présences");
+  const tour = useTabTour("presences", () => (isParent ? sw.withStep(tourSteps) : tourSteps), { actionDone: sw.done });
+  sw.sync(tour.showing);
 
   const overview = useAttendanceOverview(keyRoot, studentId, {
     from: period?.from ?? null,

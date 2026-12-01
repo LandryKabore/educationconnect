@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BarChart3, CalendarDays, ChevronDown, CircleHelp, ListFilter, Rows3, Table2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCompositionsPendingChanges } from "@/hooks/useCompositionRealtime";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { QueryError } from "@/components/QueryError";
 import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
+import { deName, useChildSwitchStep, useChildView } from "@/native/parent/child";
 import { focusIds, pushHighlight, usePushFocus } from "@/native/common/push";
 import {
   BannerStat, C, HOME_CARD, INK, IosBanner, MUTED, STICKY_BAR, Segmented,
@@ -25,6 +26,14 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "upcoming", label: "À venir" },
   { value: "ongoing", label: "En cours" },
   { value: "done", label: "Terminées" },
+];
+
+const PARENT_STEPS: CoachMarkStep[] = [
+  { id: "compo.stats", icon: <BarChart3 />, title: "En un coup d’œil", message: "Nombre de compositions de l’année, celles à venir et celle en cours." },
+  { id: "compo.filters", icon: <ListFilter />, title: "Filtrer", message: "Tout, à venir, en cours ou terminées." },
+  { id: "compo.timetable", icon: <Table2 />, title: "Emploi du temps de la composition", message: "La composition en cours ou la prochaine : chaque jour en colonne, chaque épreuve à son heure, une couleur par matière." },
+  { id: "compo.sessions", icon: <Rows3 />, title: "Toutes les compositions", message: "Chaque composition avec ses dates, son statut et la liste des épreuves. Les notes arrivent dans « Notes » une fois saisies." },
+  { id: "compo.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
 ];
 
 const STEPS: CoachMarkStep[] = [
@@ -51,7 +60,9 @@ function countdownChip(s: CompositionSession): { text: string; color: string } |
 
 export function CompositionsBoard() {
   const { user } = useAuth();
-  const sid = user?.id;
+  const child = useChildView();
+  const sid = child?.id ?? user?.id;
+  const sw = useChildSwitchStep("les compositions");
   const { markSeen } = useCompositionsPendingChanges();
   useEffect(() => {
     markSeen();
@@ -59,6 +70,8 @@ export function CompositionsBoard() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["native-eleve", "compositions", sid],
+    // parent: keep the screen (and its tour) in place while the next child loads
+    placeholderData: child ? keepPreviousData : undefined,
     enabled: !!sid,
     queryFn: async () => {
       const enrollment = await fetchEnrollment(sid!);
@@ -87,7 +100,8 @@ export function CompositionsBoard() {
       return (a.starts_on ?? "9999").localeCompare(b.starts_on ?? "9999");
     });
 
-  const tour = useTabTour("compositions", STEPS);
+  const tour = useTabTour("compositions", () => (child ? sw.withStep(PARENT_STEPS) : STEPS), { actionDone: sw.done });
+  sw.sync(tour.showing);
   useEffect(() => {
     if (!isLoading && data) tour.autoStartOnce();
   }, [isLoading, data, tour]);
@@ -102,7 +116,7 @@ export function CompositionsBoard() {
   });
 
   if (isLoading) return <ScreenSkeleton variant="list" label="Chargement des compositions…" />;
-  if (isError || !data) return <QueryError message="Impossible de charger tes compositions." onRetry={() => void refetch()} />;
+  if (isError || !data) return <QueryError message={child ? "Impossible de charger les compositions." : "Impossible de charger tes compositions."} onRetry={() => void refetch()} />;
 
   const toggle = (id: string) =>
     setExpanded((e) => {
@@ -116,7 +130,7 @@ export function CompositionsBoard() {
     <div className="space-y-4 pb-8">
       <IosBanner
         eyebrow={`Épreuves de fin de Trimestre${data.className ? ` · Classe ${data.className}` : ""}`}
-        title="Mes compositions"
+        title={child ? `Compositions ${deName(child.firstName)}` : "Mes compositions"}
         subtitle="Programme des compositions planifiées par l’établissement."
         onHelp={tour.start}
         helpCoach="compo.help"
@@ -129,7 +143,9 @@ export function CompositionsBoard() {
       </IosBanner>
 
       <p className={cn("rounded-[6px] bg-[#f0fdfa] p-3 text-[13px] dark:bg-teal-500/10", MUTED)}>
-        Chaque composition regroupe les épreuves de ta classe. Les notes apparaissent dans « Mes notes » une fois saisies.
+        {child
+          ? "Chaque composition regroupe les épreuves de la classe. Les notes apparaissent dans « Notes » une fois saisies."
+          : "Chaque composition regroupe les épreuves de ta classe. Les notes apparaissent dans « Mes notes » une fois saisies."}
       </p>
 
       {sessions.length === 0 ? (

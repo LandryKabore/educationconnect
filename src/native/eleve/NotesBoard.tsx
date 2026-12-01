@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { NotesPeriodGrade } from "@/components/NotesPeriodTables";
 import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
+import { deName, useChildSwitchStep, useChildView } from "@/native/parent/child";
 import { focusIds, pushHighlight, usePushFocus } from "@/native/common/push";
 import { fetchCurrentTrimester } from "./data";
 import { BannerStat, C, EmptyCard, HOME_CARD, INK, IosBanner, MUTED, SUBTLE, fmtNumber, frDate, plain } from "./kit";
@@ -47,6 +48,9 @@ const subjectKey = (g: Row) => g.subject_id || g.matieres?.id || g.matieres?.nam
  * annual average → bulletin, number of notes), latest grade, sticky Trimestre tabs, one card per subject.
  */
 export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; coefficientBySubject: Record<string, number> }) {
+  // parent: the same screen for one child (iOS StudentGradesView with childName), « vous »
+  const child = useChildView();
+  const sw = useChildSwitchStep("les notes", (of) => `Voilà ! La page affiche maintenant les notes ${of}. Le bouton plein, en haut, montre toujours l’enfant affiché : revenez à un autre enfant de la même façon.`);
   const { data: currentTrimester } = useQuery({ queryKey: ["eleve", "trimestre-courant"], queryFn: fetchCurrentTrimester, staleTime: 3600_000 });
   const [period, setPeriod] = useState<string>(ANNUAL);
   const [picked, setPicked] = useState(false);
@@ -77,7 +81,17 @@ export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; co
     { id: "notes.subject", icon: <BookOpen />, title: "Une carte par matière", message: "Coefficient, ta moyenne dans la matière et chaque note avec sa date, son type et le commentaire de ton professeur." },
     { id: "notes.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touche ce bouton à tout moment pour relancer la visite." },
   ];
-  const tour = useTabTour("notes.v3", steps);
+  const parentSteps: CoachMarkStep[] = child
+    ? sw.withStep([
+        { id: "notes.stats", icon: <ChartColumn />, title: "Les moyennes", message: "Moyenne du Trimestre choisi avec sa mention, moyenne de l’année (touchez-la pour le bulletin) et nombre de notes. Elles utilisent les coefficients de la classe, comme le bulletin." },
+        { id: "notes.latest", icon: <PenLine />, title: "Dernière note", message: `La note la plus récente publiée pour ${child.firstName}, avec sa matière et sa date.` },
+        { id: "notes.tabs", icon: <CalendarDays />, title: "Choisir la période", message: "Trimestre 1, 2, 3 ou l’année entière. Le chiffre indique combien de notes chaque période contient." },
+        { id: "notes.subject", icon: <BookOpen />, title: "Une carte par matière", message: `Coefficient, moyenne de la matière (${deName(child.firstName)}) et chaque note avec sa date, son type et le commentaire de l’enseignant.` },
+        { id: "notes.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+      ])
+    : [];
+  const tour = useTabTour("notes.v3", () => (child ? parentSteps : steps), { actionDone: sw.done });
+  sw.sync(tour.showing);
   useEffect(() => {
     tour.autoStartOnce();
   }, [tour]);
@@ -101,8 +115,8 @@ export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; co
   return (
     <div className="space-y-5 pb-8">
       <IosBanner
-        eyebrow="Résultats scolaires"
-        title="Mes notes"
+        eyebrow={child ? `Résultats scolaires · ${child.firstName}` : "Résultats scolaires"}
+        title={child ? `Notes ${deName(child.firstName)}` : "Mes notes"}
         subtitle="Moyennes calculées avec les coefficients de la classe, comme sur le bulletin."
         onHelp={tour.start}
         helpCoach="notes.help"
@@ -117,7 +131,7 @@ export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; co
             label="Moyenne annuelle"
             value={annual.annualAverage != null ? fmtNumber(annual.annualAverage, 2) : "—"}
             hint={annual.annualAverage == null ? "Pas encore de note" : decision}
-            to="/mon-bulletin"
+            to={child ? `/enfants/${child.id}/bulletin` : "/mon-bulletin"}
           />
           <BannerStat
             label={isAnnual ? "Notes publiées" : `Notes ${period}`}

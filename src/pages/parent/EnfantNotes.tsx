@@ -1,8 +1,13 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { NotesPeriodTables } from "@/components/NotesPeriodTables";
+import { NotesBoard } from "@/native/eleve/NotesBoard";
+import { ScreenSkeleton } from "@/components/Skeleton";
+import { QueryError } from "@/components/QueryError";
+import { isNativeApp } from "@/lib/platform";
+import { ParentChildScreen, useChildView } from "@/native/parent/child";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotesPendingChanges } from "@/hooks/useNotesRealtime";
@@ -11,7 +16,7 @@ import type { EvaluationType, GradeRow, Subject } from "@/lib/types";
 import { fullName } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 
-export default function EnfantNotes() {
+function EnfantNotesWeb() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const { markSeen } = useNotesPendingChanges();
@@ -119,5 +124,68 @@ export default function EnfantNotes() {
         />
       )}
     </div>
+  );
+}
+
+/** Android: the iOS StudentGradesView for the chosen child (sticky child bar, « vous » tour). */
+function EnfantNotesNative() {
+  const child = useChildView()!;
+  const id = child.id;
+  const { markSeen } = useNotesPendingChanges();
+  useEffect(() => {
+    markSeen(id);
+  }, [id, markSeen]);
+  const { data: enrollment } = useQuery({
+    queryKey: ["enfant-inscription-notes", id],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("inscriptions")
+        .select("class_section_id")
+        .eq("student_id", id)
+        .eq("status", "active")
+        .maybeSingle();
+      return data as { class_section_id: string } | null;
+    },
+  });
+  const { data: coefMap = {} } = useQuery({
+    queryKey: ["programme-coefs", enrollment?.class_section_id],
+    enabled: !!enrollment?.class_section_id,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("programme_classe")
+        .select("subject_id, coefficient")
+        .eq("class_section_id", enrollment!.class_section_id);
+      return programmeToCoefMap(data ?? []);
+    },
+  });
+  const { data: grades = [], isLoading, isError, refetch } = useQuery({
+    queryKey: ["enfant-notes", id],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("notes")
+        .select("*, matieres(*), evaluations(type, title, eval_date)")
+        .eq("student_id", id)
+        .order("period_label");
+      if (error) throw error;
+      return data as (GradeRow & {
+        matieres: Subject;
+        evaluations: { type: EvaluationType; title: string; eval_date: string | null } | null;
+      })[];
+    },
+  });
+  if (isLoading) return <ScreenSkeleton variant="cards" label="Chargement des notes…" />;
+  if (isError) return <QueryError message="Impossible de charger les notes." onRetry={() => void refetch()} />;
+  return <NotesBoard grades={grades} coefficientBySubject={coefMap} />;
+}
+
+export default function EnfantNotes() {
+  return isNativeApp() ? (
+    <ParentChildScreen page="notes">
+      <EnfantNotesNative />
+    </ParentChildScreen>
+  ) : (
+    <EnfantNotesWeb />
   );
 }

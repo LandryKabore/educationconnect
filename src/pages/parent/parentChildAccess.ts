@@ -1,8 +1,9 @@
 import { useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { fullName } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
+import { isNativeApp } from "@/lib/platform";
 
 /** Shared parent→child access gate used by all enfant-* pages. */
 export function useParentChildLink(studentId: string | undefined) {
@@ -10,6 +11,8 @@ export function useParentChildLink(studentId: string | undefined) {
 
   return useQuery({
     queryKey: ["parent-link", user?.id, studentId],
+    // Android: the child bar switches in place (no flash, the guided tour stays open)
+    placeholderData: isNativeApp() ? keepPreviousData : undefined,
     enabled: !!user?.id && !!studentId,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -36,6 +39,7 @@ export function useParentChildLink(studentId: string | undefined) {
 export function useChildEnrollment(studentId: string | undefined, enabled: boolean) {
   return useQuery({
     queryKey: ["enfant-inscription", studentId],
+    placeholderData: isNativeApp() ? keepPreviousData : undefined,
     enabled: !!studentId && enabled,
     queryFn: async () => {
       const { data, error } = await supabase

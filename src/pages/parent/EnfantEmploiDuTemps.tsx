@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { isNativeApp } from "@/lib/platform";
+import { ParentChildScreen } from "@/native/parent/child";
+import { TimetableNative } from "@/components/TimetableNative";
+import { ScreenSkeleton } from "@/components/Skeleton";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,7 +29,7 @@ import {
   ParentChildGate,
 } from "@/pages/parent/ParentChildGate";
 
-export default function EnfantEmploiDuTemps() {
+function EnfantEmploiDuTempsInner() {
   const id = useParentChildParams();
   const { schoolId, schools } = useAuth();
   const school = schools.find((s) => s.id === schoolId);
@@ -44,6 +48,7 @@ export default function EnfantEmploiDuTemps() {
 
   const { data: slots = [], isLoading } = useQuery({
     queryKey: ["enfant-edt", id],
+    placeholderData: isNativeApp() ? keepPreviousData : undefined,
     enabled: !!id && !!link && !!enrollment?.class_section_id,
     queryFn: async () => {
       const { data, error } = await supabase
@@ -113,6 +118,13 @@ export default function EnfantEmploiDuTemps() {
     }
   };
 
+  // Android: the iOS TimetableView of the child (the child bar is above, the top bar has the title)
+  if (isNativeApp()) {
+    if (linkLoading || isLoading) return <ScreenSkeleton variant="timeline" label="Chargement de l’emploi du temps…" />;
+    if (slots.length === 0) return <EmptyState message="Aucun créneau planifié." />;
+    return <TimetableNative slots={gridSlots} onPdf={handleDownload} exporting={exporting} />;
+  }
+
   return (
     <ParentChildGate link={link} isLoading={linkLoading}>
       <div>
@@ -157,5 +169,15 @@ export default function EnfantEmploiDuTemps() {
         )}
       </div>
     </ParentChildGate>
+  );
+}
+
+export default function EnfantEmploiDuTemps() {
+  return isNativeApp() ? (
+    <ParentChildScreen page="emploi-du-temps">
+      <EnfantEmploiDuTempsInner />
+    </ParentChildScreen>
+  ) : (
+    <EnfantEmploiDuTempsInner />
   );
 }

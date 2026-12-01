@@ -1,4 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { CalendarDays, ChartColumn, CircleHelp, FileDown, ListChecks } from "lucide-react";
+import { isNativeApp } from "@/lib/platform";
+import { coachTarget, TourHelpButton, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
+import { deName, ParentChildScreen, useChildSwitchStep, useChildView } from "@/native/parent/child";
 import { useAuth } from "@/contexts/AuthContext";
 import { buildBulletinPdf } from "@/lib/bulletinData";
 import {
@@ -21,9 +26,18 @@ import {
   ParentChildGate,
 } from "@/pages/parent/ParentChildGate";
 
+/** iOS BulletinBoard tour, parent wording (« vous »). */
+const PARENT_BULLETIN_TOUR: CoachMarkStep[] = [
+  { id: "bulletin.periods", icon: <CalendarDays />, title: "Choisir la période", message: "Trimestre 1, 2, 3 ou l’année entière." },
+  { id: "bulletin.stats", icon: <ChartColumn />, title: "Moyenne générale", message: "La moyenne de la période, le rang dans la classe, la moyenne de la classe, les absences et les retards." },
+  { id: "bulletin.subjects", icon: <ListChecks />, title: "Matières", message: "Chaque matière avec son coefficient, l’enseignant et la moyenne. Touchez une matière pour voir ses notes." },
+  { id: "bulletin.pdf", icon: <FileDown />, title: "Bulletin officiel", message: "Ce bouton télécharge ou partage le bulletin en PDF, avec son code QR de vérification." },
+  { id: "bulletin.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+];
+
 const BULLETIN_PERIODS = [...TRIMESTER_PERIODS, ANNUAL_PERIOD_LABEL] as const;
 
-export default function EnfantBulletin() {
+function EnfantBulletinInner() {
   const id = useParentChildParams();
   const { schools, schoolId } = useAuth();
   const school = schools.find((s) => s.id === schoolId);
@@ -118,18 +132,44 @@ export default function EnfantBulletin() {
 
   const isLoading = linkLoading || enrollLoading;
 
+  // Android: iOS header « Bulletin de X » + guided tour (the child bar is above)
+  const native = isNativeApp();
+  const childView = useChildView();
+  const sw = useChildSwitchStep("le bulletin");
+  const tour = useTabTour("bulletin", () => sw.withStep(PARENT_BULLETIN_TOUR), { actionDone: sw.done });
+  sw.sync(tour.showing);
+  useEffect(() => {
+    if (native && enrollment) tour.autoStartOnce();
+  }, [native, enrollment, tour]);
+
   return (
     <ParentChildGate link={link} isLoading={linkLoading}>
       <div>
-        <ParentChildBackLink childName={childName} />
-        <PageHeader
-          title={childName ? `Bulletin — ${childName}` : "Bulletin"}
-          subtitle={
-            enrollment?.classes?.name
-              ? `${enrollment.classes.name} · ${period}`
-              : "Moyennes, rang et bulletin PDF"
-          }
-        />
+        {native ? (
+          <div className="mb-3 flex items-start gap-3 pt-1">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h1 className="text-[24px] font-bold tracking-[-0.3px] text-[#0f172a] dark:text-slate-100">
+                {childView ? `Bulletin ${deName(childView.firstName)}` : "Bulletin"}
+              </h1>
+              <p className="text-[15px] text-[#64748b] dark:text-slate-300">
+                {enrollment?.classes?.name ? `${enrollment.classes.name} · ${period}` : "Moyennes, rang et bulletin PDF"}
+              </p>
+            </div>
+            <TourHelpButton onDark={false} onClick={tour.start} {...coachTarget("bulletin.help")} />
+          </div>
+        ) : (
+          <>
+            <ParentChildBackLink childName={childName} />
+            <PageHeader
+              title={childName ? `Bulletin — ${childName}` : "Bulletin"}
+              subtitle={
+                enrollment?.classes?.name
+                  ? `${enrollment.classes.name} · ${period}`
+                  : "Moyennes, rang et bulletin PDF"
+              }
+            />
+          </>
+        )}
 
         {isLoading ? (
           <PageLoadingState message="Chargement du bulletin…" />
@@ -149,7 +189,18 @@ export default function EnfantBulletin() {
             />
           </div>
         )}
+        {native ? tour.overlay : null}
       </div>
     </ParentChildGate>
+  );
+}
+
+export default function EnfantBulletin() {
+  return isNativeApp() ? (
+    <ParentChildScreen page="bulletin">
+      <EnfantBulletinInner />
+    </ParentChildScreen>
+  ) : (
+    <EnfantBulletinInner />
   );
 }

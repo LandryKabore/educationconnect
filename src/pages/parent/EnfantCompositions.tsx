@@ -1,4 +1,7 @@
 import { useEffect } from "react";
+import { isNativeApp } from "@/lib/platform";
+import { ParentChildScreen } from "@/native/parent/child";
+import { CompositionsBoard } from "@/native/eleve/CompositionsBoard";
 import { useQuery } from "@tanstack/react-query";
 import { isPast, isWithinInterval, parseISO, startOfDay } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -50,7 +53,7 @@ function sessionStatus(startsOn: string, endsOn: string) {
   return { label: "À venir", tone: "success" as const };
 }
 
-export default function EnfantCompositions() {
+function EnfantCompositionsWeb() {
   const id = useParentChildParams();
   const { data: link, isLoading: linkLoading } = useParentChildLink(id);
   const childName = childDisplayName(link?.profils);
@@ -208,5 +211,16 @@ export default function EnfantCompositions() {
         )}
       </div>
     </ParentChildGate>
+  );
+}
+
+/** Android: the iOS child tab (ChildGate + sticky child bar + the student screen for this child); web: unchanged. */
+export default function EnfantCompositions() {
+  return isNativeApp() ? (
+    <ParentChildScreen page="compositions">
+      <CompositionsBoard />
+    </ParentChildScreen>
+  ) : (
+    <EnfantCompositionsWeb />
   );
 }

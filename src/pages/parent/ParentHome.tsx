@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { isNativeApp } from "@/lib/platform";
+import { ParentHomeIOS } from "@/native/parent/ParentHomeIOS";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -672,7 +674,7 @@ function ChildDashboard({
 
 /* ------------------------------------------------------------------ page */
 
-export default function ParentHome() {
+function ParentHomeWeb() {
   const { user, profile, schools, schoolId } = useAuth();
   const { data: unreadInbox = EMPTY_UNREAD_INBOX } = useUnreadMessagesCount();
   const name = personName(profile?.first_name, profile?.last_name);
@@ -768,4 +770,9 @@ export default function ParentHome() {
       )}
     </div>
   );
+}
+
+/** Android: the iOS parent home (src/native/parent/ParentHomeIOS.tsx); web: unchanged. */
+export default function ParentHome() {
+  return isNativeApp() ? <ParentHomeIOS /> : <ParentHomeWeb />;
 }

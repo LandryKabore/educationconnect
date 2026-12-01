@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BarChart3, CalendarClock, ChevronRight, CircleHelp, Grid3x3, List } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { TRIMESTER_PERIODS } from "@/lib/averages";
@@ -9,6 +9,7 @@ import { ScreenSkeleton } from "@/components/Skeleton";
 import { QueryError } from "@/components/QueryError";
 import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
 import { focusIds, pushHighlight, usePushFocus } from "@/native/common/push";
+import { deName, useChildSwitchStep, useChildView } from "@/native/parent/child";
 import {
   BannerStat, C, EmptyCard, HOME_CARD, INK, IosBanner, MUTED, NextCard, SUBTLE, Segmented,
   alpha, capitalize, countdown, daysUntil, frDate, frTime, subjectBorder, todayIso,
@@ -25,7 +26,7 @@ const day = (e: EvaluationRow) => (e.eval_date ? e.eval_date.slice(0, 10) : null
 const slot = (e: EvaluationRow) =>
   e.start_time ? (e.end_time ? `${frTime(e.start_time)} – ${frTime(e.end_time)}` : `à partir de ${frTime(e.start_time)}`) : null;
 
-const STEPS: CoachMarkStep[] = [
+const STUDENT_STEPS: CoachMarkStep[] = [
   { id: "exams.stats", icon: <BarChart3 />, title: "En un coup d’œil", message: "Tes examens à venir, ceux déjà passés, et ceux qui restent ce Trimestre (3 par matière)." },
   { id: "exams.next", icon: <CalendarClock />, title: "Prochain examen", message: "Ton prochain examen confirmé par l’école, avec le compte à rebours, la date et l’heure." },
   { id: "exams.upcoming", icon: <List />, title: "Prochains examens", message: "Tous tes examens programmés, du plus proche au plus lointain. Rouge : aujourd’hui ou demain." },
@@ -33,11 +34,24 @@ const STEPS: CoachMarkStep[] = [
   { id: "exams.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touche ce bouton à tout moment pour relancer la visite." },
 ];
 
+/** Parent (« vous ») wording of the same tour (iOS ExamsBoardView with childName). */
+const PARENT_STEPS: CoachMarkStep[] = [
+  { id: "exams.stats", icon: <BarChart3 />, title: "En un coup d’œil", message: "Examens à venir, examens déjà passés, et ceux qui restent ce Trimestre (3 par matière)." },
+  { id: "exams.next", icon: <CalendarClock />, title: "Prochain examen", message: "Le prochain examen confirmé par l’école, avec le compte à rebours, la date et l’heure." },
+  { id: "exams.upcoming", icon: <List />, title: "Prochains examens", message: "Tous les examens programmés, du plus proche au plus lointain. Rouge : aujourd’hui ou demain." },
+  { id: "exams.programme", icon: <Grid3x3 />, title: "Programme du Trimestre", message: "Choisissez un Trimestre : pour chaque matière, les 3 examens prévus, passés (vert) ou à venir (orange). Les notes sont dans « Notes »." },
+  { id: "exams.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+];
+
 export function ExamsBoard() {
   const { user } = useAuth();
-  const sid = user?.id;
+  const child = useChildView();
+  const sid = child?.id ?? user?.id;
+  const sw = useChildSwitchStep("les examens");
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["native-eleve", "examens", sid],
+    // parent: keep the screen (and its tour) in place while the next child loads
+    placeholderData: child ? keepPreviousData : undefined,
     enabled: !!sid,
     queryFn: async () => {
       const enrollment = await fetchEnrollment(sid!);
@@ -74,7 +88,8 @@ export function ExamsBoard() {
   const plannedInPeriod = subjectNames.length * PLANNED;
   const remaining = Math.max(0, plannedInPeriod - exams.filter((e) => normalizePeriod(e.period_label) === period && isDone(e)).length);
 
-  const tour = useTabTour("examens", STEPS);
+  const tour = useTabTour("examens", () => (child ? sw.withStep(PARENT_STEPS) : STUDENT_STEPS), { actionDone: sw.done });
+  sw.sync(tour.showing);
   useEffect(() => {
     if (!isLoading && data) tour.autoStartOnce();
   }, [isLoading, data, tour]);
@@ -91,7 +106,7 @@ export function ExamsBoard() {
   });
 
   if (isLoading) return <ScreenSkeleton variant="list" label="Chargement des examens…" />;
-  if (isError || !data) return <QueryError message="Impossible de charger tes examens." onRetry={() => void refetch()} />;
+  if (isError || !data) return <QueryError message={child ? "Impossible de charger les examens." : "Impossible de charger tes examens."} onRetry={() => void refetch()} />;
 
   const next = upcoming[0];
   const nd = next ? day(next) : null;
@@ -100,7 +115,7 @@ export function ExamsBoard() {
     <div className="space-y-5 pb-8">
       <IosBanner
         eyebrow={`Contrôles surveillés${className ? ` · Classe ${className}` : ""}`}
-        title="Mes examens"
+        title={child ? `Examens ${deName(child.firstName)}` : "Mes examens"}
         subtitle="3 examens par matière et par Trimestre — confirmés par l’établissement."
         onHelp={tour.start}
         helpCoach="exams.help"
@@ -120,7 +135,7 @@ export function ExamsBoard() {
       </IosBanner>
 
       {data.notEnrolled ? (
-        <EmptyCard text="Tu n’es pas encore inscrit dans une classe." />
+        <EmptyCard text={child ? "Cet élève n’est pas encore inscrit dans une classe." : "Tu n’es pas encore inscrit dans une classe."} />
       ) : exams.length === 0 ? (
         <EmptyCard text="Aucun examen confirmé pour le moment." />
       ) : (
@@ -178,7 +193,7 @@ export function ExamsBoard() {
                 <h2 className={cn("text-[17px] font-bold", INK)}>Programme du Trimestre</h2>
                 <p className={cn("text-[12px]", MUTED)}>3 examens par matière. Les notes sont dans « Notes ».</p>
               </div>
-              <Link to="/mes-notes" className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-[6px] px-3 text-[15px] font-semibold text-white" style={{ background: C.teal }}>
+              <Link to={child ? `/enfants/${child.id}/notes` : "/mes-notes"} className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-[6px] px-3 text-[15px] font-semibold text-white" style={{ background: C.teal }}>
                 Voir les notes <ChevronRight className="h-4 w-4" />
               </Link>
             </div>

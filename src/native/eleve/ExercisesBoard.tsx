@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BarChart3, BookMarked, CalendarClock, ChevronDown, CircleHelp, List, ListFilter, SquarePen } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useExercicesPendingChanges } from "@/hooks/useExamRealtime";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { QueryError } from "@/components/QueryError";
 import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
+import { deName, useChildSwitchStep, useChildView } from "@/native/parent/child";
 import { focusIds, pushHighlight, usePushFocus } from "@/native/common/push";
 import {
   BannerStat, C, EmptyCard, INK, IosBanner, MUTED, NextCard, SUBJECT_ROW, STICKY_BAR, Segmented, SubjectChip,
@@ -21,6 +22,15 @@ import { fetchCahier, fetchEnrollment, fetchEvaluationScores, fetchEvaluations, 
  */
 type Item = { id: string; subject: string; title: string; body: string; given: string | null; due: string | null; fromLesson: boolean };
 type Tab = "todo" | "past" | "graded";
+
+/** Parent (« vous ») tour, iOS ExercisesBoardView.parentTourSteps. */
+const PARENT_STEPS: CoachMarkStep[] = [
+  { id: "ex.stats", icon: <BarChart3 />, title: "En un coup d’œil", message: "Exercices à faire, exercices notés et ceux dont la date est passée." },
+  { id: "ex.next", icon: <CalendarClock />, title: "Prochain exercice", message: "Le prochain travail à préparer, avec le compte à rebours." },
+  { id: "ex.tabs", icon: <ListFilter />, title: "Trier les exercices", message: "À faire, date passée ou notés. Les matières, en dessous, filtrent la liste." },
+  { id: "ex.timeline", icon: <List />, title: "Jour par jour", message: "Les exercices rangés par date à rendre. « Donné en cours » vient du cahier de textes ; touchez « Voir tout » pour lire la consigne entière." },
+  { id: "ex.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+];
 
 const STEPS: CoachMarkStep[] = [
   { id: "ex.stats", icon: <BarChart3 />, title: "En un coup d’œil", message: "Tes exercices à faire, ceux qui sont notés et ceux dont la date est passée." },
@@ -44,7 +54,9 @@ function groupLabel(due: string | null): { title: string; hint: string } {
 
 export function ExercisesBoard() {
   const { user } = useAuth();
-  const sid = user?.id;
+  const child = useChildView();
+  const sid = child?.id ?? user?.id;
+  const sw = useChildSwitchStep("les exercices");
   const { markSeen } = useExercicesPendingChanges();
   useEffect(() => {
     markSeen();
@@ -52,6 +64,8 @@ export function ExercisesBoard() {
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["native-eleve", "exercices", sid],
+    // parent: keep the screen (and its tour) in place while the next child loads
+    placeholderData: child ? keepPreviousData : undefined,
     enabled: !!sid,
     queryFn: async () => {
       const enrollment = await fetchEnrollment(sid!);
@@ -117,7 +131,8 @@ export function ExercisesBoard() {
   }
   const next = items.filter((i) => status(i) === "todo" && i.due).sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""))[0];
 
-  const tour = useTabTour("exercices", STEPS);
+  const tour = useTabTour("exercices", () => (child ? sw.withStep(PARENT_STEPS) : STEPS), { actionDone: sw.done });
+  sw.sync(tour.showing);
   useEffect(() => {
     if (!isLoading && data) tour.autoStartOnce();
   }, [isLoading, data, tour]);
@@ -134,14 +149,14 @@ export function ExercisesBoard() {
   });
 
   if (isLoading) return <ScreenSkeleton variant="list" label="Chargement des exercices…" />;
-  if (isError || !data) return <QueryError message="Impossible de charger tes exercices." onRetry={() => void refetch()} />;
+  if (isError || !data) return <QueryError message={child ? "Impossible de charger les exercices." : "Impossible de charger tes exercices."} onRetry={() => void refetch()} />;
 
   const todo = count("todo");
   return (
     <div className="space-y-5 pb-8">
       <IosBanner
         eyebrow={`Travail à la maison${data.className ? ` · Classe ${data.className}` : ""}`}
-        title="Mes exercices de maison"
+        title={child ? `Exercices de maison ${deName(child.firstName)}` : "Mes exercices de maison"}
         titleSize={26}
         subtitle="À préparer et présenter en classe — rien n’est à rendre en ligne."
         onHelp={tour.start}
@@ -149,7 +164,7 @@ export function ExercisesBoard() {
       >
         <div className="flex items-stretch gap-2.5" {...coachTarget("ex.stats")}>
           <BannerStat label="À faire" value={todo} hint={todo > 0 ? `exercice${todo > 1 ? "s" : ""} à venir` : "rien pour l’instant"} />
-          <BannerStat label="Notés" value={count("graded")} hint="voir dans Mes notes" to="/mes-notes" />
+          <BannerStat label="Notés" value={count("graded")} hint={child ? "voir dans Notes" : "voir dans Mes notes"} to={child ? `/enfants/${child.id}/notes` : "/mes-notes"} />
           <BannerStat label="Échéance passée" value={count("past")} hint="date dépassée" />
         </div>
         <NextCard
@@ -162,7 +177,7 @@ export function ExercisesBoard() {
       </IosBanner>
 
       {data.notEnrolled ? (
-        <EmptyCard text="Tu n’es pas encore inscrit dans une classe." />
+        <EmptyCard text={child ? "Cet élève n’est pas encore inscrit dans une classe." : "Tu n’es pas encore inscrit dans une classe."} />
       ) : items.length === 0 ? (
         <EmptyCard text="Aucun exercice de maison pour le moment." />
       ) : (
@@ -191,7 +206,7 @@ export function ExercisesBoard() {
             ) : null}
           </div>
           <p className={cn("rounded-[6px] bg-[#f1f5f9] p-3 text-[12px] dark:bg-white/[0.05]", MUTED)}>
-            À préparer pour la classe : rien n’est à rendre en ligne. Si un exercice est noté, la note apparaît dans « Mes notes ».
+            À préparer pour la classe : rien n’est à rendre en ligne. Si un exercice est noté, la note apparaît dans {child ? "« Notes »" : "« Mes notes »"}.
           </p>
           <div className="space-y-5" {...coachTarget("ex.timeline")}>
             {groups.length === 0 ? (

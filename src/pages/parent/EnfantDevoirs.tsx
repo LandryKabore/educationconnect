@@ -1,4 +1,8 @@
 import { useEffect } from "react";
+import { isNativeApp } from "@/lib/platform";
+import { ParentChildScreen } from "@/native/parent/child";
+import { ExamsBoard } from "@/native/eleve/ExamsBoard";
+import { ExercisesBoard } from "@/native/eleve/ExercisesBoard";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useExercicesPendingChanges } from "@/hooks/useExamRealtime";
@@ -128,9 +132,20 @@ export default function EnfantDevoirs({ isExam }: Props) {
 }
 
 export function EnfantExercicesPage() {
+  if (isNativeApp()) return <ParentChildScreen page="exercices"><ExercicesNative /></ParentChildScreen>;
   return <EnfantDevoirs isExam={false} />;
 }
 
 export function EnfantExamensPage() {
+  if (isNativeApp()) return <ParentChildScreen page="devoirs"><ExamsBoard /></ParentChildScreen>;
   return <EnfantDevoirs isExam />;
+}
+
+/** Android: clears the « exercices » badge like the web page, then the iOS board. */
+function ExercicesNative() {
+  const { markSeen } = useExercicesPendingChanges();
+  useEffect(() => {
+    markSeen();
+  }, [markSeen]);
+  return <ExercisesBoard />;
 }
