@@ -281,3 +281,23 @@ export function ToggleRow({ label, checked, onChange }: { label: string; checked
     </label>
   );
 }
+
+export type SchoolYear = { id: string; label: string; is_current: boolean; start_date: string; end_date: string };
+/** School years, newest first (iOS fetchYears sorted by start date). */
+export function useSchoolYears() {
+  const { schoolId } = useAuth();
+  return useQuery({
+    queryKey: ["annees", schoolId, "ios"],
+    enabled: !!schoolId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("annees_scolaires").select("id, label, is_current, start_date, end_date").eq("school_id", schoolId!);
+      if (error) throw error;
+      return ((data ?? []) as SchoolYear[]).sort((a, b) => (b.start_date ?? "").localeCompare(a.start_date ?? ""));
+    },
+  });
+}
+
+/** Invalidate every list that depends on the school structure (classes, programme, setup, home). */
+export function invalidateSchool(qc: { invalidateQueries: (f: { queryKey: unknown[] }) => unknown }, ...keys: string[]) {
+  for (const k of ["ecole-ios", "school-setup", "ecole-home-ios", "classes", "classes-with-programme", ...keys]) void qc.invalidateQueries({ queryKey: [k] });
+}

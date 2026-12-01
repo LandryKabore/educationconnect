@@ -121,6 +121,16 @@ TABLES.identifiants_temporaires = [
 const aff = (id: string, t: number, c: number, s: number) => ({ id, teacher_id: `t${t}`, class_section_id: `c${c}`, subject_id: `s${s}`, classes: { name: CLS[c]!.name, school_id: SC }, matieres: { name: TABLES.matieres![s]!.name } });
 TABLES.affectations_enseignement = [aff("a1", 0, 4, 0), aff("a2", 0, 5, 0), aff("a3", 0, 7, 0), aff("a4", 1, 0, 1), aff("a5", 1, 1, 1), aff("a6", 3, 4, 5), aff("a7", 3, 5, 5), aff("a8", 5, 7, 7)];
 RPCS.ef_students_without_class = { count: 5, sample: [] };
+for (const c of CLS) Object.assign(c, { academic_year_id: "y1", affectations_enseignement: TABLES.affectations_enseignement.filter((a) => a.class_section_id === c.id).map(({ teacher_id, class_section_id, subject_id }) => ({ teacher_id, class_section_id, subject_id })) });
+TABLES.roles_utilisateurs.push(...TEACHERS.map((t) => ({ id: `rr${t.id}`, user_id: t.id, role: "teacher", school_id: SC, active: true, profils: { id: t.id, first_name: t.first_name, last_name: t.last_name } })));
+const sl = (id: string, d: number, st: string, en: string, c: number, s: number, t: number, room: string | null) => ({ id, day_of_week: d, start_time: `${st}:00`, end_time: `${en}:00`, room, class_section_id: `c${c}`, subject_id: `s${s}`, teacher_id: `t${t}`, classes: { name: CLS[c]!.name, school_id: SC }, matieres: { name: TABLES.matieres![s]!.name }, profils: { first_name: TEACHERS[t]!.first_name, last_name: TEACHERS[t]!.last_name } });
+const dow = Math.min(6, Math.max(1, new Date().getDay() || 1));
+TABLES.creneaux_edt = [
+  sl("k1", dow, "07:00", "09:00", 0, 0, 0, "12"), sl("k2", dow, "09:00", "10:00", 0, 1, 1, "12"), sl("k3", dow, "10:15", "12:15", 0, 5, 3, "Labo"),
+  sl("k4", dow, "15:00", "17:00", 0, 2, 4, "12"), sl("k5", dow, "07:30", "09:30", 7, 0, 0, "8"), sl("k6", dow, "11:00", "12:00", 5, 5, 3, "Labo"),
+  sl("k7", 1 + (dow % 6), "07:00", "09:00", 0, 3, 2, "12"), sl("k8", 1 + (dow % 6), "09:00", "11:00", 0, 0, 0, "12"), sl("k9", 1 + ((dow + 1) % 6), "08:00", "10:00", 0, 6, 5, null),
+];
+TABLES.classes.push({ id: "c8", name: "Seconde A", grade_level: "Seconde", school_id: SC, academic_year_id: "y1" });
 if (q.get("statsError")) RPCS.ef_school_statistics = () => { throw new Error("Réseau indisponible"); };
 
 import SchoolHomeIOS from "@/native/ecole/SchoolHomeIOS";
@@ -131,11 +141,13 @@ import SchoolExamsIOS from "@/native/ecole/SchoolExamsIOS";
 import SchoolAttendanceIOS from "@/native/ecole/SchoolAttendanceIOS";
 import SchoolStudentsIOS from "@/native/ecole/SchoolStudentsIOS";
 import SchoolTeachersIOS from "@/native/ecole/SchoolTeachersIOS";
+import SchoolClassesIOS from "@/native/ecole/SchoolClassesIOS";
+import SchoolTimetableIOS from "@/native/ecole/SchoolTimetableIOS";
 import { SchoolScreen } from "@/native/ecole/SchoolScreen";
 import ExamensEcole from "@/pages/ecole/ExamensEcole";
 import Statistiques from "@/pages/ecole/Statistiques";
 
-const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"], [/^\/eleves/, "Élèves"], [/^\/enseignants/, "Enseignants"]];
+const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"], [/^\/eleves/, "Élèves"], [/^\/enseignants/, "Enseignants"], [/^\/classes/, "Classes"], [/^\/emplois-du-temps/, "Emplois du temps"]];
 const auth = {
   user: { id: A, email: "admin@edufaso.bf" }, role: "school_admin", realRole: "school_admin", roles: ["school_admin"], loading: false, session: { user: { id: A } },
   profile: { id: A, first_name: "Kalam", last_name: "Largouet", role: "school_admin" }, schoolId: SC,
@@ -172,6 +184,8 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/presences-ecole" element={<SchoolAttendanceIOS />} />
                 <Route path="/eleves" element={<SchoolStudentsIOS />} />
                 <Route path="/enseignants" element={<SchoolTeachersIOS />} />
+                <Route path="/classes" element={<SchoolClassesIOS />} />
+                <Route path="/emplois-du-temps" element={<SchoolTimetableIOS />} />
                 <Route path="/statistiques" element={<SchoolScreen id="statistiques"><Statistiques /></SchoolScreen>} />
               </Routes>
             </Suspense>
