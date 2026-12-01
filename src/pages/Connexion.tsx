@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { isNativeApp } from "@/lib/platform";
+import { signInErrorText, WRONG_CREDENTIALS } from "@/native/common/loginErrors";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -87,10 +89,12 @@ export default function Connexion() {
           password: pwd,
         });
       }
-    } catch {
-      // Stays on screen (a toast alone vanishes after a few seconds)
-      setLoginError(t("connexions.error"));
-      toast.error(t("connexions.error"));
+    } catch (err) {
+      // Stays on screen (a toast alone vanishes after a few seconds).
+      // Only real bad credentials say so: no internet / too many attempts are told as such.
+      const text = signInErrorText(err, isNativeApp() ? WRONG_CREDENTIALS : t("connexions.error"));
+      setLoginError(text);
+      toast.error(text);
     } finally {
       setSubmitting(false);
     }

@@ -2,15 +2,18 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 /**
- * Sends the push notifications that are due (table ef_push_queue) to Apple.
+ * Sends the push notifications that are due (table ef_push_queue) to Apple (iPhone) and
+ * Firebase Cloud Messaging (Android).
  * Called every minute by pg_cron (ef_push_kick) with the vault secret « push_cron_secret ».
  *
  * Secrets (supabase secrets set): APNS_KEY_ID, APNS_PRIVATE_KEY (content of the .p8 key),
- * optional APNS_TEAM_ID (default JUZV5J6AY8) and APNS_TOPIC (default bf.edufaso.app).
+ * optional APNS_TEAM_ID (default JUZV5J6AY8) and APNS_TOPIC (default bf.edufaso.app);
+ * FCM_SERVICE_ACCOUNT (the Firebase service account JSON, for Android phones).
  */
 
 type Row = { id: string; user_id: string; kind: string; title: string; body: string; screen: string | null; ref?: string | null; child_id?: string | null };
-type Token = { token: string; user_id: string; environment: "sandbox" | "production" };
+type Token = { token: string; user_id: string; environment: "sandbox" | "production"; platform: "ios" | "android" };
+type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -80,6 +83,38 @@ async function apnsJwt(keyId: string, teamId: string, p8: string) {
   return `${head}.${claims}.${b64url(sig)}`;
 }
 
+// OAuth access token of the Firebase service account (FCM HTTP v1)
+async function fcmAccessToken(sa: ServiceAccount) {
+  const der = Uint8Array.from(
+    atob(sa.private_key.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "")),
+    (c) => c.charCodeAt(0),
+  );
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(
+    JSON.stringify({
+      iss: sa.client_email,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    }),
+  );
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(`${head}.${claims}`));
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${head}.${claims}.${b64url(sig)}`,
+    }),
+  });
+  const body = (await res.json().catch(() => ({}))) as { access_token?: string; error?: string };
+  if (!body.access_token) throw new Error(`FCM OAuth: ${body.error ?? res.status}`);
+  return body.access_token;
+}
+
 Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -91,8 +126,16 @@ Deno.serve(async (req) => {
   const p8 = Deno.env.get("APNS_PRIVATE_KEY");
   const teamId = Deno.env.get("APNS_TEAM_ID") ?? "JUZV5J6AY8";
   const topic = Deno.env.get("APNS_TOPIC") ?? "bf.edufaso.app";
-  // without the Apple key nothing is taken from the queue: it waits until the key is set
-  if (!keyId || !p8) return json({ error: "Clé Apple (APNS_KEY_ID / APNS_PRIVATE_KEY) non configurée" }, 503);
+  let fcm: ServiceAccount | null = null;
+  try {
+    const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
+    if (raw) fcm = JSON.parse(raw) as ServiceAccount;
+  } catch {
+    fcm = null;
+  }
+  const apnsReady = !!keyId && !!p8;
+  // without any key nothing is taken from the queue: it waits until a key is set
+  if (!apnsReady && !fcm) return json({ error: "Clé Apple (APNS_KEY_ID / APNS_PRIVATE_KEY) et Firebase (FCM_SERVICE_ACCOUNT) non configurées" }, 503);
 
   const { data: rows, error } = await admin.rpc("ef_push_claim", { p_limit: 500 });
   if (error) return json({ error: error.message }, 500);
@@ -106,10 +149,19 @@ Deno.serve(async (req) => {
   }
 
   const userIds = [...new Set(due.map((r) => r.user_id))];
-  const { data: tokenRows } = await admin.from("ef_push_tokens").select("token, user_id, environment").in("user_id", userIds);
+  const { data: tokenRows } = await admin.from("ef_push_tokens").select("token, user_id, environment, platform").in("user_id", userIds);
   const tokens = (tokenRows ?? []) as Token[];
 
-  const jwt = await apnsJwt(keyId, teamId, p8);
+  const jwt = apnsReady ? await apnsJwt(keyId!, teamId, p8!) : null;
+  let fcmToken: string | null = null;
+  if (fcm && tokens.some((t) => t.platform === "android")) {
+    try {
+      fcmToken = await fcmAccessToken(fcm);
+    } catch (e) {
+      fcmToken = null;
+      console.error(e);
+    }
+  }
   const dead: string[] = [];
   const failed: string[] = [];
   let sent = 0;
@@ -124,7 +176,55 @@ Deno.serve(async (req) => {
       for: n.user_id,
       child: n.child,
     });
+    // Android: a data message, the strings are read back by the app (refs as JSON)
+    const fcmData: Record<string, string> = {
+      title: n.title,
+      body: n.body,
+      screen: n.screen ?? "",
+      kind: n.kind,
+      refs: JSON.stringify(n.refs),
+      for: n.user_id,
+      child: n.child ?? "",
+    };
     for (const t of tokens.filter((t) => t.user_id === n.user_id)) {
+      if (t.platform === "android") {
+        if (!fcm || !fcmToken) {
+          if (fcm) failed.push("FCM OAuth");
+          continue;
+        }
+        try {
+          const res = await fetch(`https://fcm.googleapis.com/v1/projects/${fcm.project_id}/messages:send`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${fcmToken}`, "content-type": "application/json" },
+            body: JSON.stringify({
+              message: {
+                token: t.token,
+                notification: { title: n.title, body: n.body },
+                data: fcmData,
+                android: {
+                  priority: "high",
+                  notification: { channel_id: "edufaso", tag: n.kind, sound: "default" },
+                },
+              },
+            }),
+          });
+          if (res.ok) {
+            sent++;
+            continue;
+          }
+          const err = (await res.json().catch(() => ({}))) as {
+            error?: { status?: string; details?: { errorCode?: string }[] };
+          };
+          const code = err.error?.details?.find((d) => d.errorCode)?.errorCode ?? err.error?.status ?? String(res.status);
+          // the phone uninstalled the app or the token is no longer valid
+          if (res.status === 404 || code === "UNREGISTERED" || code === "INVALID_ARGUMENT") dead.push(t.token);
+          else failed.push(`FCM ${code}`);
+        } catch (e) {
+          failed.push(e instanceof Error ? e.message : String(e));
+        }
+        continue;
+      }
+      if (!jwt) continue;
       const host = t.environment === "sandbox" ? "api.sandbox.push.apple.com" : "api.push.apple.com";
       try {
         const res = await fetch(`https://${host}/3/device/${t.token}`, {

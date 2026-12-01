@@ -10,6 +10,9 @@ import { supabase } from "@/lib/supabase";
 import type { MessageRow } from "@/lib/types";
 import { cn, fullName, matchesSearch } from "@/lib/utils";
 import Messages from "@/pages/Messages";
+import { isNativeApp } from "@/lib/platform";
+import { TourHelpButton, coachTarget, focusIds, tuVous, usePushFocus, useTabTour, type CoachMarkStep } from "@/native/common";
+import { HelpCircle, ListFilter } from "lucide-react";
 
 /** /annonces: students and parents get this reader, staff keep the shared page. */
 export function AnnoncesRoute() {
@@ -123,8 +126,29 @@ function StudentAnnonces({ formal }: { formal: boolean }) {
 
   const senderName = (a: Announcement) => fullName(a.sender?.first_name, a.sender?.last_name) || "L’établissement";
 
+  // Android: guided tour (iOS ParentAnnouncementsView) and the announcement a notification opened
+  const native = isNativeApp();
+  const t = tuVous(formal);
+  const tourSteps: CoachMarkStep[] = [
+    { id: "ann.search", icon: <Search />, title: "Rechercher", message: t("Retrouvez une annonce par un mot de son titre, de son texte ou par son auteur.", "Retrouve une annonce par un mot de son titre, de son texte ou par son auteur.") },
+    { id: "ann.filter", icon: <ListFilter />, title: "Toutes ou non lues", message: t("Affichez seulement les annonces que vous n’avez pas encore lues.", "Affiche seulement les annonces que tu n’as pas encore lues.") },
+    { id: "ann.list", icon: <Megaphone />, title: "Les annonces", message: t("Les informations de l’établissement et des professeurs, la plus récente en haut. Le point vert signale une annonce non lue ; touchez pour la lire et y répondre.", "Les informations de l’établissement et de tes professeurs, la plus récente en haut. Le point vert signale une annonce non lue ; touche pour la lire et y répondre.") },
+    { id: "ann.help", icon: <HelpCircle />, title: "Revoir ce guide", message: t("Touchez ce bouton à tout moment pour relancer la visite.", "Touche ce bouton à tout moment pour relancer la visite.") },
+  ];
+  const tour = useTabTour(formal ? "annonces-parent" : "annonces-eleve", tourSteps);
+  useEffect(() => {
+    if (native && !isLoading) tour.autoStartOnce();
+  }, [native, isLoading, tour]);
+  usePushFocus(["annonce"], !isLoading, (f) => {
+    const ids = focusIds(f, "msg", "annonce");
+    const hit = inbox.find((m) => ids.includes(m.id) || (!!m.announcement_id && ids.includes(m.announcement_id)));
+    if (hit) setSelectedId(hit.id);
+    return null;
+  });
+
   return (
     <div className="flex h-[calc(100dvh-8.5rem)] min-h-[520px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-[var(--border)] dark:bg-[var(--surface)]">
+      {tour.overlay}
       {/* ── Left: the list ── */}
       <aside
         className={cn(
@@ -133,13 +157,18 @@ function StudentAnnonces({ formal }: { formal: boolean }) {
         )}
       >
         <div className="border-b border-slate-200 px-4 pb-3 pt-4 dark:border-[var(--border)]">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">Annonces</h1>
           <p className="text-xs text-slate-500">
             {unreadCount > 0
               ? `${unreadCount} nouvelle${unreadCount > 1 ? "s" : ""} annonce${unreadCount > 1 ? "s" : ""}`
               : "Informations officielles de l’établissement"}
           </p>
-          <label className="relative mt-3 block">
+            </div>
+            {native ? <TourHelpButton onDark={false} onClick={tour.start} {...coachTarget("ann.help")} /> : null}
+          </div>
+          <label className="relative mt-3 block" {...coachTarget("ann.search")}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={search}
@@ -148,7 +177,7 @@ function StudentAnnonces({ formal }: { formal: boolean }) {
               className="h-9 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white dark:border-[var(--border)] dark:bg-[var(--surface-2)]"
             />
           </label>
-          <div className="mt-2 grid grid-cols-2 rounded-md bg-slate-100 p-0.5 dark:bg-[var(--surface-2)]">
+          <div className="mt-2 grid grid-cols-2 rounded-md bg-slate-100 p-0.5 dark:bg-[var(--surface-2)]" {...coachTarget("ann.filter")}>
             {(
               [
                 ["all", `Toutes (${announcements.length})`],
@@ -172,7 +201,7 @@ function StudentAnnonces({ formal }: { formal: boolean }) {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto" {...coachTarget("ann.list")}>
           {isLoading ? (
             <p className="p-6 text-center text-sm text-slate-500">Chargement…</p>
           ) : announcements.length === 0 ? (

@@ -1,3 +1,4 @@
+import { unregisterPush } from "@/native/common/push";
 import {
   useCallback,
   useEffect,
@@ -192,6 +193,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    // Android: this phone stops receiving the account's notifications (iOS PushManager.unregister)
+    await unregisterPush().catch(() => {});
     await supabase.auth.signOut();
     setProfile(null);
     setRoles([]);

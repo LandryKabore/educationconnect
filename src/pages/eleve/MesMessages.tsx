@@ -13,6 +13,9 @@ import type { MessageRow } from "@/lib/types";
 import { cn, fullName, joinOne, matchesSearch } from "@/lib/utils";
 import { hideAdminNames } from "@/lib/adminNames";
 import Messages from "@/pages/Messages";
+import { isNativeApp } from "@/lib/platform";
+import { TourHelpButton, coachTarget, focusIds, tuVous, usePushFocus, useTabTour, type CoachMarkStep } from "@/native/common";
+import { HelpCircle, MessagesSquare as MsgIcon, PenSquare as PenIcon, Search as SearchIcon } from "lucide-react";
 
 /** /messages: students and parents get this page, staff keep the shared one. */
 export function MessagesRoute() {
@@ -426,8 +429,30 @@ function StudentMessages({ formal }: { formal: boolean }) {
 
   const loading = inboxLoading || sentLoading;
 
+  // Android: guided tour (iOS ParentMessagesView, « tu » for students, « vous » for parents)
+  const native = isNativeApp();
+  const t = tuVous(formal);
+  const tourSteps: CoachMarkStep[] = [
+    { id: "msg.write", icon: <PenIcon />, title: "Écrire", message: t("Écrivez à un professeur de vos enfants ou à l’administration de l’école.", "Écris à un de tes professeurs ou à l’administration de l’école.") },
+    { id: "msg.search", icon: <SearchIcon />, title: "Rechercher", message: t("Retrouvez une discussion par nom ou par mot. Pendant « Écrire », cherchez un professeur par son nom ou sa matière.", "Retrouve une discussion par nom ou par mot. Pendant « Écrire », cherche un professeur par son nom ou sa matière.") },
+    { id: "msg.list", icon: <MsgIcon />, title: t("Vos discussions", "Tes discussions"), message: t("Une discussion par personne, la plus récente en haut. Le chiffre vert compte les messages non lus. Touchez pour ouvrir et répondre.", "Une discussion par personne, la plus récente en haut. Le chiffre vert compte les messages non lus. Touche pour ouvrir et répondre.") },
+    { id: "msg.help", icon: <HelpCircle />, title: "Revoir ce guide", message: t("Touchez ce bouton à tout moment pour relancer la visite.", "Touche ce bouton à tout moment pour relancer la visite.") },
+  ];
+  const tour = useTabTour(formal ? "messages-parent" : "messages-eleve", tourSteps);
+  useEffect(() => {
+    if (native && !loading && !contactsLoading) tour.autoStartOnce();
+  }, [native, loading, contactsLoading, tour]);
+  // a tapped « message » notification opens the discussion with its sender
+  usePushFocus(["message"], !loading && !contactsLoading, (f) => {
+    const id = focusIds(f, "msg")[0];
+    const row = id ? inbox.find((m) => m.id === id) : undefined;
+    if (row?.sender_id) open(row.sender_id);
+    return null;
+  });
+
   return (
     <div className="flex h-[calc(100dvh-8.5rem)] min-h-[520px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-[var(--border)] dark:bg-[var(--surface)]">
+      {tour.overlay}
       {/* ── Left: discussions, or the people the student can write to ── */}
       <aside
         className={cn(
@@ -449,8 +474,10 @@ function StudentMessages({ formal }: { formal: boolean }) {
                     : "Tout est lu"}
               </p>
             </div>
+            {native ? <TourHelpButton onDark={false} onClick={tour.start} {...coachTarget("msg.help")} /> : null}
             <button
               type="button"
+              {...coachTarget("msg.write")}
               onClick={() => {
                 setPicking((v) => !v);
                 setSearch("");
@@ -466,7 +493,7 @@ function StudentMessages({ formal }: { formal: boolean }) {
               {picking ? "Annuler" : "Écrire"}
             </button>
           </div>
-          <label className="relative mt-3 block">
+          <label className="relative mt-3 block" {...coachTarget("msg.search")}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={search}
@@ -477,7 +504,7 @@ function StudentMessages({ formal }: { formal: boolean }) {
           </label>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto" {...coachTarget("msg.list")}>
           {picking ? (
             contactsLoading ? (
               <p className="p-6 text-center text-sm text-slate-500">Chargement…</p>

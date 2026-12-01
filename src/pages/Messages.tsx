@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchMessageContacts, fetchSentAnnouncements } from "@/lib/scaleApi";
 import { format, isToday, isYesterday } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowLeft, Check, CheckCheck, Loader2, Megaphone, MessageSquare, MessagesSquare, PenSquare, Search, Send, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, HelpCircle, ListFilter, Loader2, Megaphone, MessageSquare, MessagesSquare, PenSquare, Search, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { useMessageRecipients, RecipientsLineText } from "@/hooks/useMessageRecipients";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,6 +14,8 @@ import type { AppRole, MessageRow, Profile } from "@/lib/types";
 import { ROLE_LABELS } from "@/lib/types";
 import { cn, fullName, joinProfile, matchesSearch } from "@/lib/utils";
 import { Button } from "@/components/ui";
+import { isNativeApp } from "@/lib/platform";
+import { TourHelpButton, coachTarget, focusIds, usePushFocus, useTabTour, type CoachMarkStep } from "@/native/common";
 
 type MessageTab = "discussions" | "announcements" | "compose" | "announce";
 
@@ -162,6 +164,7 @@ export default function Messages({
   view?: MessagesView;
 }) {
   const { user, schoolId, role } = useAuth();
+  const native = isNativeApp();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1076,7 +1079,7 @@ export default function Messages({
 
   // the announcement open in the reader; on a laptop the newest one opens by itself
   const [selectedAnnKey, setSelectedAnnKey] = useState<string | null>(null);
-  const [annFilter, setAnnFilter] = useState<"all" | "received" | "sent">("all");
+  const [annFilter, setAnnFilter] = useState<"all" | "received" | "sent" | "unread">("all");
   useEffect(() => {
     if (!isAnnoncesView || selectedAnnKey || announcementItems.length === 0) return;
     if (window.matchMedia("(min-width: 1024px)").matches) setSelectedAnnKey(announcementItems[0]!.key);
@@ -1091,7 +1094,13 @@ export default function Messages({
   const totalUnread = conversations.reduce((n, c) => n + c.unreadCount, 0);
   const unreadAnnouncements = announcementInbox.filter((m) => !m.read_at).length;
   const shownAnnouncements = filteredAnnouncements.filter((a) =>
-    annFilter === "all" ? true : annFilter === "sent" ? a.sentByMe : !a.sentByMe,
+    annFilter === "all"
+      ? true
+      : annFilter === "sent"
+        ? a.sentByMe
+        : annFilter === "unread"
+          ? !a.sentByMe && !a.message.read_at
+          : !a.sentByMe,
   );
   const selectedAnn = announcementItems.find((a) => a.key === selectedAnnKey) ?? null;
   const composing = tab === "compose" || tab === "announce";
@@ -1644,11 +1653,46 @@ export default function Messages({
     </div>
   ) : null;
 
+  /* ------------------------------------------------------------------ Android: tour + notification */
+  const isAdminRole = role === "school_admin";
+  const tourSteps: CoachMarkStep[] = isAnnoncesView
+    ? [
+        { id: "ann.new", icon: <Megaphone />, title: "Nouvelle annonce", message: isAdminRole ? "Envoyez une annonce à toute l’école : vous choisissez les rôles qui la reçoivent (élèves, parents, enseignants) et si l’on peut vous répondre." : "Envoyez une annonce à vos élèves, à leurs parents ou à l’administration. Vous choisissez qui la reçoit et si l’on peut vous répondre." },
+        { id: "ann.search", icon: <Search />, title: "Rechercher", message: "Retrouvez une annonce par un mot de son titre, de son texte ou par son auteur." },
+        { id: "ann.filter", icon: <ListFilter />, title: "Toutes ou non lues", message: "Affichez seulement les annonces que vous n’avez pas encore lues." },
+        { id: "ann.list", icon: <Megaphone />, title: "Les annonces", message: "Les informations de l’établissement et des professeurs, la plus récente en haut. Le point vert signale une annonce non lue ; touchez pour la lire et y répondre." },
+        { id: "ann.help", icon: <HelpCircle />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+      ]
+    : [
+        { id: "msg.write", icon: <PenSquare />, title: "Écrire", message: isAdminRole ? "Écrivez à un élève, un parent ou un enseignant de l’école. « Écrire à plusieurs » envoie le même message à plusieurs personnes." : "Écrivez à un de vos élèves, à ses parents ou à l’administration. « Écrire à plusieurs » envoie le même message à plusieurs personnes." },
+        { id: "msg.search", icon: <Search />, title: "Rechercher", message: "Retrouvez une discussion par nom ou par mot. Pendant « Écrire », cherchez un élève ou un parent par son nom ou sa classe." },
+        { id: "msg.list", icon: <MessagesSquare />, title: "Vos discussions", message: "Une discussion par personne, la plus récente en haut. Le chiffre vert compte les messages non lus. Touchez pour ouvrir et répondre." },
+        { id: "msg.help", icon: <HelpCircle />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+      ];
+  const tour = useTabTour(isAnnoncesView ? "annonces-staff" : "messages-staff", tourSteps);
+  useEffect(() => {
+    if (native && !inboxLoading) tour.autoStartOnce();
+  }, [native, inboxLoading, tour]);
+  usePushFocus([isAnnoncesView ? "annonce" : "message"], !inboxLoading, (f) => {
+    const ids = focusIds(f, "msg", "annonce");
+    const row = inbox.find((m) => ids.includes(m.id) || (!!m.announcement_id && ids.includes(m.announcement_id)));
+    if (!row) return null;
+    if (isAnnoncesView) {
+      const item = announcementItems.find((a) => a.message.id === row.id || (!!row.announcement_id && a.message.announcement_id === row.announcement_id));
+      if (item) setSelectedAnnKey(item.key);
+    } else if (row.sender_id) {
+      setTab("discussions");
+      setSelectedOtherId(row.sender_id);
+    }
+    return null;
+  });
+
   /* ------------------------------------------------------------------ layout */
   const listOpenOnMobile = isAnnoncesView ? !selectedAnnKey && !composing : !selectedOtherId && !composing;
 
   return (
     <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-[var(--border)] dark:bg-[var(--surface)]">
+      {tour.overlay}
       <aside
         className={cn(
           "w-full flex-col border-r border-slate-200 lg:flex lg:w-[350px] lg:shrink-0 dark:border-[var(--border)]",
@@ -1671,10 +1715,12 @@ export default function Messages({
                     : "Tout est lu"}
               </p>
             </div>
+            {native ? <TourHelpButton onDark={false} onClick={tour.start} {...coachTarget(isAnnoncesView ? "ann.help" : "msg.help")} /> : null}
             {isAnnoncesView ? (
               canAnnounce ? (
                 <button
                   type="button"
+                  {...coachTarget("ann.new")}
                   onClick={() => setTab("announce")}
                   className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white transition hover:bg-brand-800"
                 >
@@ -1685,6 +1731,7 @@ export default function Messages({
             ) : (
               <button
                 type="button"
+                {...coachTarget("msg.write")}
                 onClick={startCompose}
                 className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white transition hover:bg-brand-800"
               >
@@ -1693,7 +1740,7 @@ export default function Messages({
               </button>
             )}
           </div>
-          <label className="relative mt-3 block">
+          <label className="relative mt-3 block" {...coachTarget(isAnnoncesView ? "ann.search" : "msg.search")}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={isAnnoncesView ? listSearch : discussionsSearch}
@@ -1702,14 +1749,19 @@ export default function Messages({
               className={searchCls}
             />
           </label>
-          {isAnnoncesView && canAnnounce ? (
-            <div className="mt-2 grid grid-cols-3 rounded-md bg-slate-100 p-0.5 dark:bg-[var(--surface-2)]">
-              {(
-                [
-                  ["all", "Toutes"],
-                  ["received", "Reçues"],
-                  ["sent", "Envoyées"],
-                ] as const
+          {isAnnoncesView && (canAnnounce || native) ? (
+            <div className="mt-2 grid grid-cols-3 rounded-md bg-slate-100 p-0.5 dark:bg-[var(--surface-2)]" {...coachTarget("ann.filter")}>
+              {(native
+                ? ([
+                    ["all", `Toutes (${announcementItems.length})`],
+                    ["unread", `Non lues (${unreadAnnouncements})`],
+                    ...(canAnnounce ? ([["sent", `Envoyées (${announcementItems.filter((a) => a.sentByMe).length})`]] as const) : []),
+                  ] as const)
+                : ([
+                    ["all", "Toutes"],
+                    ["received", "Reçues"],
+                    ["sent", "Envoyées"],
+                  ] as const)
               ).map(([key, label]) => (
                 <button
                   key={key}
@@ -1729,7 +1781,7 @@ export default function Messages({
           ) : null}
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto" {...coachTarget(isAnnoncesView ? "ann.list" : "msg.list")}>
           {isAnnoncesView ? (
             inboxLoading || sentLoading ? (
               <p className="p-6 text-center text-sm text-slate-500">Chargement…</p>

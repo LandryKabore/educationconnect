@@ -1,0 +1,336 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Check, ChevronLeft, HelpCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useNativeBack } from "@/lib/nativeBack";
+import { EDU, T } from "./theme";
+
+/**
+ * Guided tour (« coach marks »), like iOS CoachMarks.swift: a dark veil with a rounded hole
+ * around the element being explained, a pulsing white outline, and a white bubble
+ * « Étape 2 sur 4 » with Passer / ‹ / Suivant (« C’est parti ! » on the last step).
+ *
+ * Usage in a screen:
+ *   const tour = useTabTour("messages-parent", steps);          // steps: CoachMarkStep[]
+ *   <div {...coachTarget("msg.write")}>…</div>                  // each explained element
+ *   <TourHelpButton onDark={false} onClick={tour.start} {...coachTarget("msg.help")} />
+ *   useEffect(() => { if (ready) tour.autoStartOnce(); }, [ready]);
+ *   {tour.overlay}
+ */
+export type CoachMarkStep = {
+  /** Same id as the `coachTarget(id)` of the element to highlight. */
+  id: string;
+  /** Icon shown in the bubble (a lucide icon element). */
+  icon?: ReactNode;
+  title: string;
+  message: string;
+  /** Interactive step: « Suivant » waits until `actionDone`. */
+  requiresAction?: boolean;
+  doneMessage?: string;
+};
+
+/** Marks an element as a stop of a guided tour. */
+export function coachTarget(id: string) {
+  return { "data-coach": id } as const;
+}
+
+function findTarget(id: string): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[data-coach="${CSS.escape(id)}"]`);
+}
+
+function visible(el: HTMLElement | null) {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
+const storageKey = (key: string) => `edufaso.tour.${key}.v1`;
+
+/** Whether the tour of this tab was already seen (or skipped). */
+export function tourDone(key: string) {
+  try {
+    return localStorage.getItem(storageKey(key)) === "1";
+  } catch {
+    return true;
+  }
+}
+
+/** Per-tab tour (iOS `TabTour`): start / autoStartOnce / the overlay element to render. */
+export function useTabTour(key: string, catalog: CoachMarkStep[] | (() => CoachMarkStep[]), opts?: { actionDone?: boolean; actionView?: (s: CoachMarkStep) => ReactNode }) {
+  const [steps, setSteps] = useState<CoachMarkStep[]>([]);
+  const [index, setIndex] = useState(0);
+  const [showing, setShowing] = useState(false);
+  const scheduled = useRef(false);
+  const catalogRef = useRef(catalog);
+  catalogRef.current = catalog;
+
+  const start = useCallback(() => {
+    const all = typeof catalogRef.current === "function" ? catalogRef.current() : catalogRef.current;
+    const shown = all.filter((s) => visible(findTarget(s.id)));
+    if (shown.length === 0) return;
+    setSteps(shown);
+    setIndex(0);
+    setShowing(true);
+  }, []);
+
+  /** First visit only: waits for the screen to settle (900 ms), then runs the tour. */
+  const autoStartOnce = useCallback(() => {
+    if (tourDone(key) || scheduled.current) return;
+    scheduled.current = true;
+    window.setTimeout(start, 900);
+  }, [key, start]);
+
+  const finish = useCallback(() => {
+    try {
+      localStorage.setItem(storageKey(key), "1");
+    } catch {
+      /* private mode */
+    }
+    setShowing(false);
+  }, [key]);
+
+  const overlay = showing ? (
+    <CoachMarkOverlay
+      steps={steps}
+      index={index}
+      setIndex={setIndex}
+      actionDone={opts?.actionDone}
+      actionView={opts?.actionView}
+      onFinish={finish}
+    />
+  ) : null;
+
+  return { start, autoStartOnce, finish, showing, index, overlay };
+}
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+export function CoachMarkOverlay({
+  steps,
+  index,
+  setIndex,
+  accent = EDU.teal,
+  actionDone = false,
+  actionView,
+  onFinish,
+}: {
+  steps: CoachMarkStep[];
+  index: number;
+  setIndex: (i: number) => void;
+  accent?: string;
+  actionDone?: boolean;
+  actionView?: (s: CoachMarkStep) => ReactNode;
+  onFinish: () => void;
+}) {
+  const step = steps[index];
+  const isLast = index >= steps.length - 1;
+  const waiting = !!step?.requiresAction && !actionDone;
+  const [rect, setRect] = useState<Rect | null>(null);
+  const [appeared, setAppeared] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [bubbleH, setBubbleH] = useState(200);
+
+  const close = useCallback(() => {
+    if (closing) return;
+    setClosing(true);
+    setAppeared(false);
+    window.setTimeout(onFinish, 220);
+  }, [closing, onFinish]);
+  const next = () => {
+    if (closing || waiting) return;
+    if (isLast) close();
+    else setIndex(index + 1);
+  };
+  useNativeBack(close, true);
+
+  // scroll the target into view, then measure it (and keep it measured while scrolling / resizing)
+  useLayoutEffect(() => {
+    if (!step) return;
+    const el = findTarget(step.id);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    let raf = 0;
+    const measure = () => {
+      const r = findTarget(step.id)?.getBoundingClientRect();
+      setRect(r ? { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 } : null);
+      raf = requestAnimationFrame(measure);
+    };
+    measure();
+    return () => cancelAnimationFrame(raf);
+  }, [step]);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setAppeared(true));
+    // no scrolling under the tour
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      cancelAnimationFrame(id);
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (bubbleRef.current) setBubbleH(bubbleRef.current.offsetHeight);
+  });
+
+  if (!step || typeof document === "undefined") return null;
+
+  // bubble layout (same rules as iOS bubbleLayout)
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const margin = 16;
+  const gap = 12;
+  const arrowH = 12;
+  const width = Math.min(vw - margin * 2, 360);
+  const target = rect ?? { x: vw / 2, y: vh / 2, w: 0, h: 0 };
+  const top = 8;
+  const bottom = vh - 8;
+  const spaceBelow = bottom - (target.y + target.h);
+  const spaceAbove = target.y - top;
+  const total = bubbleH + arrowH + gap;
+  const below = spaceBelow >= total || spaceBelow >= spaceAbove;
+  let bubbleTop = below ? target.y + target.h + gap + arrowH : target.y - gap - arrowH - bubbleH;
+  bubbleTop = Math.min(Math.max(bubbleTop, top), bottom - bubbleH);
+  const centerX = Math.min(Math.max(target.x + target.w / 2, margin + width / 2), vw - margin - width / 2);
+  const left = centerX - width / 2;
+  const arrowX = Math.min(Math.max(target.x + target.w / 2 - left, 30), width - 30);
+  const message = step.requiresAction && actionDone ? (step.doneMessage ?? step.message) : step.message;
+
+  return createPortal(
+    <div
+      className={cn("fixed inset-0 z-[300] transition-opacity duration-200", appeared ? "opacity-100" : "opacity-0")}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Guide : ${step.title}`}
+    >
+      {/* veil with a hole: a huge shadow around the target */}
+      <button type="button" aria-hidden tabIndex={-1} className="absolute inset-0 cursor-default" onClick={next} />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute rounded-[22px] transition-all duration-[450ms] ease-[cubic-bezier(.2,.9,.3,1.1)]"
+        style={{
+          left: target.x,
+          top: target.y,
+          width: target.w,
+          height: target.h,
+          boxShadow: "0 0 0 200vmax rgba(0,0,0,0.66)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="coach-pulse pointer-events-none absolute rounded-[22px] border-[3px] border-white transition-all duration-[450ms]"
+        style={{ left: target.x, top: target.y, width: target.w, height: target.h }}
+      />
+      <div
+        ref={bubbleRef}
+        key={step.id}
+        className="coach-bubble absolute rounded-[20px] bg-white p-4 shadow-[0_8px_36px_rgba(0,0,0,0.25)] dark:bg-[var(--surface)]"
+        style={{ left, top: bubbleTop, width }}
+      >
+        <span
+          aria-hidden
+          className="absolute h-0 w-0 border-x-[11px] border-x-transparent"
+          style={
+            below
+              ? { top: -arrowH + 1, left: arrowX - 11, borderBottom: `${arrowH}px solid var(--coach-bubble, #fff)` }
+              : { bottom: -arrowH + 1, left: arrowX - 11, borderTop: `${arrowH}px solid var(--coach-bubble, #fff)` }
+          }
+        />
+        <div className="flex items-center gap-[10px]">
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] text-white [&>svg]:h-4 [&>svg]:w-4"
+            style={{ backgroundColor: accent }}
+            aria-hidden
+          >
+            {step.icon ?? <HelpCircle strokeWidth={2.6} />}
+          </span>
+          <div className="min-w-0">
+            <p className={cn("text-[11px] font-bold", T.muted)}>
+              Étape {index + 1} sur {steps.length}
+            </p>
+            <p className={cn("text-[17px] font-semibold leading-snug", T.ink)}>{step.title}</p>
+          </div>
+        </div>
+        <p className={cn("mt-3 text-[15px] leading-snug text-[#0f172a]/85 dark:text-slate-200")}>{message}</p>
+        {step.requiresAction ? (
+          actionDone ? (
+            <p className="mt-3 flex items-center gap-1.5 text-[15px] font-semibold" style={{ color: accent }}>
+              <Check className="h-4 w-4" strokeWidth={3} /> Bien joué !
+            </p>
+          ) : (
+            <div className="mt-3">{actionView?.(step)}</div>
+          )
+        ) : null}
+        <div className="mt-3 flex items-center gap-[10px]">
+          {!isLast ? (
+            <button type="button" onClick={close} className={cn("min-h-[44px] text-[15px] font-semibold", T.muted)}>
+              Passer
+            </button>
+          ) : null}
+          <span className="flex flex-1 items-center justify-center gap-[5px]" aria-hidden>
+            {steps.map((s, i) => (
+              <span
+                key={s.id}
+                className="h-1.5 rounded-full transition-all"
+                style={{ width: i === index ? 16 : 6, backgroundColor: i === index ? accent : "rgba(148,163,184,0.5)" }}
+              />
+            ))}
+          </span>
+          {index > 0 ? (
+            <button
+              type="button"
+              aria-label="Étape précédente"
+              onClick={() => setIndex(index - 1)}
+              className="flex h-11 w-11 items-center justify-center rounded-full"
+              style={{ color: accent, backgroundColor: `${accent}1a` }}
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={3} />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            disabled={waiting}
+            onClick={next}
+            className="min-h-[44px] rounded-full px-[18px] text-[15px] font-bold text-white"
+            style={{ backgroundColor: accent, opacity: waiting ? 0.35 : 1 }}
+          >
+            {isLast ? "C’est parti !" : "Suivant"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** « ? » button that replays a tab's tour. `onDark` for teal banners. 44×44 touch target. */
+export function TourHelpButton({
+  onDark = true,
+  onClick,
+  className,
+  ...rest
+}: {
+  onDark?: boolean;
+  onClick: () => void;
+  className?: string;
+  "data-coach"?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Revoir le guide de cette page"
+      className={cn(
+        "flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] border",
+        onDark
+          ? "border-white/[0.18] bg-white/[0.12] text-white"
+          : "border-[#e2e8f0] bg-white text-[#0f172a] dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100",
+        className,
+      )}
+      {...rest}
+    >
+      <span className="text-[19px] font-semibold leading-none">?</span>
+    </button>
+  );
+}

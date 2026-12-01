@@ -27,6 +27,7 @@
     "@capacitor/android": "^7.6.8",
     "@capacitor/app": "^7.1.2",
     "@capacitor/core": "^7.6.8",
+    "@capacitor/push-notifications": "^7.0.7",
     "@capacitor/status-bar": "^7.0.6",
     "@hookform/resolvers": "^5.4.0",
     "@supabase/supabase-js": "^2.110.6",
@@ -74,7 +75,10 @@
     "appId": "bf.edufaso.desktop",
     "productName": "EduFaso",
     "compression": "maximum",
-    "electronLanguages": ["fr", "en-US"],
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
     "directories": {
       "output": "release"
     },

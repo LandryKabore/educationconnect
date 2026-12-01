@@ -865,3 +865,19 @@ textarea {
 
 .no-scrollbar{scrollbar-width:none}
 .no-scrollbar::-webkit-scrollbar{display:none}
+
+/* ---- guided tour (src/native/common/CoachMarks.tsx) ---- */
+@keyframes coach-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.035); opacity: 0.25; }
+}
+.coach-pulse { animation: coach-pulse 2.2s ease-in-out infinite; }
+@keyframes coach-bubble-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.coach-bubble { animation: coach-bubble-in 0.25s ease-out; }
+.dark .coach-bubble { --coach-bubble: var(--surface); }
+@media (prefers-reduced-motion: reduce) {
+  .coach-pulse, .coach-bubble { animation: none; }
+}

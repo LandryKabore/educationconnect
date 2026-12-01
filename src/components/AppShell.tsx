@@ -42,7 +42,8 @@ import { useStudentsWithoutClassCount } from "@/hooks/useStudentsWithoutClassCou
 import { useUnreadMessagesCount, useMessagesHomeRealtime, EMPTY_UNREAD_INBOX } from "@/hooks/useUnreadMessagesCount";
 import { usePendingExamsCount } from "@/hooks/usePendingExamsCount";
 import { useParentChildren } from "@/hooks/useParentHome";
-import { writeSelectedChild } from "@/lib/parentHome";
+import { readSelectedChild, writeSelectedChild } from "@/lib/parentHome";
+import { NativeSideMenu, nativeMenuSections, nativeMenuTitle, PushBridge, type NativeMenuItem } from "@/native/common";
 import { Modal } from "@/components/Modal";
 import {
   useExercicesPendingChanges,
@@ -538,6 +539,22 @@ export function AppShell() {
     }
   };
 
+  // Espace classe: only for secondary schools with the module on (set by the student / school agents)
+  const nativeClassSpaceOn = false;
+  const openNativeItem = (item: NativeMenuItem) => {
+    setOpen(false);
+    if (item.childPage) {
+      // iOS: the child chosen on Accueil; otherwise ask which child
+      const kids = parentChildren ?? [];
+      const selected = readSelectedChild();
+      const child = kids.find((k) => k.id === selected) ?? (kids.length === 1 ? kids[0] : undefined);
+      if (child) navigate(`/enfants/${child.id}/${item.childPage}`);
+      else openChildPage({ to: item.to, label: item.label, icon: item.icon, childPage: item.childPage });
+      return;
+    }
+    navigate(item.to);
+  };
+
   const roleGroups = role
     ? isParent
       ? buildParentGroups()
@@ -557,7 +574,10 @@ export function AppShell() {
     },
   ];
 
-  const pageTitle = titleForPath(location.pathname, navGroups);
+  // Android: the iOS side menu (src/native/common/SideMenu.tsx), same order and titles as iOS
+  const nativeSections = native ? nativeMenuSections(role ?? null, { classSpaceOn: nativeClassSpaceOn }) : [];
+  const pageTitle =
+    (native ? nativeMenuTitle(nativeSections, location.pathname) : null) ?? titleForPath(location.pathname, navGroups);
   const onDashboard = location.pathname === "/tableau-de-bord";
 
   // Android: back button closes the drawer first
@@ -721,6 +741,27 @@ export function AppShell() {
         </div>
       ) : null}
 
+      {native ? (
+        <NativeSideMenu
+          open={open}
+          onClose={() => setOpen(false)}
+          sections={nativeSections}
+          pathname={location.pathname}
+          topOffset={supportSchoolId ? 48 : 0}
+          identity={{
+            name: role === "school_admin" ? "Administration" : personName(profile?.first_name, profile?.last_name),
+            roleLine: [role ? ROLE_LABELS[role] : null, role === "super_admin" && !supportSchoolId ? null : schoolName]
+              .filter(Boolean)
+              .join(" · "),
+            avatarUrl: profile?.avatar_url,
+            admin: role === "school_admin",
+          }}
+          badges={{ messages: unreadInbox.discussions, announcements: unreadInbox.announcements }}
+          onSelect={openNativeItem}
+          onSignOut={() => void handleLogout()}
+        />
+      ) : (
+      <>
       {open ? (
         <button
           type="button"
@@ -957,6 +998,9 @@ export function AppShell() {
         </div>
         )}
       </aside>
+      </>
+      )}
+      {native ? <PushBridge /> : null}
 
       <div
         className={cn(

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AtSign, CheckCircle2, GraduationCap, School } from "lucide-react";
+import { AtSign, CheckCircle2, ChartColumn, GraduationCap, Lock, LogOut, PenSquare, School, SquareUser, IdCard, HelpCircle } from "lucide-react";
+import { isNativeApp } from "@/lib/platform";
+import { PushPrefsCard, TourHelpButton, coachTarget, useTabTour, tuVous, type CoachMarkStep } from "@/native/common";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -34,7 +36,7 @@ function formatFrDate(iso: string) {
 
 export default function Profil() {
   const { t } = useTranslation();
-  const { user, profile, role, realRole, refreshProfile, schools, schoolId } = useAuth();
+  const { user, profile, role, realRole, refreshProfile, schools, schoolId, signOut } = useAuth();
   const effectiveRole = role ?? realRole;
   const fieldDefs = useMemo(() => {
     if (effectiveRole && PROFILE_FIELDS_BY_ROLE[effectiveRole]) {
@@ -141,13 +143,37 @@ export default function Profil() {
     },
   });
 
+  const native = isNativeApp();
+  const t2 = tuVous(effectiveRole !== "student");
+  const tourSteps: CoachMarkStep[] = [
+    { id: "prof.hero", icon: <SquareUser />, title: t2("Votre profil", "Ton profil"), message: t2("Votre nom, votre école et votre identifiant de connexion. Touchez la photo pour la changer.", "Ton nom, ta classe, ton école et ton identifiant de connexion. Touche la photo pour la changer.") },
+    { id: "prof.progress", icon: <ChartColumn />, title: "Profil complété", message: t2("Ce qu’il manque encore à votre profil. Un profil complet permet à l’école de vous joindre facilement.", "Ce qu’il manque encore à ton profil. Ces informations apparaissent sur ton bulletin.") },
+    { id: "prof.form", icon: <PenSquare />, title: t2("Vos informations", "Tes informations"), message: t2("Votre sexe se modifie ici, puis « Enregistrer ». Pour corriger votre nom ou votre téléphone, contactez l’administration de l’école.", "Ton sexe se modifie ici, puis « Enregistrer ». Pour corriger ton nom, ta date de naissance ou ton téléphone, demande à l’administration de l’école.") },
+    { id: "prof.account", icon: <IdCard />, title: "Mon compte", message: t2("Votre identifiant pour vous connecter et votre école.", "Ton identifiant pour te connecter, ta classe et ton école.") },
+    { id: "prof.help", icon: <HelpCircle />, title: "Revoir ce guide", message: t2("Touchez ce bouton à tout moment pour relancer la visite.", "Touche ce bouton à tout moment pour relancer la visite.") },
+  ];
+  const tour = useTabTour("profil", tourSteps);
+  useEffect(() => {
+    if (native && profile) tour.autoStartOnce();
+  }, [native, profile, tour]);
+
   const renderField = (f: (typeof fieldDefs)[number]) => (
     <div key={f.key}>
       <Label htmlFor={`profil-${f.key}`}>
         {f.label}
         {f.required ? <span className="text-red-600"> *</span> : null}
       </Label>
-      {isLocked(f) ? (
+      {isLocked(f) && native ? (
+        // iOS lockedValue: read-only value with a padlock (changed by the school)
+        <div
+          id={`profil-${f.key}`}
+          className="mt-1 flex min-h-[42px] items-center gap-2 rounded-[6px] bg-[#f1f5f9] px-3 text-[15px] text-[#0f172a]/75 dark:bg-white/5 dark:text-slate-300"
+          aria-description="Modifiable par l’administration de l’école"
+        >
+          <span className="min-w-0 flex-1 truncate">{f.type === "date" ? formatFrDate(values[f.key] ?? "") : values[f.key] ?? ""}</span>
+          <Lock className="h-3.5 w-3.5 shrink-0 text-[#94a3b8]" aria-hidden />
+        </div>
+      ) : isLocked(f) ? (
         <Input
           id={`profil-${f.key}`}
           value={f.type === "date" ? formatFrDate(values[f.key] ?? "") : values[f.key] ?? ""}
@@ -201,6 +227,157 @@ export default function Profil() {
       ...fieldDefs.filter((f) => !baseline[f.key]?.trim()).map((f) => f.label),
       ...(profile?.avatar_url ? [] : ["Photo"]),
     ];
+
+    if (native) {
+      // iOS ProfileView: parents get the teal banner, the others a plain white header
+      const heroOnDark = isParent;
+      const sq = "rounded-[6px] border border-[#cbd5e1]/70 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] dark:border-[var(--border)] dark:bg-[var(--surface)]";
+      const ink = "text-[#0f172a] dark:text-slate-100";
+      const muted = "text-[#64748b] dark:text-slate-300";
+      const progress = (
+        <div className={cn("rounded-[6px] bg-white p-[14px] dark:bg-[var(--surface)]", !heroOnDark && sq)} {...coachTarget("prof.progress")}>
+          <div className="flex items-center justify-between">
+            <span className={cn("text-[11px] font-bold uppercase tracking-[0.6px]", muted)}>Profil complété</span>
+            <span className={cn("text-[22px] font-bold tabular-nums", pct === 100 ? "text-[#059669]" : ink)}>{pct} %</span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-[2px] bg-[#e2e8f0] dark:bg-white/10">
+            <div className="h-full" style={{ width: `${pct}%`, backgroundColor: pct === 100 ? "#059669" : "#0f766e" }} />
+          </div>
+          <p className={cn("mt-2 text-[15px]", muted)}>
+            {missing.length === 0 ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#059669]">
+                <CheckCircle2 className="h-4 w-4" /> Tout est à jour.
+              </span>
+            ) : (
+              <>À compléter : {missing.join(", ")}</>
+            )}
+          </p>
+        </div>
+      );
+      return (
+        <div className="space-y-4 pb-2">
+          <section
+            className={cn("overflow-hidden rounded-[6px]", heroOnDark ? "text-white" : sq)}
+            style={heroOnDark ? { backgroundImage: "linear-gradient(135deg,#115e59,#0f766e 50%,#0d9488)" } : undefined}
+          >
+            <div className="space-y-4 p-[18px] pb-[22px]">
+              <div className="flex items-start gap-[14px]" {...coachTarget("prof.hero")}>
+                {profile ? (
+                  <ProfileAvatar
+                    userId={profile.id}
+                    avatarUrl={profile.avatar_url}
+                    name={name}
+                    editable
+                    layout="badge"
+                    circleClassName={cn("h-[84px] w-[84px] rounded-[6px] text-2xl", heroOnDark ? "border-2 border-white/40 bg-white/15" : "bg-[#0f766e]")}
+                    onChanged={() => void refreshProfile()}
+                  />
+                ) : null}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className={cn("text-[11px] font-bold uppercase tracking-[1.2px]", heroOnDark ? "text-white/70" : muted)}>Mon profil</p>
+                  <h1 className={cn("line-clamp-2 text-[24px] font-bold leading-tight tracking-[-0.3px]", heroOnDark ? "text-white" : ink)}>
+                    {isAdmin ? "Administration" : name || "—"}
+                  </h1>
+                  <p className={cn("truncate text-[15px] font-medium", heroOnDark ? "text-white/85" : muted)}>
+                    {(isStudent
+                      ? ["Élève", className ? `Classe ${className}` : null, schoolName]
+                      : [isAdmin ? "Administrateur" : isTeacher ? "Enseignant" : "Parent", schoolName]
+                    )
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <span
+                    className={cn(
+                      "mt-1 inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-[12px] font-semibold",
+                      heroOnDark ? "bg-white/[0.12] text-white" : "bg-[#f0fdfa] text-[#0f766e] dark:bg-teal-950/40 dark:text-teal-300",
+                    )}
+                  >
+                    <AtSign className="h-3 w-3" />
+                    {fromAuthEmail(profile?.email)}
+                  </span>
+                </div>
+                <TourHelpButton onDark={heroOnDark} onClick={tour.start} {...coachTarget("prof.help")} />
+              </div>
+              {heroOnDark ? progress : null}
+            </div>
+            {heroOnDark ? (
+              <div className="flex h-[3px]" aria-hidden>
+                <span className="flex-1 bg-[#d4372e]" />
+                <span className="flex-1 bg-[#efac42]" />
+                <span className="flex-1 bg-[#4b8f4a]" />
+              </div>
+            ) : null}
+          </section>
+          {heroOnDark ? null : progress}
+
+          <form onSubmit={(e) => void handleSave(e)} className={cn(sq, "space-y-[14px] p-4")} {...coachTarget("prof.form")}>
+            <div>
+              <h2 className={cn("text-[17px] font-semibold", ink)}>Informations personnelles</h2>
+              <p className={cn("text-[15px]", muted)}>
+                {formal ? "Elles permettent à l’école de vous joindre." : "Elles apparaissent sur ton bulletin et pour l’école."}
+              </p>
+            </div>
+            <div className="space-y-[14px]">{fieldDefs.map(renderField)}</div>
+            {fieldDefs.some(isLocked) ? (
+              <p className={cn("flex items-start gap-2 text-[13px]", muted)}>
+                <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                {formal
+                  ? "Pour corriger votre nom, votre téléphone ou votre date de naissance, contactez l’administration de l’école."
+                  : "Pour corriger ton nom, ton téléphone ou ta date de naissance, demande à l’administration de l’école."}
+              </p>
+            ) : null}
+            <button
+              type="submit"
+              disabled={!dirty || saving}
+              className="flex min-h-[46px] w-full items-center justify-center rounded-[6px] bg-[#0f766e] text-[15px] font-semibold text-white disabled:opacity-50"
+            >
+              {saving ? "Enregistrement…" : "Enregistrer"}
+            </button>
+          </form>
+
+          <section className={cn(sq, "space-y-3 p-4")}>
+            <div>
+              <h2 className={cn("text-[17px] font-semibold", ink)}>Photo de profil</h2>
+              <p className={cn("text-[15px]", muted)}>
+                {isTeacher ? "Visible par vos élèves, leurs parents et l’école." : isStudent ? "Visible par tes professeurs et l’école." : "Visible par l’école et les professeurs."}
+              </p>
+            </div>
+            {profile ? (
+              <ProfileAvatar userId={profile.id} avatarUrl={profile.avatar_url} name={name} editable size="md" circleClassName="rounded-[6px]" onChanged={() => void refreshProfile()} />
+            ) : null}
+          </section>
+
+          <section className={cn(sq, "p-4")} {...coachTarget("prof.account")}>
+            <h2 className={cn("pb-1.5 text-[17px] font-semibold", ink)}>Mon compte</h2>
+            <dl className="divide-y divide-[#e2e8f0] text-[15px] dark:divide-[var(--border)]">
+              {[
+                { icon: AtSign, label: "Identifiant", value: fromAuthEmail(profile?.email) },
+                ...(!isStudent ? [] : [{ icon: GraduationCap, label: "Classe", value: className ?? "—" }]),
+                { icon: School, label: "École", value: schoolName ?? "—" },
+              ].map((row) => (
+                <div key={row.label} className="flex items-center gap-3 py-2">
+                  <row.icon className="h-4 w-4 shrink-0 text-[#94a3b8]" />
+                  <dt className={cn("w-[90px] shrink-0", muted)}>{row.label}</dt>
+                  <dd className={cn("min-w-0 truncate font-semibold", ink)}>{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <PushPrefsCard />
+
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[6px] border border-[#d4372e]/30 bg-white text-[15px] font-semibold text-[#d4372e] dark:bg-[var(--surface)]"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+            Se déconnecter
+          </button>
+          {tour.overlay}
+        </div>
+      );
+    }
     return (
       // squarer corners on this page only
       <div className="space-y-6 [&_.rounded-2xl]:rounded-lg [&_.rounded-3xl]:rounded-lg [&_.rounded-xl]:rounded-md">

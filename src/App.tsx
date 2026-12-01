@@ -10,6 +10,8 @@ import {
 import { RequireAuth } from "@/components/RequireAuth";
 import { AppShell } from "@/components/AppShell";
 import { NativeAppEffects } from "@/components/NativeAppEffects";
+import { EduSheetHost } from "@/native/common/EduFormSheet";
+import { NativeReleaseCheck } from "@/native/common/ReleaseCheck";
 import { OpeningScreen } from "@/components/OpeningScreen";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { isNativeApp } from "@/lib/platform";
@@ -107,6 +109,8 @@ function AppRoutes() {
   return (
     <>
     <NativeAppEffects />
+    <EduSheetHost />
+    <NativeReleaseCheck />
     <Routes>
       <Route path="/connexion" element={<Connexion />} />
       <Route path="/mot-de-passe-oublie" element={<MotDePasseOublie />} />
