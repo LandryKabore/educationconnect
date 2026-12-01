@@ -97,6 +97,7 @@ function invalidateStudentPresence(
 ) {
   void qc.invalidateQueries({ queryKey: ["mes-presences", userId] });
   void qc.invalidateQueries({ queryKey: ["student-home"] });
+  void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
 }
 
 function invalidateParentPresence(
@@ -105,6 +106,8 @@ function invalidateParentPresence(
 ) {
   void qc.invalidateQueries({ queryKey: ["enfant-presences", childId] });
   void qc.invalidateQueries({ queryKey: ["parent-home"] });
+  void qc.invalidateQueries({ queryKey: ["native-parent"] }); // Android native screens
+  void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
   void qc.invalidateQueries({ queryKey: ["enfants"] });
 }
 
@@ -321,7 +324,9 @@ export function useSchoolPresenceRealtime() {
         },
         () => {
           void qc.invalidateQueries({ queryKey: ["ecole-presences"] });
+          void qc.invalidateQueries({ queryKey: ["presences-ecole"] }); // Android native screens
           void qc.invalidateQueries({ queryKey: ["ecole-home"] });
+          void qc.invalidateQueries({ queryKey: ["ecole-home-ios"] }); // Android native screens
           void qc.invalidateQueries({ queryKey: ["eleve-presences"] });
         },
       )

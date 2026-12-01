@@ -156,6 +156,7 @@ export function useStudentCompositionsRealtime() {
 
           void qc.invalidateQueries({ queryKey: ["mes-compositions", userId] });
           void qc.invalidateQueries({ queryKey: ["student-home"] });
+          void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
 
           if (payload.eventType === "DELETE") {
             if (!onPage) {
@@ -268,6 +269,8 @@ export function useParentCompositionsRealtime() {
           }
 
           void qc.invalidateQueries({ queryKey: ["parent-home"] });
+          void qc.invalidateQueries({ queryKey: ["native-parent"] }); // Android native screens
+          void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
           void qc.invalidateQueries({ queryKey: ["enfants"] });
           void qc.invalidateQueries({ queryKey: ["enfant-compositions"] });
 

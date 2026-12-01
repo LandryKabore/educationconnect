@@ -96,6 +96,7 @@ function invalidateStudentNotes(
 ) {
   void qc.invalidateQueries({ queryKey: ["mes-notes", userId] });
   void qc.invalidateQueries({ queryKey: ["student-home"] });
+  void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
   void qc.invalidateQueries({ queryKey: ["mes-periodes-notes", userId] });
   void qc.invalidateQueries({ queryKey: ["mon-inscription-bulletin", userId] });
 }
@@ -106,6 +107,8 @@ function invalidateParentNotes(
 ) {
   void qc.invalidateQueries({ queryKey: ["enfant-notes", childId] });
   void qc.invalidateQueries({ queryKey: ["parent-home"] });
+  void qc.invalidateQueries({ queryKey: ["native-parent"] }); // Android native screens
+  void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
   void qc.invalidateQueries({ queryKey: ["enfants"] });
 }
 

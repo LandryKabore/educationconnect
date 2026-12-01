@@ -22,9 +22,14 @@ export const unreadMessagesQueryKey = (userId: string) =>
 
 function invalidateHomes(qc: ReturnType<typeof useQueryClient>) {
   void qc.invalidateQueries({ queryKey: ["student-home"] });
+  void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
   void qc.invalidateQueries({ queryKey: ["parent-home"] });
+  void qc.invalidateQueries({ queryKey: ["native-parent"] }); // Android native screens
+  void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
   void qc.invalidateQueries({ queryKey: ["teacher-home"] });
+  void qc.invalidateQueries({ queryKey: ["enseignant"] }); // Android native screens
   void qc.invalidateQueries({ queryKey: ["ecole-home"] });
+  void qc.invalidateQueries({ queryKey: ["ecole-home-ios"] }); // Android native screens
 }
 
 async function fetchUnreadInboxCounts(

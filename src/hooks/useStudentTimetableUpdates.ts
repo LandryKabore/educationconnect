@@ -331,6 +331,7 @@ export function useStudentTimetableRealtime() {
 
             void qc.invalidateQueries({ queryKey: ["mon-edt", userId] });
             void qc.invalidateQueries({ queryKey: ["student-home"] });
+            void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
 
             if (onEdtPage) {
               toast.message("Emploi du temps mis à jour", {
@@ -381,6 +382,7 @@ export function useSchoolTimetableRealtime(schoolId: string | null | undefined) 
         },
         () => {
           void qc.invalidateQueries({ queryKey: ["creneaux", schoolId] });
+          void qc.invalidateQueries({ queryKey: ["edt", schoolId] }); // Android native screens
         },
       )
       .subscribe();
@@ -511,6 +513,8 @@ export function useParentTimetableRealtime() {
 
             void qc.invalidateQueries({ queryKey: ["enfant-edt"] });
             void qc.invalidateQueries({ queryKey: ["parent-home"] });
+            void qc.invalidateQueries({ queryKey: ["native-parent"] }); // Android native screens
+            void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
 
             if (onChildEdt) {
               toast.message("Emploi du temps mis à jour", {

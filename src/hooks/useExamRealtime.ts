@@ -110,6 +110,7 @@ function invalidateStudentExamQueries(
 ) {
   void qc.invalidateQueries({ queryKey: ["mes-devoirs", userId] });
   void qc.invalidateQueries({ queryKey: ["student-home"] });
+  void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
 }
 
 /**
@@ -242,6 +243,7 @@ export function useTeacherExamsRealtime() {
         (payload) => {
           void qc.invalidateQueries({ queryKey: ["evaluations"] });
           void qc.invalidateQueries({ queryKey: ["teacher-home", userId] });
+          void qc.invalidateQueries({ queryKey: ["enseignant"] }); // Android native screens
 
           if (payload.eventType !== "UPDATE") return;
           const next = asDevoir(
@@ -306,6 +308,7 @@ export function useSchoolExamsRealtime() {
           void qc.invalidateQueries({ queryKey: ["ecole-examens"] });
           void qc.invalidateQueries({ queryKey: ["examens-en-attente"] });
           void qc.invalidateQueries({ queryKey: ["ecole-home"] });
+          void qc.invalidateQueries({ queryKey: ["ecole-home-ios"] }); // Android native screens
         },
       )
       .subscribe();
@@ -384,6 +387,8 @@ export function useParentExamsRealtime() {
           }
 
           void qc.invalidateQueries({ queryKey: ["parent-home"] });
+          void qc.invalidateQueries({ queryKey: ["native-parent"] }); // Android native screens
+          void qc.invalidateQueries({ queryKey: ["native-eleve"] }); // Android native screens
           void qc.invalidateQueries({ queryKey: ["enfants"] });
           void qc.invalidateQueries({ queryKey: ["enfant-devoirs"] });
 
