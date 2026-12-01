@@ -18,6 +18,7 @@
     "dist:win": "npm run build:electron && electron-builder --win nsis portable",
     "dist:mac": "npm run build:electron && electron-builder --mac dmg",
     "dist:desktop": "npm run build:electron && electron-builder --win nsis --mac dmg",
+    "build:capacitor": "cross-env CAPACITOR=true vite build",
     "cap:sync": "npx cap sync",
     "cap:android": "npx cap open android",
     "cap:add:android": "npx cap add android"
@@ -71,8 +72,13 @@
     "appId": "bf.edufaso.desktop",
     "productName": "EduFaso",
     "compression": "maximum",
-    "electronLanguages": ["fr", "en-US"],
+    "icon": "build/icon.png",
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
     "directories": {
+      "buildResources": "build",
       "output": "release"
     },
     "files": [
@@ -89,6 +95,7 @@
           ]
         }
       ],
+      "icon": "build/icon.png",
       "artifactName": "EduFaso-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -109,8 +116,13 @@
           ]
         }
       ],
-      "artifactName": "EduFaso-${version}-mac.${ext}",
-      "category": "public.app-category.education"
+      "icon": "build/icon.icns",
+      "artifactName": "EduFaso-Mac.${ext}",
+      "category": "public.app-category.education",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
     },
     "dmg": {
       "title": "EduFaso"
