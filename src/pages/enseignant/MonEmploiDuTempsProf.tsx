@@ -18,6 +18,8 @@ import {
   type TimetableGridSlot,
 } from "@/components/TimetableGrid";
 import { Button, EmptyState, PageHeader } from "@/components/ui";
+import { isNativeApp } from "@/lib/platform";
+import { TeacherTimetableIOS } from "@/native/enseignant/TeacherTimetableIOS";
 
 type SlotRow = TimetableSlot & {
   matieres: { name: string } | null;
@@ -29,6 +31,7 @@ export default function MonEmploiDuTempsProf() {
   const qc = useQueryClient();
   const school = schools.find((s) => s.id === schoolId);
   const [exporting, setExporting] = useState(false);
+  const native = isNativeApp();
 
   useEffect(() => {
     if (!schoolId || !user?.id) return;
@@ -112,6 +115,8 @@ export default function MonEmploiDuTempsProf() {
           subjectName: s.matieres?.name ?? "Matière",
           teacherName: s.classes?.name ?? null,
           room: s.room,
+          // Android: coloured by class like the iOS PDF; web unchanged
+          colorKey: native ? (s.classes?.name ?? null) : undefined,
         })),
       });
       const safeName = teacherName
@@ -134,6 +139,10 @@ export default function MonEmploiDuTempsProf() {
   const focusSubject = scheduleFocus
     ? (scheduleFocus.slot as SlotRow).matieres?.name
     : null;
+
+  if (native) {
+    return <TeacherTimetableIOS slots={slots} loading={isLoading} onPdf={handleDownload} exporting={exporting} />;
+  }
 
   return (
     <div>

@@ -1,3 +1,5 @@
+import { isNativeApp } from "@/lib/platform";
+import { TeacherHomeIOS } from "@/native/enseignant/TeacherHomeIOS";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -39,7 +41,7 @@ import { useUnreadMessagesCount, EMPTY_UNREAD_INBOX } from "@/hooks/useUnreadMes
 import { supabase } from "@/lib/supabase";
 import { cn, fullName, personName } from "@/lib/utils";
 
-export default function TeacherHome() {
+function TeacherHomeWeb() {
   const { user, profile, schools, schoolId } = useAuth();
   const { data: unreadInbox = EMPTY_UNREAD_INBOX } = useUnreadMessagesCount();
   const name = personName(profile?.first_name, profile?.last_name);
@@ -874,4 +876,9 @@ export default function TeacherHome() {
       </section>
     </div>
   );
+}
+
+/** Android: the iOS screen (TeacherHomeIOS); web: unchanged. */
+export default function TeacherHome() {
+  return isNativeApp() ? <TeacherHomeIOS /> : <TeacherHomeWeb />;
 }

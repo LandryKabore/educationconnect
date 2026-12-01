@@ -1,3 +1,5 @@
+import { isNativeApp } from "@/lib/platform";
+import { TeacherEvaluationsIOS } from "@/native/enseignant/TeacherEvaluationsIOS";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fr } from "date-fns/locale";
@@ -36,7 +38,7 @@ const EMPTY_BY_TYPE: Record<EvaluationType, number> = {
   examen: 0,
 };
 
-export default function MesDevoirsProf() {
+function MesDevoirsProfWeb() {
   const { user } = useAuth();
 
   const { data: classes = [], isLoading } = useQuery({
@@ -255,4 +257,9 @@ export default function MesDevoirsProf() {
       )}
     </div>
   );
+}
+
+/** Android: the iOS screen (TeacherEvaluationsIOS); web: unchanged. */
+export default function MesDevoirsProf() {
+  return isNativeApp() ? <TeacherEvaluationsIOS /> : <MesDevoirsProfWeb />;
 }

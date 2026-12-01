@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays, addWeeks, format, startOfWeek } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CalendarClock, Calendar, ChevronRight, CircleHelp, Clock, CupSoda, Download, List as ListIcon, MapPin, SunMedium, User } from "lucide-react";
+import { BarChart3, BookOpen, CalendarClock, Calendar, ChevronRight, CircleHelp, Clock, CupSoda, Download, List as ListIcon, MapPin, SunMedium, User } from "lucide-react";
 import { coachTarget, TourHelpButton, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
 import { useChildSwitchStep, useChildView } from "@/native/parent/child";
 import { dbDayOfWeek } from "@/lib/timetableSchedule";
@@ -91,6 +91,7 @@ function weekOption(offset: number, today: Date) {
 export function TimetableNative({
   slots,
   changedIds = [],
+  teacher,
   onPdf,
   exporting = false,
 }: {
@@ -100,6 +101,11 @@ export function TimetableNative({
   exporting?: boolean;
   /** Slots added / modified since the last visit. */
   changedIds?: string[];
+  /**
+   * Teacher (Android, iOS TimetableView mode .teacher): lessons named and coloured by class
+   * (pass className as subjectName, the subject as teacherName), weekly figures, tap = lesson sheet.
+   */
+  teacher?: { onOpen: (slotId: string, dateIso: string) => void; focusDay?: number | null };
 }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -111,6 +117,12 @@ export function TimetableNative({
   const defaultDay = todayDow === 7 ? 1 : todayDow;
   const [scope, setScope] = useState<"day" | "week">("day");
   const [selectedDay, setSelectedDay] = useState(defaultDay);
+  useEffect(() => {
+    if (teacher?.focusDay) {
+      setSelectedDay(teacher.focusDay);
+      setScope("day");
+    }
+  }, [teacher?.focusDay]);
   const [weekOffset, setWeekOffset] = useState(0);
 
   const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -159,11 +171,28 @@ export function TimetableNative({
     { id: "edt.pdf", icon: <Download />, title: "Télécharger", message: "Téléchargez ou partagez l’emploi du temps de la semaine en PDF." },
     { id: "edt.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
   ]);
-  const tour = useTabTour("emploi-du-temps.v4", () => (child ? parentSteps : tourSteps), { actionDone: sw.done });
+  const teacherSteps: CoachMarkStep[] = [
+    { id: "edt.stats", icon: <BarChart3 />, title: "Votre semaine", message: "Le nombre de cours et d’heures par semaine, vos classes, et vos cours d’aujourd’hui." },
+    parentSteps.find((x) => x.id === "edt.scope")!,
+    parentSteps.find((x) => x.id === "edt.days")!,
+    tourSteps[2]!,
+    { id: "edt.timeline", icon: <ListIcon />, title: "La journée heure par heure", message: "Chaque cours avec son heure, sa classe et sa matière, coloré par classe. Touchez un cours pour l’ouvrir : appel, cahier de textes, exercices. Pendant les compositions d’une classe, ses épreuves remplacent ses cours." },
+    { id: "edt.pdf", icon: <Download />, title: "Télécharger", message: "Téléchargez ou partagez l’emploi du temps de la semaine en PDF." },
+    { id: "edt.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
+  ];
+  const tour = useTabTour("emploi-du-temps.v4", () => (teacher ? teacherSteps : child ? parentSteps : tourSteps), { actionDone: sw.done });
   sw.sync(tour.showing);
   useEffect(() => {
     if (onPdf) tour.autoStartOnce();
   }, [onPdf, tour]);
+
+  const isoOfDay = (d: number) => format(addDays(startOfWeek(now, { weekStartsOn: 1 }), d - 1), "yyyy-MM-dd");
+  const weekly = sorted.filter((x) => x.day_of_week >= 1 && x.day_of_week <= 6 && !x.id.startsWith("compo-"));
+  const weekMinutes = weekly.reduce((a, x) => a + Math.max(0, timeToMinutes(x.end_time) - timeToMinutes(x.start_time)), 0);
+  const weekHours = weekMinutes / 60;
+  const hoursText = Number.isInteger(weekHours) ? `${weekHours} h` : `${weekHours.toFixed(1).replace(".", ",")} h`;
+  const classCount = new Set(weekly.map((x) => x.subjectName)).size;
+  const todayCount = weekly.filter((x) => x.day_of_week === todayDow).length;
 
   const seg = (active: boolean) => ({ role: "tab" as const, "aria-selected": active });
   const rgb = (c: readonly [number, number, number], a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -181,8 +210,13 @@ export function TimetableNative({
     const sw = subjectSwatch(slot.subjectName);
     const room = formatRoomLabel(slot.room);
     const changed = changedIds.includes(slot.id);
+    const clickable = !!teacher && !slot.id.startsWith("compo-");
+    const Wrap = clickable ? "button" : "div";
     return (
-      <div className="flex min-w-0 items-stretch gap-[10px]">
+      <Wrap
+        {...(clickable && teacher ? { type: "button" as const, onClick: () => teacher.onOpen(slot.id, isoOfDay(slot.day_of_week)), "aria-label": `Ouvrir ${slot.subjectName}` } : {})}
+        className={cn("flex min-w-0 items-stretch gap-[10px] text-left", clickable && "min-h-11 w-full")}
+      >
         <span className="w-1 shrink-0 rounded-sm" style={{ backgroundColor: liveNow ? GREEN : rgb(sw.border) }} aria-hidden />
         <div className="min-w-0 space-y-[5px]">
           <div className="flex flex-wrap items-center gap-2">
@@ -198,7 +232,7 @@ export function TimetableNative({
             <p className={cn("flex flex-wrap gap-x-2 gap-y-0.5 text-xs", MUTED)}>
               {slot.teacherName ? (
                 <span className="inline-flex items-center gap-1">
-                  <User className="h-3 w-3" fill="currentColor" aria-hidden />
+                  {teacher ? <BookOpen className="h-3 w-3" aria-hidden /> : <User className="h-3 w-3" fill="currentColor" aria-hidden />}
                   {slot.teacherName}
                 </span>
               ) : null}
@@ -211,7 +245,8 @@ export function TimetableNative({
             </p>
           ) : null}
         </div>
-      </div>
+        {clickable ? <ChevronRight className="ml-auto h-4 w-4 shrink-0 self-center text-[#94a3b8]" aria-hidden /> : null}
+      </Wrap>
     );
   };
 
@@ -240,6 +275,29 @@ export function TimetableNative({
 
   return (
     <div className="space-y-4">
+      {teacher ? (
+        <div className="space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h1 className={cn("text-[24px] font-bold", INK)}>Emploi du temps</h1>
+              <p className={cn("text-[15px]", MUTED)}>Vos cours du lundi au samedi, mis à jour en direct. Touchez un cours pour l’ouvrir.</p>
+            </div>
+          </div>
+          <div className="flex gap-2" {...coachTarget("edt.stats")}>
+            {[
+              ["Cours", String(weekly.length), "par semaine"],
+              ["Heures", hoursText, "par semaine"],
+              ["Classes", String(classCount), todayCount > 0 ? `${todayCount} aujourd’hui` : "aucun aujourd’hui"],
+            ].map(([label, value, hint]) => (
+              <div key={label} className={cn(card, "min-w-0 flex-1 space-y-[3px] p-2.5")}>
+                <p className={cn("text-[10px] font-semibold uppercase tracking-[0.6px]", MUTED)}>{label}</p>
+                <p className={cn("text-[20px] font-bold tabular-nums", INK)}>{value}</p>
+                <p className={cn("truncate text-[11px]", MUTED)}>{hint}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {onPdf ? (
         <div className="flex items-center justify-end gap-2">
           <button

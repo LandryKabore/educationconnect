@@ -1,3 +1,5 @@
+import { isNativeApp } from "@/lib/platform";
+import { TeacherClassesIOS } from "@/native/enseignant/TeacherClassesIOS";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ChevronRight, ClipboardCheck, Users } from "lucide-react";
@@ -29,7 +31,7 @@ function scoreBarWidth(on20: number | null): string {
   return `${Math.min(100, Math.max(0, (on20 / 20) * 100))}%`;
 }
 
-export default function MesClasses() {
+function MesClassesWeb() {
   const { user } = useAuth();
 
   const { data: classes = [], isLoading } = useQuery({
@@ -276,4 +278,9 @@ export default function MesClasses() {
       )}
     </div>
   );
+}
+
+/** Android: the iOS screen (TeacherClassesIOS); web: unchanged. */
+export default function MesClasses() {
+  return isNativeApp() ? <TeacherClassesIOS /> : <MesClassesWeb />;
 }

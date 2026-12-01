@@ -83,6 +83,10 @@ import Enfants from "@/pages/parent/Enfants";
 import EnfantNotes from "@/pages/parent/EnfantNotes";
 const EnfantPresences = lazy(() => import("@/pages/parent/EnfantPresences"));
 const ParentTodoDetail = lazy(() => import("@/native/parent/ParentTodoDetail"));
+const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
+const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
+const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
+const TeacherStudentProfileIOS = lazy(() => import("@/native/enseignant/TeacherStudentsIOS").then((m) => ({ default: m.TeacherStudentProfileIOS })));
 import EnfantBulletin from "@/pages/parent/EnfantBulletin";
 import EnfantEmploiDuTemps from "@/pages/parent/EnfantEmploiDuTemps";
 import {
@@ -488,7 +492,60 @@ function AppRoutes() {
 
         <Route
           path="/exercices-maison"
-          element={<Navigate to="/devoirs" replace />}
+          element={
+            isNativeApp() ? (
+              <RequireAuth roles={["teacher"]}>
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <TeacherExercisesIOS />
+                </Suspense>
+              </RequireAuth>
+            ) : (
+              <Navigate to="/devoirs" replace />
+            )
+          }
+        />
+        {/* Android only (iOS teacher portal): À faire, lesson sheet, student record */}
+        <Route
+          path="/a-faire"
+          element={
+            isNativeApp() ? (
+              <RequireAuth roles={["teacher"]}>
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <TeacherTodoIOS />
+                </Suspense>
+              </RequireAuth>
+            ) : (
+              <Navigate to="/tableau-de-bord" replace />
+            )
+          }
+        />
+        <Route
+          path="/cours/:slotId"
+          element={
+            isNativeApp() ? (
+              <RequireAuth roles={["teacher"]}>
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <TeacherLessonIOS />
+                </Suspense>
+              </RequireAuth>
+            ) : (
+              <Navigate to="/mon-emploi-du-temps" replace />
+            )
+          }
+        />
+        <Route
+          path="/mes-eleves/fiche/:studentId"
+          element={
+            isNativeApp() ? (
+              <RequireAuth roles={["teacher"]}>
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <TeacherStudentProfileIOS />
+                </Suspense>
+              </RequireAuth>
+            ) : (
+              <Navigate to="/mes-eleves" replace />
+            )
+          }
         />
         <Route
           path="/examens"

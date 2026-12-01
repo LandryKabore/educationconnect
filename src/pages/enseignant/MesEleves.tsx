@@ -1,3 +1,5 @@
+import { isNativeApp } from "@/lib/platform";
+import { TeacherStudentsIOS } from "@/native/enseignant/TeacherStudentsIOS";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -34,7 +36,7 @@ type StudentRow = {
   lastName: string;
 };
 
-export default function MesEleves() {
+function MesElevesWeb() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
@@ -303,4 +305,9 @@ export default function MesEleves() {
       )}
     </div>
   );
+}
+
+/** Android: the iOS screen (TeacherStudentsIOS); web: unchanged. */
+export default function MesEleves() {
+  return isNativeApp() ? <TeacherStudentsIOS /> : <MesElevesWeb />;
 }

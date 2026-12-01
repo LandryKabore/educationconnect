@@ -1,3 +1,5 @@
+import { isNativeApp } from "@/lib/platform";
+import { TeacherAppelIOS } from "@/native/enseignant/TeacherAppelIOS";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -29,7 +31,7 @@ type ClassPresenceRow = {
   excused: number;
 };
 
-export default function MesPresencesProf() {
+function MesPresencesProfWeb() {
   const { user } = useAuth();
   const [date, setDate] = useState(format(new Date(), "yyyy-MM-dd"));
 
@@ -267,4 +269,9 @@ export default function MesPresencesProf() {
       )}
     </div>
   );
+}
+
+/** Android: the iOS screen (TeacherAppelIOS); web: unchanged. */
+export default function MesPresencesProf() {
+  return isNativeApp() ? <TeacherAppelIOS /> : <MesPresencesProfWeb />;
 }
