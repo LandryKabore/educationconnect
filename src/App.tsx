@@ -15,6 +15,7 @@ import { NativeReleaseCheck } from "@/native/common/ReleaseCheck";
 import { OpeningScreen } from "@/components/OpeningScreen";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { isNativeApp } from "@/lib/platform";
+import { SchoolScreen } from "@/native/ecole/SchoolScreen";
 import Connexion from "@/pages/Connexion";
 import PremiereConnexion from "@/pages/PremiereConnexion";
 import CompleterProfil from "@/pages/CompleterProfil";
@@ -83,6 +84,10 @@ import Enfants from "@/pages/parent/Enfants";
 import EnfantNotes from "@/pages/parent/EnfantNotes";
 const EnfantPresences = lazy(() => import("@/pages/parent/EnfantPresences"));
 const ParentTodoDetail = lazy(() => import("@/native/parent/ParentTodoDetail"));
+const SchoolHomeIOS = lazy(() => import("@/native/ecole/SchoolHomeIOS"));
+const SchoolConfigIOS = lazy(() => import("@/native/ecole/SchoolConfigIOS"));
+const SchoolCahierIOS = lazy(() => import("@/native/ecole/SchoolCahierIOS"));
+const SchoolClassSpaceIOS = lazy(() => import("@/native/ecole/SchoolClassSpaceIOS"));
 const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
 const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
 const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
@@ -246,7 +251,13 @@ function AppRoutes() {
           path="/ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
+              {isNativeApp() ? (
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <SchoolHomeIOS />
+                </Suspense>
+              ) : (
               <EcoleOverview />
+              )}
             </RequireAuth>
           }
         />
@@ -254,15 +265,37 @@ function AppRoutes() {
           path="/ecole/configuration"
           element={
             <RequireAuth roles={["school_admin"]}>
+              {isNativeApp() ? (
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <SchoolConfigIOS />
+                </Suspense>
+              ) : (
               <ConfigurationEcole />
+              )}
             </RequireAuth>
+          }
+        />
+        <Route
+          path="/espace-classe-ecole"
+          element={
+            isNativeApp() ? (
+              <RequireAuth roles={["school_admin"]}>
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <SchoolClassSpaceIOS />
+                </Suspense>
+              </RequireAuth>
+            ) : (
+              <Navigate to="/ecole" replace />
+            )
           }
         />
         <Route
           path="/ecole/parametres"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="parametres">
               <ParametresEcole />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -270,7 +303,9 @@ function AppRoutes() {
           path="/annees"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="annees">
               <Annees />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -278,7 +313,9 @@ function AppRoutes() {
           path="/signalements"
           element={
             <RequireAuth roles={["school_admin", "super_admin"]}>
+              <SchoolScreen id="signalements">
               <Signalements />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -286,7 +323,9 @@ function AppRoutes() {
           path="/periodes"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="periodes">
               <Periodes />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -294,7 +333,9 @@ function AppRoutes() {
           path="/classes"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="classes">
               <Classes />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -302,7 +343,9 @@ function AppRoutes() {
           path="/programmes"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="programmes">
               <ProgrammeClasses />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -310,7 +353,9 @@ function AppRoutes() {
           path="/matieres"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="matieres">
               <Matieres />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -318,7 +363,9 @@ function AppRoutes() {
           path="/eleves"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="eleves">
               <Eleves />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -334,7 +381,9 @@ function AppRoutes() {
           path="/enseignants"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="enseignants">
               <Enseignants />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -342,7 +391,9 @@ function AppRoutes() {
           path="/parents"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="parents">
               <Parents />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -350,7 +401,9 @@ function AppRoutes() {
           path="/emplois-du-temps"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="edt">
               <EmploisDuTemps />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -358,9 +411,11 @@ function AppRoutes() {
           path="/bulletins"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="bulletins">
               <Suspense fallback={<ScreenSkeleton />}>
                 <Bulletins />
               </Suspense>
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -368,9 +423,15 @@ function AppRoutes() {
           path="/cahier-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
+              {isNativeApp() ? (
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <SchoolCahierIOS />
+                </Suspense>
+              ) : (
               <Suspense fallback={<ScreenSkeleton />}>
                 <CahierEcole />
               </Suspense>
+              )}
             </RequireAuth>
           }
         />
@@ -378,9 +439,11 @@ function AppRoutes() {
           path="/statistiques"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="statistiques">
               <Suspense fallback={<ScreenSkeleton />}>
                 <Statistiques />
               </Suspense>
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -418,9 +481,11 @@ function AppRoutes() {
           path="/presences-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="presences">
               <Suspense fallback={<ScreenSkeleton />}>
                 <PresencesEcole />
               </Suspense>
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -428,7 +493,9 @@ function AppRoutes() {
           path="/devoirs-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="examens">
               <ExamensEcole />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -440,7 +507,9 @@ function AppRoutes() {
           path="/compositions-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="compositions">
               <CompositionsEcole />
+              </SchoolScreen>
             </RequireAuth>
           }
         />
@@ -448,7 +517,9 @@ function AppRoutes() {
           path="/saisie-enseignant"
           element={
             <RequireAuth roles={["school_admin"]}>
+              <SchoolScreen id="saisie">
               <SaisieEnseignant />
+              </SchoolScreen>
             </RequireAuth>
           }
         />

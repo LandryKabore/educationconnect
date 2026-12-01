@@ -38,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMyModules } from "@/hooks/useSchoolModules";
 import { useStudentsWithoutClassCount } from "@/hooks/useStudentsWithoutClassCount";
 import { useUnreadMessagesCount, useMessagesHomeRealtime, EMPTY_UNREAD_INBOX } from "@/hooks/useUnreadMessagesCount";
 import { usePendingExamsCount } from "@/hooks/usePendingExamsCount";
@@ -547,7 +548,9 @@ export function AppShell() {
     queryFn: fetchSpaceContext,
     staleTime: 5 * 60_000,
   });
-  const nativeClassSpaceOn = role === "student" && !!spaceCtx?.enabled;
+  // school admin (iOS SchoolClassSpaceView): moderation while the school's « Espace classe » module is on
+  const myModules = useMyModules();
+  const nativeClassSpaceOn = role === "student" ? !!spaceCtx?.enabled : role === "school_admin" ? myModules.isOn("espace_classe") : false;
   const openNativeItem = (item: NativeMenuItem) => {
     setOpen(false);
     if (item.childPage) {

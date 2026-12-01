@@ -4,6 +4,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { fromAuthEmail } from "@/lib/utils";
 import { Button, Label, PasswordInput } from "@/components/ui";
+import { isNativeApp } from "@/lib/platform";
+import { eduNotice, eduPasswordConfirm } from "@/native/common/EduFormSheet";
 
 type Props = {
   open: boolean;
@@ -41,7 +43,45 @@ export function ConfirmPasswordDialog({
     return () => window.clearTimeout(id);
   }, [open]);
 
-  if (!open) return null;
+  // Android: the EduFaso password sheet (iOS `.passwordConfirm`) instead of this dialog
+  const native = isNativeApp();
+  useEffect(() => {
+    if (!native || !open) return;
+    let cancelled = false;
+    void (async () => {
+      let message = description ?? "";
+      for (;;) {
+        const typed = await eduPasswordConfirm({ title, message, confirm: confirmLabel });
+        if (cancelled) return;
+        if (typed == null) {
+          onCancel();
+          return;
+        }
+        if (!user?.email) {
+          await eduNotice("Session introuvable", "Reconnectez-vous.");
+          onCancel();
+          return;
+        }
+        const { error: authError } = await supabase.auth.signInWithPassword({ email: user.email, password: typed.trim() });
+        if (cancelled) return;
+        if (!authError && typed.trim()) {
+          try {
+            await onVerified();
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Action impossible");
+          }
+          return;
+        }
+        message = `Mot de passe incorrect. ${description ?? ""}`.trim();
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [native, open]);
+
+  if (!open || native) return null;
 
   const identifiant = fromAuthEmail(user?.email) || user?.email || "votre compte";
 

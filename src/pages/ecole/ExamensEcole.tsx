@@ -587,6 +587,7 @@ export default function ExamensEcole() {
                   return (
                     <Card
                       key={exam.id}
+                      data-push={exam.id}
                       className={
                         past
                           ? "h-full opacity-80"

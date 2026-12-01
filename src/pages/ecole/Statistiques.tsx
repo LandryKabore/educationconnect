@@ -4,6 +4,8 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Download, Printer } from "lucide-react";
 import { toast } from "sonner";
+import { isNativeApp } from "@/lib/platform";
+import { ErrorRetry } from "@/native/ecole/ui";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import {
@@ -58,7 +60,7 @@ export default function Statistiques() {
     },
   });
 
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading, isError, refetch } = useQuery({
     queryKey: ["statistiques", schoolId, yearId],
     enabled: !!schoolId,
     queryFn: () => fetchSchoolStatistics(schoolId!, yearId || null),
@@ -138,6 +140,8 @@ export default function Statistiques() {
   };
 
   if (isLoading) return <p className="text-slate-500">Chargement…</p>;
+  // Android (iOS SchoolStatisticsView): a failed load is not « no year »
+  if (isError && isNativeApp()) return <ErrorRetry text="Les statistiques n’ont pas pu être chargées." onRetry={() => void refetch()} />;
   if (!stats || !stats.year) {
     return (
       <div>

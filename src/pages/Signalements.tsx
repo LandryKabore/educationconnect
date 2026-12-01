@@ -135,7 +135,7 @@ function ReportCard({ row, showSchool }: { row: Row; showSchool: boolean }) {
   });
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 p-4" data-push={row.id}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
         <span className="font-semibold text-slate-900 dark:text-slate-100">
