@@ -13,7 +13,7 @@ import { installFake, TABLES, RPCS } from "./fake";
 installFake(supabase as unknown as Record<string, unknown>);
 document.documentElement.classList.add("native-app");
 const q = new URLSearchParams(location.search);
-const path = (q.get("path") ?? "/ecole") + (q.get("classe") ? `?classe=${q.get("classe")}` : "");
+const path = (q.get("path") ?? "/ecole") + (q.get("classe") ? `?classe=${q.get("classe")}` : "") + (q.get("teacherId") ? `?teacherId=${q.get("teacherId")}` : "");
 const tour = q.get("tour");
 // every guided tour counts as seen, except the one asked with ?tour=
 const realGet = Storage.prototype.getItem;
@@ -155,6 +155,38 @@ RPCS.ef_bulletin_class_stats = { class_name: "6ème A", year_label: "2026-2027",
 TABLES.inscriptions = [{ student_id: "st5", class_section_id: "c5", status: "active", classes: { name: "2nde C" } }];
 if (q.get("statsError")) RPCS.ef_school_statistics = () => { throw new Error("Réseau indisponible"); };
 
+// ---- Signalements, Années, Périodes, Parents, Matières, Paramètres, Programmes, Compositions, Saisie
+TABLES.annees_scolaires.push({ id: "y0", label: "2025-2026", is_current: false, school_id: SC, start_date: "2025-10-01", end_date: "2026-06-30" });
+const ago = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();
+TABLES.signalements = [
+  { id: "sg1", created_at: ago(3), role: "teacher", route: "/presences", app_version: "2.4.0", platform: "android", online: true, viewport: "412x915", user_agent: "Android 14", error_messages: ["TypeError: null is not an object"], message: "L’appel ne s’enregistre pas pour la 5ème A quand je coche tous les élèves présents.", status: "nouveau", admin_note: null, handled_at: null, auteur: P("Issa", "Ouédraogo"), ecole: { name: "Lycée Philippe Zinda Kaboré" } },
+  { id: "sg2", created_at: ago(30), role: "parent", route: "/enfants/st1/bulletins", app_version: "2.4.0", platform: "ios", online: true, viewport: "390x844", user_agent: "iPhone", error_messages: [], message: "Le bulletin du trimestre 1 ne s’ouvre pas.", status: "en_cours", admin_note: "Vérifier la période clôturée.", handled_at: null, auteur: P("Aminata", "Kaboré"), ecole: { name: "Lycée Philippe Zinda Kaboré" } },
+  { id: "sg3", created_at: ago(90), role: "student", route: "/espace-classe", app_version: "2.3.9", platform: "web", online: false, viewport: "1440x900", user_agent: "Chrome", error_messages: [], message: "Je ne vois pas les fiches de ma classe.", status: "resolu", admin_note: null, handled_at: ago(80), auteur: P("Salif", "Zongo"), ecole: { name: "Lycée Philippe Zinda Kaboré" } },
+];
+TABLES.periodes_scolaires = [
+  { id: "pe1", label: "Trimestre 1", status: "cloturee", start_date: "2026-10-01", end_date: "2026-12-20", closed_at: ago(12), reopened_at: null, reopen_reason: null, school_id: SC, academic_year_id: "y1" },
+];
+RPCS.ef_period_bounds_for_year = (p?: Record<string, unknown>) => {
+  const l = String(p?.p_label ?? "");
+  return [l === "Trimestre 1" ? { start_date: "2026-10-01", end_date: "2026-12-20" } : l === "Trimestre 2" ? { start_date: "2027-01-05", end_date: "2027-03-28" } : { start_date: "2027-04-07", end_date: "2027-06-30" }];
+};
+TABLES.periodes_scolaires_log = [{ id: "lg1", action: "close", actor_id: A, reason: null, created_at: ago(12), period_id: "pe1" }];
+TABLES.profils = [{ id: A, first_name: "Kalam", last_name: "Largouet" }];
+const PARENTS = [["Aminata", "Kaboré", ["Mariam Kaboré"]], ["Moussa", "Ouédraogo", ["Awa Ouédraogo", "Adama Ouédraogo"]], ["Rasmata", "Sawadogo", ["Issouf Sawadogo"]], ["Oumarou", "Traoré", []]].map(([f, l, ch], i) => ({ id: `pa${i}`, first_name: f, last_name: l, phone: i === 3 ? null : `70 0${i} 11 22`, email: `${String(f).toLowerCase()}.${i}@edufaso.local`, children: ch, cred: i === 0 ? "temp" : i === 3 ? "none" : "active" }));
+RPCS.ef_parents_page = { total: PARENTS.length, rows: PARENTS };
+const CODES: Record<string, string> = { "Mathématiques": "MATH", "Français": "FR", "Anglais": "ANG", "Histoire-Géographie": "HG", "SVT": "SVT", "Physique-Chimie": "PC", "EPS": "EPS", "Philosophie": "PHILO", "Allemand": "ALL", "Espagnol": "ESP", "Arts plastiques": "ART" };
+for (const m of TABLES.matieres as { name: string; code?: string }[]) m.code = CODES[m.name];
+RPCS.ef_programme_counts = { c0: 9, c1: 9, c2: 8, c4: 8, c5: 8 };
+TABLES.programme_classe = [["s0", 4], ["s1", 4], ["s2", 3], ["s3", 3], ["s4", 3], ["s5", 3], ["s6", 1]].map(([sid, coef], i) => ({ id: `pg${i}`, class_section_id: "c0", subject_id: sid, coefficient: coef, created_at: ago(100 - i), matieres: { id: sid, name: TABLES.matieres![Number(String(sid).slice(1))]!.name } }));
+RPCS.ef_family_overview = { level: "6eme", managed: 120, belowLevelWithLogin: 4, belowLevelNeverLoggedIn: 11, managedWithoutParent: 3, withoutParentSample: [{ id: "st1", name: "Issouf Sawadogo", className: "6ème A" }] };
+TABLES.composition_sessions = [
+  { id: "cs1", title: "Composition du 1er trimestre", period_label: "Trimestre 1", starts_on: day(6), ends_on: day(8), class_section_id: "c0", classes: { id: "c0", name: "6ème A" } },
+  { id: "cs2", title: "Composition du 1er trimestre", period_label: "Trimestre 1", starts_on: day(7), ends_on: day(9), class_section_id: "c4", classes: { id: "c4", name: "3ème A" } },
+];
+const pap = (id: string, sid: string, s: number, dd: number, st: string, en: string) => ({ id, session_id: sid, type: "composition", subject_id: `s${s}`, eval_date: day(dd), start_time: `${st}:00`, end_time: `${en}:00`, matieres: { name: TABLES.matieres![s]!.name } });
+const PAPERS = [pap("e1", "cs1", 0, 6, "07:00", "09:00"), pap("e2", "cs1", 1, 6, "09:30", "11:30"), pap("e3", "cs1", 4, 7, "07:00", "09:00"), pap("e4", "cs2", 0, 7, "07:30", "10:30"), pap("e5", "cs2", 3, 8, "15:00", "17:00")];
+if (path.startsWith("/compositions-ecole") || path.startsWith("/espace-classe-ecole")) TABLES.evaluations = PAPERS;
+
 import SchoolHomeIOS from "@/native/ecole/SchoolHomeIOS";
 import SchoolConfigIOS from "@/native/ecole/SchoolConfigIOS";
 import SchoolCahierIOS from "@/native/ecole/SchoolCahierIOS";
@@ -167,14 +199,23 @@ import SchoolClassesIOS from "@/native/ecole/SchoolClassesIOS";
 import SchoolTimetableIOS from "@/native/ecole/SchoolTimetableIOS";
 import SchoolBulletinsIOS from "@/native/ecole/SchoolBulletinsIOS";
 import SchoolStatisticsIOS from "@/native/ecole/SchoolStatisticsIOS";
+import SchoolSignalsIOS from "@/native/ecole/SchoolSignalsIOS";
+import SchoolYearsIOS from "@/native/ecole/SchoolYearsIOS";
+import SchoolPeriodsIOS from "@/native/ecole/SchoolPeriodsIOS";
+import SchoolParentsIOS from "@/native/ecole/SchoolParentsIOS";
+import SchoolSubjectsIOS from "@/native/ecole/SchoolSubjectsIOS";
+import SchoolSettingsIOS from "@/native/ecole/SchoolSettingsIOS";
+import SchoolProgrammesIOS from "@/native/ecole/SchoolProgrammesIOS";
+import SchoolCompositionsIOS from "@/native/ecole/SchoolCompositionsIOS";
+import SchoolTeacherEntryIOS from "@/native/ecole/SchoolTeacherEntryIOS";
 import { SchoolScreen } from "@/native/ecole/SchoolScreen";
 import ExamensEcole from "@/pages/ecole/ExamensEcole";
 
-const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"], [/^\/eleves/, "Élèves"], [/^\/enseignants/, "Enseignants"], [/^\/classes/, "Classes"], [/^\/bulletins/, "Bulletins"], [/^\/emplois-du-temps/, "Emplois du temps"]];
+const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"], [/^\/eleves/, "Élèves"], [/^\/enseignants/, "Enseignants"], [/^\/classes/, "Classes"], [/^\/bulletins/, "Bulletins"], [/^\/emplois-du-temps/, "Emplois du temps"], [/^\/signalements/, "Signalements"], [/^\/annees/, "Années scolaires"], [/^\/periodes/, "Périodes"], [/^\/parents/, "Parents"], [/^\/matieres/, "Matières"], [/^\/parametres/, "Paramètres école"], [/^\/programmes/, "Programmes"], [/^\/compositions-ecole/, "Compositions"], [/^\/saisie-enseignant/, "Saisie enseignant"]];
 const auth = {
   user: { id: A, email: "admin@edufaso.bf" }, role: "school_admin", realRole: "school_admin", roles: ["school_admin"], loading: false, session: { user: { id: A } },
   profile: { id: A, first_name: "Kalam", last_name: "Largouet", role: "school_admin" }, schoolId: SC,
-  schools: [{ id: SC, name: "Lycée Philippe Zinda Kaboré" }], supportSchoolId: null, homePath: "/ecole",
+  schools: [{ id: SC, name: "Lycée Philippe Zinda Kaboré", code: "LPZK", school_type: "secondaire", region: "Centre", city: "Ouagadougou", address: "Avenue de l’Indépendance", phone: "+226 25 30 00 00", email: "", plan: "standard", billing_status: "active" }], refreshProfile: async () => {}, supportSchoolId: null, homePath: "/ecole",
 } as unknown as AuthState;
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -211,6 +252,15 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/emplois-du-temps" element={<SchoolTimetableIOS />} />
                 <Route path="/statistiques" element={<SchoolStatisticsIOS />} />
                 <Route path="/bulletins" element={<SchoolBulletinsIOS />} />
+                <Route path="/signalements" element={<SchoolSignalsIOS />} />
+                <Route path="/annees" element={<SchoolYearsIOS />} />
+                <Route path="/periodes" element={<SchoolPeriodsIOS />} />
+                <Route path="/parents" element={<SchoolParentsIOS />} />
+                <Route path="/matieres" element={<SchoolSubjectsIOS />} />
+                <Route path="/parametres" element={<SchoolSettingsIOS />} />
+                <Route path="/programmes" element={<SchoolProgrammesIOS />} />
+                <Route path="/compositions-ecole" element={<SchoolCompositionsIOS />} />
+                <Route path="/saisie-enseignant" element={<SchoolTeacherEntryIOS />} />
               </Routes>
             </Suspense>
           </Shell>

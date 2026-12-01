@@ -69,10 +69,10 @@ export default function SchoolSettingsIOS() {
         <Field label="Nom de l’établissement" placeholder="ex. Lycée Privé Saint-Joseph" value={form.name} onChange={set("name")} />
         <Field label="Code école" placeholder="ex. LP-SJ-OUA" value={form.code} onChange={set("code")} />
         <label className="flex items-center justify-between gap-2">
-          <span className={cn("text-[15px] font-semibold", INK)}>
+          <span className={cn("shrink-0 text-[15px] font-semibold", INK)}>
             Type d’établissement<span className="text-[#d4372e]"> *</span>
           </span>
-          <select value={form.schoolType} onChange={(e) => set("schoolType")(e.target.value)} className="min-h-10 rounded-[6px] bg-transparent text-right text-[15px] font-semibold text-[#0f766e] dark:text-teal-300">
+          <select value={form.schoolType} onChange={(e) => set("schoolType")(e.target.value)} className="min-h-10 min-w-0 rounded-[6px] bg-transparent text-right text-[15px] font-semibold text-[#0f766e] dark:text-teal-300">
             {SCHOOL_TYPES.map((t) => (
               <option key={t.value} value={t.value}>
                 {t.label}

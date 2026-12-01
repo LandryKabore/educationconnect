@@ -121,7 +121,7 @@ export default function SchoolTeacherEntryIOS() {
 
 function EntryButton({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-[6px] bg-[#f1f5f9] px-3 text-[14px] font-semibold text-[#0f172a] dark:bg-[var(--surface-2)] dark:text-slate-100 [&_svg]:h-4 [&_svg]:w-4">
+    <button type="button" onClick={onClick} className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] bg-[#f1f5f9] px-2 text-[13px] font-semibold text-[#0f172a] dark:bg-[var(--surface-2)] dark:text-slate-100 [&_svg]:h-4 [&_svg]:w-4">
       {icon}
       {label}
     </button>
