@@ -7,7 +7,7 @@ import { IOS, INK, MUTED, IosEmpty, SectionCaption, SummaryCard } from "@/compon
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
-import { fullName, joinProfile } from "@/lib/utils";
+import { fullName, joinOne, joinProfile } from "@/lib/utils";
 import { PersonName } from "@/components/PersonName";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { ScreenSkeleton } from "@/components/Skeleton";
@@ -51,7 +51,7 @@ export default function MesProfs() {
         classes: unknown;
       };
       const className =
-        joinProfile<{ name: string }>(row.classes)?.name ?? null;
+        joinOne<{ name: string }>(row.classes)?.name ?? null;
 
       const { data: assignments, error } = await supabase
         .from("affectations_enseignement")

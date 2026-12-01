@@ -18,10 +18,9 @@ import {
   Panel,
   PanelEmpty,
   PortalHomeHeader,
-  relativeFr,
-  snippet,
   type InboxPreview,
 } from "@/components/PortalHomeKit";
+import { relativeFr, snippet } from "@/lib/portalHomeFormat";
 import { formatExamSchedule } from "@/lib/assignmentKinds";
 import { ATTENDANCE_LABELS } from "@/lib/attendance";
 import { formatDateSafe } from "@/lib/dateFr";
@@ -255,7 +254,7 @@ export default function EcoleOverview() {
       classesWithoutEdt = stats.classesWithoutEdt;
       studentsWithoutClass = stats.studentsWithoutClass.sample;
 
-      const allMsgs = (msgRes.data ?? []) as InboxPreview[];
+      const allMsgs = (msgRes.data ?? []) as unknown as InboxPreview[];
 
       return {
         classes: classesRes.count ?? 0,

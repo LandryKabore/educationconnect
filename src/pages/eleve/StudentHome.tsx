@@ -22,14 +22,9 @@ import {
   PanelEmpty,
   PortalHomeHeader,
   QuickLink,
-  relativeFr,
-  snippet,
 } from "@/components/PortalHomeKit";
+import { relativeFr, snippet } from "@/lib/portalHomeFormat";
 import { formatDateSafe } from "@/lib/dateFr";
-import {
-  isAttendancePositive,
-  isUnjustifiedAbsence,
-} from "@/lib/attendance";
 import {
   computeAnnualAverage,
   formatAverage,
@@ -116,7 +111,7 @@ export default function StudentHome() {
         .select("id", { count: "exact", head: true })
         .eq("student_id", uid);
 
-      const notes = (notesData ?? []) as (GradeRow & {
+      const notes = (notesData ?? []) as unknown as (GradeRow & {
         matieres: Subject | null;
         evaluations?: { title: string | null } | null;
       })[];
@@ -177,16 +172,21 @@ export default function StudentHome() {
       let weekSlots: typeof todaySlots = [];
 
       if (classId) {
+        const todayIso = new Date().toISOString().slice(0, 10);
+        // only what is still to come (or undated): ordering the whole history
+        // oldest-first with a small limit returned old, already graded work,
+        // so new homework never reached this card
         const { data: exercicesData } = await supabase
           .from("evaluations")
           .select("id, title, due_date:eval_date, matieres(name)")
           .eq("class_section_id", classId)
           .eq("type", "devoir")
+          .or(`eval_date.gte.${todayIso},eval_date.is.null`)
           .order("eval_date", { ascending: true })
-          .limit(4);
+          .limit(50);
 
         pendingExercices = (
-          (exercicesData ?? []) as {
+          (exercicesData ?? []) as unknown as {
             id: string;
             title: string;
             due_date: string | null;
@@ -202,12 +202,12 @@ export default function StudentHome() {
           .eq("class_section_id", classId)
           .eq("type", "examen")
           .eq("admin_confirmed", true)
+          .or(`eval_date.gte.${todayIso},eval_date.is.null`)
           .order("eval_date", { ascending: true })
-          .limit(6);
+          .limit(12);
 
-        const todayIso = new Date().toISOString().slice(0, 10);
         upcomingExamens = (
-          (examensData ?? []) as {
+          (examensData ?? []) as unknown as {
             id: string;
             title: string;
             due_date: string | null;
@@ -274,7 +274,7 @@ export default function StudentHome() {
           .eq("class_section_id", classId)
           .order("day_of_week")
           .order("start_time");
-        weekSlots = (slots ?? []) as typeof weekSlots;
+        weekSlots = (slots ?? []) as unknown as typeof weekSlots;
         todaySlots = weekSlots.filter((s) => s.day_of_week === todayDow);
       }
 
@@ -297,7 +297,7 @@ export default function StudentHome() {
         sender: { first_name: string; last_name: string } | null;
       };
 
-      const allMsgs = (msgData ?? []) as Msg[];
+      const allMsgs = (msgData ?? []) as unknown as Msg[];
       const announcements = allMsgs
         .filter((m) => m.is_announcement)
         .slice(0, 3);
@@ -845,7 +845,7 @@ export default function StudentHome() {
             <PanelEmpty message="Aucun exercice à rendre pour le moment." />
           ) : (
             <ul className="space-y-2">
-              {pendingExercices.map((d) => (
+              {pendingExercices.slice(0, 4).map((d) => (
                 <li
                   key={d.id}
                   className="flex items-start justify-between gap-2 rounded-xl bg-amber-50/80 px-3 py-2.5"

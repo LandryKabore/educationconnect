@@ -9,13 +9,15 @@ import { formatDateSafe } from "@/lib/dateFr";
 import { supabase } from "@/lib/supabase";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 import {
-  ParentChildBackLink,
-  ParentChildGate,
   childDisplayName,
   useChildEnrollment,
   useParentChildLink,
   useParentChildParams,
 } from "@/pages/parent/parentChildAccess";
+import {
+  ParentChildBackLink,
+  ParentChildGate,
+} from "@/pages/parent/ParentChildGate";
 
 type Paper = {
   id: string;
@@ -89,7 +91,7 @@ export default function EnfantCompositions() {
       if (papersError) throw papersError;
 
       const bySession = new Map<string, SessionRow["papers"]>();
-      for (const p of (papers ?? []) as Paper[]) {
+      for (const p of (papers ?? []) as unknown as Paper[]) {
         const rows = bySession.get(p.session_id) ?? [];
         rows.push({
           id: p.id,
