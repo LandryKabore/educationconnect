@@ -15,10 +15,13 @@ document.documentElement.classList.add("native-app");
 const q = new URLSearchParams(location.search);
 const path = (q.get("path") ?? "/ecole") + (q.get("classe") ? `?classe=${q.get("classe")}` : "");
 const tour = q.get("tour");
-for (const k of ["mon-ecole", "configuration-ecole", "cahier-ecole", "examens-ecole", "statistiques-ecole", "presences-ecole"]) {
-  if (k !== tour) localStorage.setItem(`edufaso.tour.${k}.v1`, "1");
-  else localStorage.removeItem(`edufaso.tour.${k}.v1`);
-}
+// every guided tour counts as seen, except the one asked with ?tour=
+const realGet = Storage.prototype.getItem;
+Storage.prototype.getItem = function (k: string) {
+  const m = /^edufaso\.tour\.(.+)\.v\d+$/.exec(k);
+  if (m) return m[1] === tour ? null : "1";
+  return realGet.call(this, k);
+};
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -89,6 +92,35 @@ RPCS.ef_space_reports_list = [
 ];
 RPCS.ef_space_feed = [];
 RPCS.ef_space_groups_list = [];
+const FIRST = ["Awa", "Issouf", "Mariam", "Boukary", "Salif", "Aïcha", "Rasmané", "Fatou", "Hamado", "Bintou", "Ousmane", "Salimata", "Adama", "Rokia", "Inoussa", "Ramata"];
+const LAST = ["Ouédraogo", "Sawadogo", "Kaboré", "Traoré", "Zongo", "Nikiéma", "Ilboudo", "Compaoré", "Kiemtoré", "Sankara", "Zerbo", "Yaméogo"];
+const STUDENTS = Array.from({ length: 64 }, (_, i) => ({
+  id: `st${i}`, first_name: FIRST[i % FIRST.length], last_name: LAST[(i * 7) % LAST.length], email: `eleve${i}@edufaso.local`, matricule: i % 3 ? `LPZK-26-${String(100 + i)}` : null,
+  className: i < 5 ? null : CLS[i % CLS.length]!.name, classSectionId: i < 5 ? null : CLS[i % CLS.length]!.id, cred: null, must_change_password: false,
+}));
+RPCS.ef_students_page = (p?: Record<string, unknown>) => {
+  const c = String(p?.p_class ?? ""), s = String(p?.p_search ?? "").toLowerCase();
+  let r = c === "__none__" ? STUDENTS.filter((x) => !x.classSectionId) : c === "__former__" ? [] : c ? STUDENTS.filter((x) => x.classSectionId === c) : STUDENTS;
+  if (s) r = r.filter((x) => `${x.first_name} ${x.last_name} ${x.matricule ?? ""}`.toLowerCase().includes(s));
+  const off = Number(p?.p_offset ?? 0), lim = Number(p?.p_limit ?? 50);
+  return { total: r.length, rows: r.slice(off, off + lim) };
+};
+const TNAMES = [["Issa", "Ouédraogo", "70 12 34 56"], ["Mariam", "Compaoré", "76 45 12 90"], ["Hamidou", "Kiemtoré", null], ["Ali", "Sankara", "71 22 33 44"], ["Fatimata", "Zongo", null], ["Ousmane", "Traoré", "78 00 11 22"]];
+const TEACHERS = TNAMES.map(([f, l, ph], i) => ({ id: `t${i}`, first_name: f, last_name: l, phone: ph, email: `${f!.toLowerCase()}.${i}@edufaso.local` }));
+RPCS.ef_admin_users_page = (p?: Record<string, unknown>) => {
+  const s = String(p?.p_search ?? "").toLowerCase();
+  const r = TEACHERS.filter((t) => !s || `${t.first_name} ${t.last_name}`.toLowerCase().includes(s));
+  return { total: r.length, rows: r };
+};
+TABLES.identifiants_temporaires = [
+  { user_id: "t0", username: "issa.ouedraogo", temp_password_hint: null, used: true },
+  { user_id: "t1", username: "mariam.compaore", temp_password_hint: "Faso-4821", used: false },
+  { user_id: "t2", username: "hamidou.kiemtore", temp_password_hint: "Zinda-7310", used: false },
+  { user_id: "t3", username: "ali.sankara", temp_password_hint: null, used: true },
+];
+const aff = (id: string, t: number, c: number, s: number) => ({ id, teacher_id: `t${t}`, class_section_id: `c${c}`, subject_id: `s${s}`, classes: { name: CLS[c]!.name, school_id: SC }, matieres: { name: TABLES.matieres![s]!.name } });
+TABLES.affectations_enseignement = [aff("a1", 0, 4, 0), aff("a2", 0, 5, 0), aff("a3", 0, 7, 0), aff("a4", 1, 0, 1), aff("a5", 1, 1, 1), aff("a6", 3, 4, 5), aff("a7", 3, 5, 5), aff("a8", 5, 7, 7)];
+RPCS.ef_students_without_class = { count: 5, sample: [] };
 if (q.get("statsError")) RPCS.ef_school_statistics = () => { throw new Error("Réseau indisponible"); };
 
 import SchoolHomeIOS from "@/native/ecole/SchoolHomeIOS";
@@ -97,11 +129,13 @@ import SchoolCahierIOS from "@/native/ecole/SchoolCahierIOS";
 import SchoolClassSpaceIOS from "@/native/ecole/SchoolClassSpaceIOS";
 import SchoolExamsIOS from "@/native/ecole/SchoolExamsIOS";
 import SchoolAttendanceIOS from "@/native/ecole/SchoolAttendanceIOS";
+import SchoolStudentsIOS from "@/native/ecole/SchoolStudentsIOS";
+import SchoolTeachersIOS from "@/native/ecole/SchoolTeachersIOS";
 import { SchoolScreen } from "@/native/ecole/SchoolScreen";
 import ExamensEcole from "@/pages/ecole/ExamensEcole";
 import Statistiques from "@/pages/ecole/Statistiques";
 
-const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"]];
+const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"], [/^\/eleves/, "Élèves"], [/^\/enseignants/, "Enseignants"]];
 const auth = {
   user: { id: A, email: "admin@edufaso.bf" }, role: "school_admin", realRole: "school_admin", roles: ["school_admin"], loading: false, session: { user: { id: A } },
   profile: { id: A, first_name: "Kalam", last_name: "Largouet", role: "school_admin" }, schoolId: SC,
@@ -136,6 +170,8 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/espace-classe-ecole" element={<SchoolClassSpaceIOS />} />
                 <Route path="/devoirs-ecole" element={q.get("web") ? <SchoolScreen id="examens"><ExamensEcole /></SchoolScreen> : <SchoolExamsIOS />} />
                 <Route path="/presences-ecole" element={<SchoolAttendanceIOS />} />
+                <Route path="/eleves" element={<SchoolStudentsIOS />} />
+                <Route path="/enseignants" element={<SchoolTeachersIOS />} />
                 <Route path="/statistiques" element={<SchoolScreen id="statistiques"><Statistiques /></SchoolScreen>} />
               </Routes>
             </Suspense>

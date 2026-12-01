@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode, ComponentType, Suspense } from "react";
+import { useLocation } from "react-router-dom";
+import { useEffect, useRef, type ReactNode, type ComponentType, Suspense } from "react";
 import { BarChart3, BookOpen, Calendar, CircleHelp, ClipboardList, FileText, Flag, LayoutGrid, List, ListFilter, Plus, Search, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { isNativeApp } from "@/lib/platform";
@@ -235,9 +236,10 @@ function markTargets(root: HTMLElement, steps: Step[]) {
 
 export function SchoolScreen({ id, children, native: Native }: { id: keyof typeof SCHOOL_SCREENS; children: ReactNode; native?: ComponentType }) {
   const { role } = useAuth();
+  const { search } = useLocation();
   if (!isNativeApp() || role !== "school_admin") return <>{children}</>;
-  // screen rewritten natively (iOS SwiftUI port): the web page is not rendered at all
-  if (Native)
+  // screen rewritten natively (iOS SwiftUI port); `?vue=complete` keeps the complete web screen reachable
+  if (Native && new URLSearchParams(search).get("vue") !== "complete")
     return (
       <Suspense fallback={<div className="py-10 text-center text-[15px] text-[#64748b]">Chargement…</div>}>
         <Native />

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ChevronRight, Search, SlidersHorizontal, XCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -189,4 +191,93 @@ export function useSchoolAssignments(enabled = true) {
       return ((data ?? []) as unknown as { affectations_enseignement?: Assignment[] }[]).flatMap((c) => c.affectations_enseignement ?? []);
     },
   });
+}
+
+/** iOS search field (magnifier, clear button) used at the top of the filter cards. */
+export function SearchRow({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="flex min-h-11 items-center gap-2 rounded-[10px] bg-[#f1f5f9] px-3 dark:bg-white/[0.08]">
+      <Search className="h-4 w-4 shrink-0 text-[#94a3b8]" />
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        autoCapitalize="none"
+        autoCorrect="off"
+        className={cn("min-h-11 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#94a3b8]", INK)}
+      />
+      {value ? (
+        <button type="button" aria-label="Effacer" onClick={() => onChange("")} className="flex h-8 w-8 items-center justify-center text-[#94a3b8]">
+          <XCircle className="h-4 w-4" />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** « Label ……… Picker » row on its own (inside a custom filter card). */
+export function PickerLine({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: Opt[] }) {
+  return (
+    <label className="flex items-center justify-between gap-3">
+      <span className={cn("text-[15px]", INK)}>{label}</span>
+      <select className={SELECT} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * Android keeps 100 % of the web features: what iOS sends to the website (CSV/Excel import, exports, advanced
+ * options) stays reachable in the app through the complete screen (`?vue=complete`, the web page in the school frame).
+ */
+export function FullViewLink({ children = "Import, export et options avancées" }: { children?: ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <Link to={`${pathname}?vue=complete`} className={cn(HOME_CARD, "flex min-h-11 items-center gap-2 px-4 py-3 text-[13px] font-semibold text-[#0f766e] dark:text-teal-300")}>
+      <SlidersHorizontal className="h-4 w-4" />
+      <span className="flex-1">{children}</span>
+      <ChevronRight className="h-4 w-4 text-[#94a3b8]" />
+    </Link>
+  );
+}
+
+/** Initials avatar of the iOS people lists. */
+export function Initials({ first, last }: { first?: string | null; last?: string | null }) {
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ccfbf1] text-[12px] font-bold text-[#0f766e] dark:bg-teal-500/15 dark:text-teal-300">
+      {`${(first ?? "").slice(0, 1)}${(last ?? "").slice(0, 1)}`.toUpperCase() || "?"}
+    </span>
+  );
+}
+
+/** Bottom bar for bulk actions (iOS safeAreaInset). */
+export function BulkBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 space-y-2 border-t border-[#e2e8f0] bg-white/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-[var(--border)] dark:bg-[var(--surface)]/95">
+      {children}
+    </div>
+  );
+}
+
+/** iOS Toggle row inside a sheet section. */
+export function ToggleRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className={cn("flex min-h-11 items-center justify-between text-[17px]", INK)}>
+      {label}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={cn("relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors", checked ? "bg-[#0f766e]" : "bg-[#e2e8f0] dark:bg-white/15")}
+      >
+        <span className={cn("absolute left-0 top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform", checked ? "translate-x-[22px]" : "translate-x-[2px]")} />
+      </button>
+    </label>
+  );
 }

@@ -47,9 +47,9 @@ function builder(table: string) {
 
 export function installFake(client: Record<string, unknown>) {
   client.from = (t: string) => builder(t);
-  client.rpc = (name: string) => {
+  client.rpc = (name: string, params?: Record<string, unknown>) => {
     const v = RPCS[name];
-    const data = typeof v === "function" ? (v as () => unknown)() : v ?? null;
+    const data = typeof v === "function" ? (v as (p?: Record<string, unknown>) => unknown)(params) : v ?? null;
     return Promise.resolve({ data, error: null });
   };
   const ch = { on: () => ch, subscribe: () => ch, unsubscribe: () => Promise.resolve("ok"), send: () => Promise.resolve("ok") };

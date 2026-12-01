@@ -132,13 +132,14 @@ export function FasoStripe({ height = 4 }: { height?: number }) {
 }
 
 /** A white square field card inside an EduFormSheet, with an optional small caption above. */
-export function EduSheetSection({ title, children, className }: { title?: string; children: ReactNode; className?: string }) {
+export function EduSheetSection({ title, children, className, footer }: { title?: string; children: ReactNode; className?: string; footer?: ReactNode }) {
   return (
     <section className={className}>
       {title ? <p className={cn("mb-1.5 px-1 text-[13px] uppercase", T.muted)}>{title}</p> : null}
       <div className="divide-y divide-[#e2e8f0] bg-white px-4 dark:divide-[var(--border)] dark:bg-[var(--surface)] [&>*]:py-[10px]">
         {children}
       </div>
+      {footer ? <p className={cn("mt-1.5 px-1 text-[13px]", T.muted)}>{footer}</p> : null}
     </section>
   );
 }
