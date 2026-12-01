@@ -278,7 +278,7 @@ export function ToggleRow({ label, checked, onChange }: { label: string; checked
         onClick={() => onChange(!checked)}
         className={cn("relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors", checked ? "bg-[#0f766e]" : "bg-[#e2e8f0] dark:bg-white/15")}
       >
-        <span className={cn("absolute left-0 top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform", checked ? "translate-x-[22px]" : "translate-x-[2px]")} />
+        <span className={cn("absolute left-0 top-[2px] h-[27px] w-[27px] rounded-full bg-[#ffffff] shadow transition-transform", checked ? "translate-x-[22px]" : "translate-x-[2px]")} />
       </button>
     </label>
   );
