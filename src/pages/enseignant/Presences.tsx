@@ -13,6 +13,7 @@ import type { AttendanceStatus, Profile, Subject } from "@/lib/types";
 import { formatDateSafe } from "@/lib/dateFr";
 import { cn, fullName, joinProfile, matchesSearch } from "@/lib/utils";
 import { PersonName } from "@/components/PersonName";
+import { askConfirm } from "@/native/enseignant/confirm";
 import { UnsavedChangesDialog } from "@/components/UnsavedChangesDialog";
 import {
   UNSAVED_ROLLCALL_MESSAGE,
@@ -63,6 +64,8 @@ function initialDate(param: string | null) {
   return format(new Date(), "yyyy-MM-dd");
 }
 
+const ROLLCALL_SHEET = { title: "Quitter sans valider l’appel ?", message: "Vos modifications seront perdues.", confirm: "Quitter" };
+
 export default function Presences() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -82,9 +85,9 @@ export default function Presences() {
   const unsavedRef = useRef(false);
   const hasUnsavedTaps = () => unsavedRef.current;
 
-  const onDateChange = (next: string) => {
+  const onDateChange = async (next: string) => {
     if (next === date) return;
-    if (hasUnsavedTaps() && !window.confirm(UNSAVED_ROLLCALL_MESSAGE)) return;
+    if (hasUnsavedTaps() && !(await askConfirm(UNSAVED_ROLLCALL_MESSAGE, ROLLCALL_SHEET))) return;
     setDate(next);
     setSearchParams(
       (prev) => {
@@ -347,13 +350,14 @@ export default function Presences() {
             <Select
               id="presence-matiere"
               value={subjectId}
-              onChange={(e) => {
-                if (hasUnsavedTaps() && !window.confirm(UNSAVED_ROLLCALL_MESSAGE)) return;
-                setSubjectOverride(e.target.value);
+              onChange={async (e) => {
+                const value = e.target.value;
+                if (hasUnsavedTaps() && !(await askConfirm(UNSAVED_ROLLCALL_MESSAGE, ROLLCALL_SHEET))) return;
+                setSubjectOverride(value);
                 setSearchParams(
                   (prev) => {
                     const p = new URLSearchParams(prev);
-                    if (e.target.value) p.set("matiere", e.target.value);
+                    if (value) p.set("matiere", value);
                     else p.delete("matiere");
                     return p;
                   },

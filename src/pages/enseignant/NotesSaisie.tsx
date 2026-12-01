@@ -20,6 +20,8 @@ import { PeriodClosedBanner } from "@/components/PeriodClosedBanner";
 import { usePeriodClosed } from "@/hooks/usePeriodClosed";
 import { SaveButton } from "@/components/SaveButton";
 import { Card, EmptyState, Input } from "@/components/ui";
+import { askConfirm } from "@/native/enseignant/confirm";
+import { isNativeApp } from "@/lib/platform";
 
 type GradeState = {
   score: string;
@@ -472,12 +474,23 @@ export default function NotesSaisie() {
     });
 
   const confirmLeave = (e: React.MouseEvent) => {
-    if (
-      dirtyRef.current &&
-      !window.confirm("Quitter sans enregistrer ? Les notes saisies seront perdues.")
-    ) {
-      e.preventDefault();
+    if (!dirtyRef.current) return;
+    if (!isNativeApp()) {
+      if (!window.confirm("Quitter sans enregistrer ? Les notes saisies seront perdues.")) e.preventDefault();
+      return;
     }
+    // Android: EduFaso sheet, then leave once confirmed
+    e.preventDefault();
+    void askConfirm("Quitter sans enregistrer ? Les notes saisies seront perdues.", {
+      title: "Quitter sans enregistrer ?",
+      message: "Les notes saisies seront perdues.",
+      confirm: "Quitter",
+    }).then((ok) => {
+      if (ok) {
+        dirtyRef.current = false;
+        navigate(backTo);
+      }
+    });
   };
 
   const backLink = (

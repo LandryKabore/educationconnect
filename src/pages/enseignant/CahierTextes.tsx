@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -8,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { dbDayOfWeek } from "@/lib/timetableSchedule";
 import { Modal } from "@/components/Modal";
+import { askConfirm } from "@/native/enseignant/confirm";
 import {
   Badge,
   Button,
@@ -72,7 +74,9 @@ const hhmm = (t: string) => t.slice(0, 5);
 export default function CahierTextes() {
   const { user, schoolId } = useAuth();
   const qc = useQueryClient();
-  const [date, setDate] = useState(iso(new Date()));
+  // Android (iOS TeacherCahierView): opened from a lesson with ?date=&classe=&matiere=
+  const [params] = useSearchParams();
+  const [date, setDate] = useState(() => (/^\d{4}-\d{2}-\d{2}$/.test(params.get("date") ?? "") ? params.get("date")! : iso(new Date())));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [extraOpen, setExtraOpen] = useState(false);
@@ -146,6 +150,18 @@ export default function CahierTextes() {
       due: e?.homework_due ?? "",
     });
   };
+
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    const cid = params.get("classe");
+    const sid = params.get("matiere");
+    if (autoOpened.current || !cid || isLoading || slots.length === 0) return;
+    const s = daySlots.find((x) => x.class_section_id === cid && (!sid || x.subject_id === sid));
+    if (!s) return;
+    autoOpened.current = true;
+    openSlot(s);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, isLoading, slots.length, daySlots]);
 
   const openEntry = (e: Entry) =>
     setDraft({
@@ -235,7 +251,11 @@ export default function CahierTextes() {
   };
 
   const remove = async (id: string) => {
-    if (!window.confirm("Supprimer cette saisie du cahier de textes ?")) return;
+    const ok = await askConfirm("Supprimer cette saisie du cahier de textes ?", {
+      title: "Supprimer cette saisie du cahier de textes ?",
+      confirm: "Supprimer",
+    });
+    if (!ok) return;
     const { error } = await supabase.from("cahier_entrees").delete().eq("id", id);
     if (error) {
       toast.error(error.message);
