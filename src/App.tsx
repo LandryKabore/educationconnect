@@ -94,6 +94,8 @@ const SchoolStudentsIOS = lazy(() => import("@/native/ecole/SchoolStudentsIOS"))
 const SchoolTeachersIOS = lazy(() => import("@/native/ecole/SchoolTeachersIOS"));
 const SchoolClassesIOS = lazy(() => import("@/native/ecole/SchoolClassesIOS"));
 const SchoolTimetableIOS = lazy(() => import("@/native/ecole/SchoolTimetableIOS"));
+const SchoolBulletinsIOS = lazy(() => import("@/native/ecole/SchoolBulletinsIOS"));
+const SchoolStatisticsIOS = lazy(() => import("@/native/ecole/SchoolStatisticsIOS"));
 const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
 const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
 const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
@@ -417,7 +419,7 @@ function AppRoutes() {
           path="/bulletins"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="bulletins">
+              <SchoolScreen id="bulletins" native={SchoolBulletinsIOS}>
               <Suspense fallback={<ScreenSkeleton />}>
                 <Bulletins />
               </Suspense>
@@ -445,7 +447,7 @@ function AppRoutes() {
           path="/statistiques"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="statistiques">
+              <SchoolScreen id="statistiques" native={SchoolStatisticsIOS}>
               <Suspense fallback={<ScreenSkeleton />}>
                 <Statistiques />
               </Suspense>

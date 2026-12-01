@@ -131,6 +131,28 @@ TABLES.creneaux_edt = [
   sl("k7", 1 + (dow % 6), "07:00", "09:00", 0, 3, 2, "12"), sl("k8", 1 + (dow % 6), "09:00", "11:00", 0, 0, 0, "12"), sl("k9", 1 + ((dow + 1) % 6), "08:00", "10:00", 0, 6, 5, null),
 ];
 TABLES.classes.push({ id: "c8", name: "Seconde A", grade_level: "Seconde", school_id: SC, academic_year_id: "y1" });
+RPCS.ef_school_statistics = {
+  year: { id: "y1", label: "2026-2027", startDate: "2026-10-01", endDate: "2027-06-30", isCurrent: true },
+  totals: { students: 307, male: 158, female: 141, unknownSex: 8, unknownBirth: 12, classes: 8 },
+  byLevel: [
+    { grade: "6eme", classes: 2, total: 82, male: 43, female: 37, unknownSex: 2, graded: 78, passed: 61, average: 11.42, gradedMale: 41, passedMale: 31, gradedFemale: 35, passedFemale: 29 },
+    { grade: "3eme", classes: 1, total: 41, male: 20, female: 21, unknownSex: 0, graded: 40, passed: 29, average: 10.87, gradedMale: 19, passedMale: 13, gradedFemale: 21, passedFemale: 16 },
+    { grade: "terminale", classes: 1, total: 38, male: 22, female: 15, unknownSex: 1, graded: 36, passed: 24, average: 10.31, gradedMale: 21, passedMale: 14, gradedFemale: 15, passedFemale: 10 },
+  ],
+  byClass: [
+    { classId: "c0", name: "6ème A", grade: "6eme", total: 42, male: 22, female: 19, unknownSex: 1, attendanceRecords: 900, absent: 31, late: 12, excused: 9, graded: 40, passed: 32, average: 11.8 },
+    { classId: "c1", name: "6ème B", grade: "6eme", total: 40, male: 21, female: 18, unknownSex: 1, attendanceRecords: 860, absent: 22, late: 7, excused: 4, graded: 38, passed: 29, average: 11.04 },
+    { classId: "c4", name: "3ème A", grade: "3eme", total: 41, male: 20, female: 21, unknownSex: 0, attendanceRecords: 880, absent: 18, late: 15, excused: 6, graded: 40, passed: 29, average: 10.87 },
+  ],
+  ages: [{ age: 11, male: 18, female: 15, unknownSex: 1 }, { age: 12, male: 30, female: 27, unknownSex: 2 }, { age: 13, male: 25, female: 24, unknownSex: 0 }, { age: 15, male: 20, female: 22, unknownSex: 1 }, { age: 18, male: 16, female: 12, unknownSex: 0 }],
+  departures: { total: 3, male: 2, female: 1, unknownSex: 0, byReason: { transfert: 2, demenagement: 1 } },
+  results: { graded: 154, passed: 114, gradedMale: 81, passedMale: 58, gradedFemale: 71, passedFemale: 55, average: 10.94 },
+};
+const subj = (id: string, name: string, coef: number, t: string, st: number, cl: number, rank: number) => ({ subject_id: id, subject_name: name, coefficient: coef, teacher_name: t, student_avg: st, class_avg: cl, class_min: 4.5, class_max: 17.5, ecart: st - cl, rank, ranked_count: 42 });
+RPCS.ef_bulletin_class_stats = { class_name: "6ème A", year_label: "2026-2027", class_size: 42, period_label: "Trimestre 1", is_annual: false,
+  subjects: [subj("s0", "Mathématiques", 4, "Issa Ouédraogo", 14.5, 10.9, 5), subj("s1", "Français", 4, "Mariam Compaoré", 12.25, 11.2, 12), subj("s4", "SVT", 2, "Hamidou Kiemtoré", 15, 11.8, 3), subj("s2", "Anglais", 2, "Fatimata Zongo", 11, 10.4, 17)],
+  general: { student_avg: 13.31, class_avg: 11.02, class_min: 6.8, class_max: 16.4, ecart: 2.29, rank: 6, ranked_count: 42 }, attendance: { absences: 2, lates: 1 } };
+TABLES.inscriptions = [{ student_id: "st5", class_section_id: "c5", status: "active", classes: { name: "2nde C" } }];
 if (q.get("statsError")) RPCS.ef_school_statistics = () => { throw new Error("Réseau indisponible"); };
 
 import SchoolHomeIOS from "@/native/ecole/SchoolHomeIOS";
@@ -143,11 +165,12 @@ import SchoolStudentsIOS from "@/native/ecole/SchoolStudentsIOS";
 import SchoolTeachersIOS from "@/native/ecole/SchoolTeachersIOS";
 import SchoolClassesIOS from "@/native/ecole/SchoolClassesIOS";
 import SchoolTimetableIOS from "@/native/ecole/SchoolTimetableIOS";
+import SchoolBulletinsIOS from "@/native/ecole/SchoolBulletinsIOS";
+import SchoolStatisticsIOS from "@/native/ecole/SchoolStatisticsIOS";
 import { SchoolScreen } from "@/native/ecole/SchoolScreen";
 import ExamensEcole from "@/pages/ecole/ExamensEcole";
-import Statistiques from "@/pages/ecole/Statistiques";
 
-const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"], [/^\/eleves/, "Élèves"], [/^\/enseignants/, "Enseignants"], [/^\/classes/, "Classes"], [/^\/emplois-du-temps/, "Emplois du temps"]];
+const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"], [/^\/eleves/, "Élèves"], [/^\/enseignants/, "Enseignants"], [/^\/classes/, "Classes"], [/^\/bulletins/, "Bulletins"], [/^\/emplois-du-temps/, "Emplois du temps"]];
 const auth = {
   user: { id: A, email: "admin@edufaso.bf" }, role: "school_admin", realRole: "school_admin", roles: ["school_admin"], loading: false, session: { user: { id: A } },
   profile: { id: A, first_name: "Kalam", last_name: "Largouet", role: "school_admin" }, schoolId: SC,
@@ -186,7 +209,8 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="/enseignants" element={<SchoolTeachersIOS />} />
                 <Route path="/classes" element={<SchoolClassesIOS />} />
                 <Route path="/emplois-du-temps" element={<SchoolTimetableIOS />} />
-                <Route path="/statistiques" element={<SchoolScreen id="statistiques"><Statistiques /></SchoolScreen>} />
+                <Route path="/statistiques" element={<SchoolStatisticsIOS />} />
+                <Route path="/bulletins" element={<SchoolBulletinsIOS />} />
               </Routes>
             </Suspense>
           </Shell>
