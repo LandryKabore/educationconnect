@@ -41,12 +41,12 @@ import { useEdtPendingChanges } from "@/hooks/useStudentTimetableUpdates";
 import { useUnreadMessagesCount, EMPTY_UNREAD_INBOX } from "@/hooks/useUnreadMessagesCount";
 import { supabase } from "@/lib/supabase";
 import { fetchAttendanceCounts } from "@/lib/scaleApi";
-import { cn, fullName, joinProfile, personName } from "@/lib/utils";
+import { cn, fullName, personName } from "@/lib/utils";
 import { isNativeApp } from "@/lib/platform";
 import { QueryError } from "@/components/QueryError";
 import { ScreenSkeleton } from "@/components/Skeleton";
-import { StudentHomeNative, type HomeSlot } from "@/pages/eleve/StudentHomeNative";
-import type { AttendanceStatus, GradeRow, Subject } from "@/lib/types";
+import { StudentHomeIOS } from "@/native/eleve/StudentHomeIOS";
+import type { GradeRow, Subject } from "@/lib/types";
 
 const WEEKDAY_LABELS: Record<number, string> = {
   1: "Lundi",
@@ -68,7 +68,7 @@ function on20(score: number, max: number) {
   return (score / max) * 20;
 }
 
-export default function StudentHome() {
+function StudentHomeWeb() {
   const { user, profile } = useAuth();
   const { data: unreadInbox = EMPTY_UNREAD_INBOX } = useUnreadMessagesCount();
   const { pending: edtPending, pendingCount: edtPendingCount, markSeen } =
@@ -436,54 +436,6 @@ export default function StudentHome() {
   const recentMessages = data.recentMessages ?? [];
   const annual = data.annual;
   const trimesterShort = ["T1", "T2", "T3"] as const;
-
-  if (native) {
-    const toHomeSlot = (s: (typeof todaySlots)[number]): HomeSlot => {
-      const t = joinProfile<{ first_name: string; last_name: string }>(s.profils);
-      return {
-        id: s.id,
-        day_of_week: s.day_of_week,
-        start_time: s.start_time,
-        end_time: s.end_time,
-        room: s.room,
-        matieres: s.matieres,
-        teacherName: t ? fullName(t.first_name, t.last_name) : null,
-      };
-    };
-    const firstName =
-      profile?.first_name?.trim() || name.split(" ")[0] || "";
-    return (
-      <StudentHomeNative
-        userId={user?.id}
-        firstName={firstName}
-        classLabel={classLabel ? `Classe · ${classLabel}` : "Espace élève"}
-        todayCaption={formatDateSafe(new Date().toISOString(), "EEEE d MMMM", { locale: fr })}
-        unread={unreadInbox}
-        edtPendingCount={edtPendingCount}
-        edtPendingLabel={edtPending[0]?.label ?? null}
-        onEdtSeen={() => markSeen()}
-        todaySlots={[...todaySlots]
-          .sort((a, b) => timeToMinutes(a.start_time) - timeToMinutes(b.start_time))
-          .map(toHomeSlot)}
-        focus={
-          scheduleFocus
-            ? { ...scheduleFocus, slot: toHomeSlot(scheduleFocus.slot as (typeof todaySlots)[number]) }
-            : null
-        }
-        nowMinutes={nowMinutes}
-        annual={annual}
-        attendanceRate={data.attendanceRate}
-        absencesCount={data.absencesCount}
-        lateCount={data.lateCount ?? 0}
-        notesCount={data.notesCount}
-        pendingExercices={pendingExercices}
-        upcomingExamens={upcomingExamens}
-        upcomingCompositions={upcomingCompositions}
-        recentNotes={recentNotes.slice(0, 5)}
-        timeToMinutes={timeToMinutes}
-      />
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -1072,4 +1024,9 @@ export default function StudentHome() {
       </section>
     </div>
   );
+}
+
+/** Android: the iOS Accueil (src/native/eleve/StudentHomeIOS.tsx); web: unchanged. */
+export default function StudentHome() {
+  return isNativeApp() ? <StudentHomeIOS /> : <StudentHomeWeb />;
 }

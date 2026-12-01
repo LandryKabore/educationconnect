@@ -314,3 +314,17 @@ export function plannedMinutesBySubject(
       (a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name, "fr"),
     );
 }
+
+/** « 450 » → « 7h30 », « 420 » → « 7h » (French clock, like the iOS FrTime). */
+export function formatClockFr(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
+}
+
+/** « 07:00:00 » → « 7h », « 07:30 » → « 7h30 » (displayed times everywhere, like the timetables). */
+export function timeFr(t: string | null | undefined): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(t ?? "");
+  if (!m) return t ?? "";
+  return formatClockFr(Number(m[1]) * 60 + Number(m[2]));
+}

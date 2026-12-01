@@ -11,13 +11,14 @@ import {
 } from "@/components/DevoirsClearList";
 import { QueryError } from "@/components/QueryError";
 import { isNativeApp } from "@/lib/platform";
-import { EvaluationsNative } from "@/components/native/EvaluationsNative";
+import { ExamsBoard } from "@/native/eleve/ExamsBoard";
+import { ExercisesBoard } from "@/native/eleve/ExercisesBoard";
 
 type Props = {
   isExam: boolean;
 };
 
-export default function MesDevoirs({ isExam }: Props) {
+function MesDevoirsWeb({ isExam }: Props) {
   const { user } = useAuth();
   const { markSeen: markExercicesSeen } = useExercicesPendingChanges();
 
@@ -90,18 +91,6 @@ export default function MesDevoirs({ isExam }: Props) {
   const className = data?.className ?? "";
   const gradedIds = new Set(data?.gradedIds ?? []);
 
-  if (isNativeApp() && !isError) {
-    return (
-      <EvaluationsNative
-        items={items}
-        gradedIds={gradedIds}
-        isExam={isExam}
-        className={className}
-        isLoading={isLoading}
-      />
-    );
-  }
-
   return (
     <div>
       <PageHeader
@@ -142,6 +131,12 @@ export default function MesDevoirs({ isExam }: Props) {
       )}
     </div>
   );
+}
+
+/** Android: the iOS boards (Examens / Exercices de maison); web: the clear list. */
+export default function MesDevoirs({ isExam }: Props) {
+  if (isNativeApp()) return isExam ? <ExamsBoard /> : <ExercisesBoard />;
+  return <MesDevoirsWeb isExam={isExam} />;
 }
 
 export function MesExercicesPage() {

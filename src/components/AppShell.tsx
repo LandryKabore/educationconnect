@@ -83,7 +83,8 @@ import { cn, personName } from "@/lib/utils";
 import type { AppRole } from "@/lib/types";
 import { ROLE_LABELS } from "@/lib/types";
 import { isDesktopApp, isNativeApp } from "@/lib/platform";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchSpaceContext } from "@/lib/espaceClasse";
 import { useNativeBack } from "@/lib/nativeBack";
 import { useSwipeNav } from "@/hooks/useSwipeNav";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
@@ -539,8 +540,14 @@ export function AppShell() {
     }
   };
 
-  // Espace classe: only for secondary schools with the module on (set by the student / school agents)
-  const nativeClassSpaceOn = false;
+  // Espace classe (iOS): students of a secondary school with the module on — ef_space_context says so
+  const { data: spaceCtx } = useQuery({
+    queryKey: ["espace-classe", "context", user?.id],
+    enabled: native && role === "student" && !!user?.id,
+    queryFn: fetchSpaceContext,
+    staleTime: 5 * 60_000,
+  });
+  const nativeClassSpaceOn = role === "student" && !!spaceCtx?.enabled;
   const openNativeItem = (item: NativeMenuItem) => {
     setOpen(false);
     if (item.childPage) {

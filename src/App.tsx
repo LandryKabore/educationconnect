@@ -74,6 +74,7 @@ import {
   MesExercicesPage,
 } from "@/pages/eleve/MesDevoirs";
 const MesPresences = lazy(() => import("@/pages/eleve/MesPresences"));
+const EspaceClasse = lazy(() => import("@/pages/eleve/EspaceClasse"));
 import MesCompositions from "@/pages/eleve/MesCompositions";
 import MesProfs from "@/pages/eleve/MesProfs";
 import MonEmploiDuTempsPage from "@/pages/MonEmploiDuTempsPage";
@@ -576,6 +577,16 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["student"]}>
               <MesProfs />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/espace-classe"
+          element={
+            <RequireAuth roles={["student"]}>
+              <Suspense fallback={<ScreenSkeleton />}>
+                <EspaceClasse />
+              </Suspense>
             </RequireAuth>
           }
         />
