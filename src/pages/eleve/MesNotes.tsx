@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NotesPeriodTables } from "@/components/NotesPeriodTables";
-import { NotesNative } from "@/components/NotesNative";
+import { NotesBoard } from "@/native/eleve/NotesBoard";
 import { QueryError } from "@/components/QueryError";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { EmptyState, PageHeader } from "@/components/ui";
@@ -87,10 +87,10 @@ export default function MesNotes() {
         )
       ) : isError ? (
         <QueryError message="Impossible de charger vos notes." onRetry={() => void refetch()} />
-      ) : grades.length === 0 ? (
+      ) : grades.length === 0 && !native ? (
         <EmptyState message="Aucune note publiée pour le moment." />
       ) : native ? (
-        <NotesNative grades={grades} coefficientBySubject={coefMap} />
+        <NotesBoard grades={grades} coefficientBySubject={coefMap} />
       ) : (
         <NotesPeriodTables
           grades={grades}

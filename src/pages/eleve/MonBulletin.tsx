@@ -11,6 +11,17 @@ import { supabase } from "@/lib/supabase";
 import { EmptyState, PageHeader, PageLoadingState } from "@/components/ui";
 import { BulletinView } from "@/components/BulletinView";
 import { isNativeApp } from "@/lib/platform";
+import { useEffect } from "react";
+import { CalendarDays, ChartColumn, CircleHelp, FileDown, ListChecks } from "lucide-react";
+import { coachTarget, TourHelpButton, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
+
+const BULLETIN_TOUR: CoachMarkStep[] = [
+  { id: "bulletin.periods", icon: <CalendarDays />, title: "Choisir la période", message: "Trimestre 1, 2, 3 ou l’année entière." },
+  { id: "bulletin.stats", icon: <ChartColumn />, title: "Moyenne générale", message: "Ta moyenne de la période, ton rang dans la classe, la moyenne de la classe, tes absences et tes retards." },
+  { id: "bulletin.subjects", icon: <ListChecks />, title: "Matières", message: "Chaque matière avec son coefficient, ton professeur et ta moyenne. Touche une matière pour voir tes notes." },
+  { id: "bulletin.pdf", icon: <FileDown />, title: "Bulletin officiel", message: "Ce bouton télécharge ou partage ton bulletin en PDF, avec son code QR de vérification." },
+  { id: "bulletin.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touche ce bouton à tout moment pour relancer la visite." },
+];
 
 const BULLETIN_PERIODS = [...TRIMESTER_PERIODS, ANNUAL_PERIOD_LABEL] as const;
 
@@ -89,12 +100,29 @@ export default function MonBulletin() {
     });
   };
 
+  // Android: the iOS guided tour (« bulletin »)
+  const native = isNativeApp();
+  const tour = useTabTour("bulletin", BULLETIN_TOUR);
+  useEffect(() => {
+    if (native && enrollment) tour.autoStartOnce();
+  }, [native, enrollment, tour]);
+
   const filePeriod =
     period === ANNUAL_PERIOD_LABEL ? "annee" : period.replace(/\s+/g, "-");
 
   return (
     <div>
-      {isNativeApp() ? null : (
+      {native ? (
+        <div className="mb-3 flex items-start gap-3 pt-1">
+          <div className="min-w-0 flex-1 space-y-1">
+            <h1 className="text-[24px] font-bold tracking-[-0.3px] text-[#0f172a] dark:text-slate-100">Mon bulletin</h1>
+            <p className="text-[15px] text-[#64748b] dark:text-slate-300">
+              {enrollment?.classes?.name ? `${enrollment.classes.name} · ${period}` : "Tes moyennes, ton rang et le bulletin PDF"}
+            </p>
+          </div>
+          <TourHelpButton onDark={false} onClick={tour.start} {...coachTarget("bulletin.help")} />
+        </div>
+      ) : (
         <PageHeader
         title="Mon bulletin"
         subtitle={
@@ -123,6 +151,7 @@ export default function MonBulletin() {
           />
         </div>
       )}
+      {native ? tour.overlay : null}
     </div>
   );
 }

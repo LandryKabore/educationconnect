@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MessageSquare, UserX, Users } from "lucide-react";
 import { isNativeApp } from "@/lib/platform";
+import { MyTeachers } from "@/native/eleve/MyTeachers";
 import { IOS, INK, MUTED, IosEmpty, SectionCaption, SummaryCard } from "@/components/native/ios";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,7 +29,7 @@ type TeacherCard = {
   subjects: string[];
 };
 
-export default function MesProfs() {
+function MesProfsWeb() {
   const { user } = useAuth();
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -237,4 +238,9 @@ export default function MesProfs() {
       )}
     </div>
   );
+}
+
+/** Android: the iOS « Mes profs » (src/native/eleve/MyTeachers.tsx); web: unchanged. */
+export default function MesProfs() {
+  return isNativeApp() ? <MyTeachers /> : <MesProfsWeb />;
 }

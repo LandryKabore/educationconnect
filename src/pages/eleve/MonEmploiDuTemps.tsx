@@ -228,7 +228,7 @@ export default function MonEmploiDuTemps() {
       ) : slots.length === 0 ? (
         <EmptyState message="Aucun créneau planifié." />
       ) : native ? (
-        <TimetableNative slots={gridSlots} changedIds={highlightIds} />
+        <TimetableNative slots={gridSlots} changedIds={highlightIds} onPdf={() => void handleDownload()} exporting={exporting} />
       ) : (
         <TimetableGrid
           slots={gridSlots}

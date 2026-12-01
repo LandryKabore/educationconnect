@@ -6,9 +6,15 @@ import { EmptyState, PageHeader } from "@/components/ui";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { QueryError } from "@/components/QueryError";
 import { isNativeApp } from "@/lib/platform";
+import { StudentCahier } from "@/native/eleve/StudentCahier";
 
 /** Student: the lesson log of his/her class. */
 export default function MonCahier() {
+  if (isNativeApp()) return <StudentCahier />;
+  return <MonCahierWeb />;
+}
+
+function MonCahierWeb() {
   const { user } = useAuth();
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["mon-cahier-classe", user?.id],

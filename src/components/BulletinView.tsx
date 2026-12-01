@@ -82,6 +82,7 @@ export function BulletinViewBody({
       <div
         role="tablist"
         aria-label="Période"
+        data-coach="bulletin.periods"
         className={
           native
             ? "ios-seg"
@@ -150,6 +151,7 @@ export function BulletinViewBody({
         <>
           {native ? (
             <section
+              data-coach="bulletin.stats"
               aria-label={isAnnual ? "Moyenne annuelle" : "Moyenne générale"}
               className="ios-card flex flex-col items-center gap-[10px] px-3 py-[14px]"
             >
@@ -239,7 +241,7 @@ export function BulletinViewBody({
           </section>
 
           {native && subjects.length > 0 ? (
-            <section aria-labelledby="bulletin-matieres" className="space-y-2">
+            <section aria-labelledby="bulletin-matieres" className="space-y-2" data-coach="bulletin.subjects">
               <div id="bulletin-matieres">
                 <SectionCaption right={subjects.length}>Matières</SectionCaption>
               </div>
@@ -359,6 +361,7 @@ export function BulletinViewBody({
         )}
       >
         <Button
+          data-coach="bulletin.pdf"
           className={cn("flex-1", native && "!h-12 !rounded-[14px] !bg-[#0f766e] !text-[15px] !font-semibold !text-white")}
           onClick={onDownload}
           disabled={!!busy || loading || !hasData}

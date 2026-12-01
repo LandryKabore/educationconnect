@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays, addWeeks, format, startOfWeek } from "date-fns";
 import { fr } from "date-fns/locale";
-import { CalendarClock, Calendar, ChevronRight, Clock, CupSoda, MapPin, SunMedium, User } from "lucide-react";
+import { CalendarClock, Calendar, ChevronRight, CircleHelp, Clock, CupSoda, Download, List as ListIcon, MapPin, SunMedium, User } from "lucide-react";
+import { coachTarget, TourHelpButton, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
 import { dbDayOfWeek } from "@/lib/timetableSchedule";
 import { timeToMinutes } from "@/lib/timetableConflicts";
 import { formatRoomLabel } from "@/lib/timetableLayout";
@@ -89,8 +90,13 @@ function weekOption(offset: number, today: Date) {
 export function TimetableNative({
   slots,
   changedIds = [],
+  onPdf,
+  exporting = false,
 }: {
   slots: TimetableGridSlot[];
+  /** Student (Android): « Télécharger » + the iOS guided tour (emploi-du-temps.v4). */
+  onPdf?: () => void;
+  exporting?: boolean;
   /** Slots added / modified since the last visit. */
   changedIds?: string[];
 }) {
@@ -132,6 +138,19 @@ export function TimetableNative({
   const selectedLabel = stripDays.find((d) => d.day === selectedDay);
   const weekTotal = sorted.filter((s) => s.day_of_week >= 1 && s.day_of_week <= 6).length;
   const selectedOption = options.find((o) => o.offset === weekOffset);
+
+  const tourSteps: CoachMarkStep[] = [
+    { id: "edt.scope", icon: <Calendar />, title: "Jour ou semaine", message: "Vois ta journée heure par heure, ou toute la semaine d’un coup." },
+    { id: "edt.days", icon: <CalendarClock />, title: "Choisir un jour", message: "Touche un jour, ou glisse la journée vers la gauche ou la droite. Les points montrent combien de cours il y a." },
+    { id: "edt.summary", icon: <Clock />, title: "En ce moment", message: "Suit la journée en direct : le cours en cours et le temps qui reste, la récréation et la reprise, ou le premier cours de demain." },
+    { id: "edt.timeline", icon: <ListIcon />, title: "La journée heure par heure", message: "Chaque cours avec son heure, ton professeur et la salle. Le cours en cours et le prochain sont signalés ; les cours passés sont grisés. Pendant les compositions, tes épreuves remplacent les cours." },
+    { id: "edt.pdf", icon: <Download />, title: "Télécharger", message: "Télécharge ou partage ton emploi du temps de la semaine en PDF." },
+    { id: "edt.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touche ce bouton à tout moment pour relancer la visite." },
+  ];
+  const tour = useTabTour("emploi-du-temps.v4", tourSteps);
+  useEffect(() => {
+    if (onPdf) tour.autoStartOnce();
+  }, [onPdf, tour]);
 
   const seg = (active: boolean) => ({ role: "tab" as const, "aria-selected": active });
   const rgb = (c: readonly [number, number, number], a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -208,7 +227,21 @@ export function TimetableNative({
 
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Affichage" className="ios-seg">
+      {onPdf ? (
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onPdf}
+            disabled={exporting || slots.length === 0}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0f766e]/10 px-3 text-[13px] font-semibold text-[#0f766e] disabled:opacity-50 dark:text-teal-300"
+            {...coachTarget("edt.pdf")}
+          >
+            <Download className="h-4 w-4" /> {exporting ? "Export…" : "Télécharger"}
+          </button>
+          <TourHelpButton onDark={false} onClick={tour.start} {...coachTarget("edt.help")} />
+        </div>
+      ) : null}
+      <div role="tablist" aria-label="Affichage" className="ios-seg" {...coachTarget("edt.scope")}>
         {(["day", "week"] as const).map((sc) => (
           <button key={sc} type="button" {...seg(scope === sc)} onClick={() => setScope(sc)}>
             {sc === "day" ? "Jour" : "Semaine"}
@@ -218,7 +251,7 @@ export function TimetableNative({
 
       {scope === "day" ? (
         <>
-          <div className="grid grid-cols-6 gap-1.5 rounded-2xl bg-[#f1f5f9] p-1 dark:bg-[var(--surface-2)]">
+          <div className="grid grid-cols-6 gap-1.5 rounded-2xl bg-[#f1f5f9] p-1 dark:bg-[var(--surface-2)]" {...coachTarget("edt.days")}>
             {stripDays.map((d) => {
               const selected = d.day === selectedDay;
               const has = slots.some((sl) => sl.day_of_week === d.day);
@@ -259,6 +292,7 @@ export function TimetableNative({
             })}
           </div>
 
+          <div {...coachTarget("edt.summary")}>
           <Summary
             color={live ? GREEN : NAVY}
             icon={live ? <Clock className="h-[22px] w-[22px]" fill="currentColor" stroke="#fff" /> : <Calendar className="h-[22px] w-[22px]" strokeWidth={2.2} />}
@@ -301,6 +335,7 @@ export function TimetableNative({
               </>
             )}
           </Summary>
+          </div>
 
           {timeline.length === 0 ? (
             <div className={cn(card, "flex flex-col items-center gap-2 px-4 py-7 text-center")}>
@@ -309,7 +344,7 @@ export function TimetableNative({
               <p className={cn("text-xs", MUTED)}>Choisis un autre jour ou regarde la semaine.</p>
             </div>
           ) : (
-            <ol className={cn(card, "overflow-hidden")}>
+            <ol className={cn(card, "overflow-hidden")} {...coachTarget("edt.timeline")}>
               {timeline.map((b, idx) => {
                 const liveCourse = b.kind === "course" && viewingToday && isLive(b.slot);
                 const livePause = b.kind === "pause" && viewingToday && b.start <= nowMin && nowMin < b.end;
@@ -437,6 +472,7 @@ export function TimetableNative({
           </div>
         </>
       )}
+      {onPdf ? tour.overlay : null}
     </div>
   );
 }
