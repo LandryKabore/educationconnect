@@ -38,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { NativeSupportBanner } from "@/native/superadmin/SupportBanner";
 import { useMyModules } from "@/hooks/useSchoolModules";
 import { useStudentsWithoutClassCount } from "@/hooks/useStudentsWithoutClassCount";
 import { useUnreadMessagesCount, useMessagesHomeRealtime, EMPTY_UNREAD_INBOX } from "@/hooks/useUnreadMessagesCount";
@@ -731,7 +732,15 @@ export function AppShell() {
 
   return (
     <div className={cn("flex min-h-screen bg-slate-50 dark:bg-[var(--bg)]", native && "native-bg")}>
-      {supportSchoolId ? (
+      {supportSchoolId && native ? (
+        <NativeSupportBanner
+          schoolName={supportSchool?.name}
+          onQuit={() => {
+            exitSupportMode();
+            navigate("/admin", { replace: true });
+          }}
+        />
+      ) : supportSchoolId ? (
         <div className="fixed inset-x-0 top-0 z-[60] flex items-center justify-between gap-3 bg-amber-500 px-4 py-2 text-sm font-medium text-amber-950">
           <span>
             Mode support — vous consultez l’école comme administrateur
@@ -1037,7 +1046,7 @@ export function AppShell() {
           </>
         ) : null}
         {native ? (
-          <header className="native-bar sticky top-0 z-30 flex h-[52px] items-center border-b border-black/[0.08] bg-white/85 px-2 backdrop-blur-xl dark:border-[var(--border)] dark:bg-[var(--surface)] lg:hidden">
+          <header className={cn("native-bar sticky z-30 flex h-[52px] items-center border-b border-black/[0.08] bg-white/85 px-2 backdrop-blur-xl dark:border-[var(--border)] dark:bg-[var(--surface)] lg:hidden", supportSchoolId ? "top-12" : "top-0")}>
             <button
               type="button"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"

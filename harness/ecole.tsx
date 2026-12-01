@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { AuthContext, type AuthState } from "@/contexts/AuthContext";
 import { EduSheetHost } from "@/native/common";
 import { installFake, TABLES, RPCS } from "./fake";
+import { NativeSupportBanner } from "@/native/superadmin/SupportBanner";
 
 installFake(supabase as unknown as Record<string, unknown>);
 document.documentElement.classList.add("native-app");
@@ -221,7 +222,8 @@ const auth = {
 function Shell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
   return (
-    <div className="min-h-screen bg-[#eef2f6] dark:bg-[var(--bg)]">
+    <div className={`min-h-screen bg-[#eef2f6] dark:bg-[var(--bg)] ${q.get("support") ? "pt-12" : ""}`}>
+      {q.get("support") ? <NativeSupportBanner schoolName="Lycée Philippe Zinda Kaboré" onQuit={() => {}} /> : null}
       <header className="sticky top-0 z-30 flex h-[52px] items-center gap-3 border-b border-slate-200/70 bg-white/95 px-4 backdrop-blur dark:border-[var(--border)] dark:bg-[var(--surface)]/95">
         <Menu className="h-6 w-6 text-[#0f766e]" />
         <span className="flex-1 text-center text-[17px] font-semibold text-slate-900 dark:text-slate-50">{TITLES.find(([r]) => r.test(pathname))?.[1] ?? "EduFaso"}</span>

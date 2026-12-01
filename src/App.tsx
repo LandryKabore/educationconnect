@@ -84,6 +84,16 @@ import Enfants from "@/pages/parent/Enfants";
 import EnfantNotes from "@/pages/parent/EnfantNotes";
 const EnfantPresences = lazy(() => import("@/pages/parent/EnfantPresences"));
 const ParentTodoDetail = lazy(() => import("@/native/parent/ParentTodoDetail"));
+const PlatformHomeIOS = lazy(() => import("@/native/superadmin/PlatformHomeIOS"));
+const PlatformSchoolsIOS = lazy(() => import("@/native/superadmin/PlatformSchoolsIOS"));
+const PlatformSchoolDetailIOS = lazy(() => import("@/native/superadmin/PlatformSchoolDetailIOS"));
+const PlatformUsersIOS = lazy(() => import("@/native/superadmin/PlatformUsersIOS"));
+const PlatformInvitesIOS = lazy(() => import("@/native/superadmin/PlatformInvitesIOS"));
+const PlatformSettingsIOS = lazy(() => import("@/native/superadmin/PlatformSettingsIOS"));
+const PlatformReportsIOS = lazy(() => import("@/native/superadmin/PlatformReportsIOS"));
+const PlatformAuditIOS = lazy(() => import("@/native/superadmin/PlatformAuditIOS"));
+const PlatformBillingIOS = lazy(() => import("@/native/superadmin/PlatformBillingIOS"));
+const PlatformSuperAdminsIOS = lazy(() => import("@/native/superadmin/PlatformSuperAdminsIOS"));
 const SchoolHomeIOS = lazy(() => import("@/native/ecole/SchoolHomeIOS"));
 const SchoolConfigIOS = lazy(() => import("@/native/ecole/SchoolConfigIOS"));
 const SchoolCahierIOS = lazy(() => import("@/native/ecole/SchoolCahierIOS"));
@@ -187,7 +197,13 @@ function AppRoutes() {
           path="/admin"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminDashboard />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformHomeIOS />
+                </Suspense>
+              ) : (
+                <AdminDashboard />
+              )}
             </RequireAuth>
           }
         />
@@ -195,7 +211,13 @@ function AppRoutes() {
           path="/admin/ecoles"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <EcolesList />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformSchoolsIOS />
+                </Suspense>
+              ) : (
+                <EcolesList />
+              )}
             </RequireAuth>
           }
         />
@@ -203,7 +225,13 @@ function AppRoutes() {
           path="/admin/ecoles/:id"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <EcoleDetail />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformSchoolDetailIOS />
+                </Suspense>
+              ) : (
+                <EcoleDetail />
+              )}
             </RequireAuth>
           }
         />
@@ -211,7 +239,13 @@ function AppRoutes() {
           path="/admin/utilisateurs"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminUsers />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformUsersIOS />
+                </Suspense>
+              ) : (
+                <AdminUsers />
+              )}
             </RequireAuth>
           }
         />
@@ -219,7 +253,13 @@ function AppRoutes() {
           path="/admin/invitations"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminInvites />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformInvitesIOS />
+                </Suspense>
+              ) : (
+                <AdminInvites />
+              )}
             </RequireAuth>
           }
         />
@@ -227,7 +267,13 @@ function AppRoutes() {
           path="/admin/parametres"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminSettings />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformSettingsIOS />
+                </Suspense>
+              ) : (
+                <AdminSettings />
+              )}
             </RequireAuth>
           }
         />
@@ -235,7 +281,13 @@ function AppRoutes() {
           path="/admin/rapports"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminReports />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformReportsIOS />
+                </Suspense>
+              ) : (
+                <AdminReports />
+              )}
             </RequireAuth>
           }
         />
@@ -243,7 +295,13 @@ function AppRoutes() {
           path="/admin/audit"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminAudit />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformAuditIOS />
+                </Suspense>
+              ) : (
+                <AdminAudit />
+              )}
             </RequireAuth>
           }
         />
@@ -251,7 +309,13 @@ function AppRoutes() {
           path="/admin/abonnements"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminBilling />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformBillingIOS />
+                </Suspense>
+              ) : (
+                <AdminBilling />
+              )}
             </RequireAuth>
           }
         />
@@ -259,7 +323,13 @@ function AppRoutes() {
           path="/admin/super-admins"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminSuperAdmins />
+              {isNativeApp() ? (
+                <Suspense fallback={null}>
+                  <PlatformSuperAdminsIOS />
+                </Suspense>
+              ) : (
+                <AdminSuperAdmins />
+              )}
             </RequireAuth>
           }
         />

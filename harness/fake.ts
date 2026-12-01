@@ -34,6 +34,9 @@ function builder(table: string) {
       if (prop === "in") return (c: string, v: unknown[]) => ((rows = rows.filter((r) => !(c in r) || v.includes(get(r, c)))), self);
       if (prop === "gte") return (c: string, v: string) => ((rows = rows.filter((r) => !(c in r) || String(get(r, c)) >= v)), self);
       if (prop === "lte") return (c: string, v: string) => ((rows = rows.filter((r) => !(c in r) || String(get(r, c)) <= v)), self);
+      if (prop === "is") return (c: string, v: unknown) => ((rows = rows.filter((r) => !(c in r) || (r[c] ?? null) === v)), self);
+      if (prop === "gt") return (c: string, v: string) => ((rows = rows.filter((r) => !(c in r) || String(get(r, c)) > v)), self);
+      if (prop === "not") return (c: string, op: string, v: unknown) => ((rows = rows.filter((r) => !(c in r) || !(op === "is" ? (r[c] ?? null) === v : r[c] === v))), self);
       if (prop === "single") return () => ((single = "one"), self);
       if (prop === "maybeSingle") return () => ((single = "maybe"), self);
       if (prop === "range") return (a: number, z: number) => ((rows = rows.slice(a, z + 1)), self);
