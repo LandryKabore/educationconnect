@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight, CircleCheck, EyeOff, Flag, ShieldCheck, User
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { ClassSpace } from "@/components/espace/ClassSpace";
-import { fetchSpaceReports, fetchSpaceSchoolClasses, moderate, type SpaceReport } from "@/lib/espaceClasse";
+import { fetchSpaceReports, fetchSpaceSchoolClasses, moderate, type SpaceComposition, type SpaceReport } from "@/lib/espaceClasse";
 import { relativeFr } from "@/lib/portalHomeFormat";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -177,6 +177,27 @@ function ModeratedClass({ classId, onBack }: { classId: string; onBack: () => vo
         .sort((a, b) => a.name.localeCompare(b.name, "fr"));
     },
   });
+  // Compositions à venir de la classe (comme ef_space_context côté élève) — l’onglet Révisions n’est plus vide.
+  const { data: compositions = [] } = useQuery({
+    queryKey: ["espace-classe", "ecole", "compositions", classId],
+    queryFn: async (): Promise<SpaceComposition[]> => {
+      const today = new Date().toISOString().slice(0, 10);
+      const { data } = await supabase.from("composition_sessions").select("id, title, period_label, starts_on, ends_on").eq("class_section_id", classId).gte("ends_on", today).order("starts_on");
+      type S = { id: string; title: string | null; period_label: string | null; starts_on: string; ends_on: string | null };
+      const list = (data ?? []) as S[];
+      if (!list.length) return [];
+      const { data: papers } = await supabase.from("evaluations").select("session_id, subject_id, eval_date, start_time, end_time, matieres(name)").in("session_id", list.map((x) => x.id)).eq("type", "composition").order("eval_date");
+      type P = { session_id: string; subject_id: string | null; eval_date: string | null; start_time: string | null; end_time: string | null; matieres: { name: string } | null };
+      return list.map((x) => ({
+        id: x.id,
+        title: x.title,
+        periodLabel: x.period_label,
+        startsOn: x.starts_on,
+        endsOn: x.ends_on,
+        papers: ((papers ?? []) as unknown as P[]).filter((p) => p.session_id === x.id).map((p) => ({ subjectId: p.subject_id, subjectName: p.matieres?.name ?? null, date: p.eval_date, start: p.start_time, end: p.end_time })),
+      }));
+    },
+  });
   const name = classes.find((c) => c.classId === classId)?.name ?? "Classe";
   return (
     <div className="space-y-3 pb-8">
@@ -184,7 +205,7 @@ function ModeratedClass({ classId, onBack }: { classId: string; onBack: () => vo
         <ChevronLeft className="h-4 w-4" /> Espace classe
       </button>
       <h1 className={cn("text-[22px] font-bold", INK)}>{name}</h1>
-      {user ? <ClassSpace classId={classId} userId={user.id} subjects={subjects} compositions={[]} moderator /> : null}
+      {user ? <ClassSpace classId={classId} userId={user.id} subjects={subjects} compositions={compositions} moderator /> : null}
     </div>
   );
 }

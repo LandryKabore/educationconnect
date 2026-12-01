@@ -102,6 +102,9 @@ const SchoolPeriodsIOS = lazy(() => import("@/native/ecole/SchoolPeriodsIOS"));
 const SchoolParentsIOS = lazy(() => import("@/native/ecole/SchoolParentsIOS"));
 const SchoolSubjectsIOS = lazy(() => import("@/native/ecole/SchoolSubjectsIOS"));
 const SchoolSettingsIOS = lazy(() => import("@/native/ecole/SchoolSettingsIOS"));
+const SchoolTeacherEntryIOS = lazy(() => import("@/native/ecole/SchoolTeacherEntryIOS"));
+const SchoolProgrammesIOS = lazy(() => import("@/native/ecole/SchoolProgrammesIOS"));
+const SchoolCompositionsIOS = lazy(() => import("@/native/ecole/SchoolCompositionsIOS"));
 const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
 const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
 const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
@@ -357,7 +360,7 @@ function AppRoutes() {
           path="/programmes"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="programmes">
+              <SchoolScreen id="programmes" native={SchoolProgrammesIOS}>
               <ProgrammeClasses />
               </SchoolScreen>
             </RequireAuth>
@@ -521,7 +524,7 @@ function AppRoutes() {
           path="/compositions-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="compositions">
+              <SchoolScreen id="compositions" native={SchoolCompositionsIOS}>
               <CompositionsEcole />
               </SchoolScreen>
             </RequireAuth>
@@ -531,7 +534,7 @@ function AppRoutes() {
           path="/saisie-enseignant"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="saisie">
+              <SchoolScreen id="saisie" native={SchoolTeacherEntryIOS}>
               <SaisieEnseignant />
               </SchoolScreen>
             </RequireAuth>
