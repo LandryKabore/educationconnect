@@ -1,0 +1,148 @@
+/* Harness only (not shipped): the Android school-admin screens on fake data, for screenshots. */
+import { StrictMode, Suspense } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Menu, Bell } from "lucide-react";
+import "@/index.css";
+import { supabase } from "@/lib/supabase";
+import { AuthContext, type AuthState } from "@/contexts/AuthContext";
+import { EduSheetHost } from "@/native/common";
+import { installFake, TABLES, RPCS } from "./fake";
+
+installFake(supabase as unknown as Record<string, unknown>);
+document.documentElement.classList.add("native-app");
+const q = new URLSearchParams(location.search);
+const path = (q.get("path") ?? "/ecole") + (q.get("classe") ? `?classe=${q.get("classe")}` : "");
+const tour = q.get("tour");
+for (const k of ["mon-ecole", "configuration-ecole", "cahier-ecole", "examens-ecole", "statistiques-ecole", "presences-ecole"]) {
+  if (k !== tour) localStorage.setItem(`edufaso.tour.${k}.v1`, "1");
+  else localStorage.removeItem(`edufaso.tour.${k}.v1`);
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+const A = "adm1", SC = "sc1";
+const CLS = ["6ème A", "6ème B", "5ème A", "4ème A", "3ème A", "2nde C", "1ère D", "Tle D"].map((name, i) => ({ id: `c${i}`, name, grade_level: name, school_id: SC }));
+TABLES.classes = CLS;
+TABLES.matieres = ["Mathématiques", "Français", "Anglais", "Histoire-Géographie", "SVT", "Physique-Chimie", "EPS", "Philosophie", "Allemand", "Espagnol", "Arts plastiques"].map((name, i) => ({ id: `s${i}`, name, school_id: SC }));
+TABLES.roles_utilisateurs = [
+  ...Array.from({ length: 312 }, (_, i) => ({ id: `rs${i}`, user_id: `st${i}`, role: "student", school_id: SC, active: true })),
+  ...Array.from({ length: 24 }, (_, i) => ({ id: `rt${i}`, user_id: `t${i}`, role: "teacher", school_id: SC, active: true })),
+  ...Array.from({ length: 180 }, (_, i) => ({ id: `rp${i}`, user_id: `p${i}`, role: "parent", school_id: SC, active: true })),
+];
+TABLES.annees_scolaires = [{ id: "y1", label: "2026-2027", is_current: true, school_id: SC, start_date: "2026-10-01", end_date: "2027-06-30" }];
+TABLES.ecoles = [{ id: SC, name: "Lycée Philippe Zinda Kaboré", code: "LPZK", school_type: "lycee", region: "Centre", city: "Ouagadougou", address: "Avenue de l’Indépendance", phone: "+226 25 30 00 00", email: "" }];
+const P = (f: string, l: string) => ({ first_name: f, last_name: l });
+TABLES.presences = [
+  { id: "pr1", status: "absent", date: day(0), class_section_id: "c2", matieres: { name: "Mathématiques" }, profils: P("Awa", "Ouédraogo"), classes: { name: "5ème A", school_id: SC } },
+  { id: "pr2", status: "absent", date: day(0), class_section_id: "c4", matieres: { name: "Français" }, profils: P("Issouf", "Sawadogo"), classes: { name: "3ème A", school_id: SC } },
+  { id: "pr3", status: "late", date: day(0), class_section_id: "c0", matieres: { name: "SVT" }, profils: P("Mariam", "Kaboré"), classes: { name: "6ème A", school_id: SC } },
+  { id: "pr4", status: "excused", date: day(0), class_section_id: "c6", matieres: null, profils: P("Boukary", "Traoré"), classes: { name: "1ère D", school_id: SC } },
+];
+if (q.get("path") === "/presences-ecole") {
+  const names = [["Salif", "Zongo"], ["Aïcha", "Nikiéma"], ["Rasmané", "Ilboudo"], ["Fatou", "Compaoré"], ["Hamado", "Kiemtoré"], ["Bintou", "Sankara"]];
+  TABLES.presences = [
+    { id: "pr1", status: "absent", date: day(-1), class_section_id: "c2", note: null, matieres: { name: "Mathématiques" }, profils: P("Awa", "Ouédraogo"), classes: { name: "5ème A", school_id: SC } },
+    { id: "pr2", status: "absent", date: day(-1), class_section_id: "c4", note: null, matieres: { name: "Français" }, profils: P("Issouf", "Sawadogo"), classes: { name: "3ème A", school_id: SC } },
+    ...names.map(([f, l], i) => ({ id: `pa${i}`, status: "absent", date: day(-2 - i), class_section_id: `c${i}`, note: null, matieres: { name: ["SVT", "Anglais", "EPS", "Histoire-Géographie", "Physique-Chimie", "Français"][i] }, profils: P(f!, l!), classes: { name: CLS[i]!.name, school_id: SC } })),
+  ];
+}
+const ex = (id: string, title: string, c: number, s: string, d: number | null, ok: boolean, st: string | null = "07:30:00", en: string | null = "09:30:00") => ({
+  id, type: "examen", title, class_section_id: `c${c}`, eval_date: d === null ? null : day(d), start_time: st, end_time: en, admin_confirmed: ok, confirmed_at: ok ? `${day(-2)}T10:00:00Z` : null,
+  classes: { id: `c${c}`, name: CLS[c]!.name, school_id: SC }, matieres: { name: s }, teacher: P("Issa", "Ouédraogo"), teacher_id: "t1", subject_id: "s0", period_label: "Trimestre 1", max_score: 20, description: null,
+});
+TABLES.evaluations = [
+  ex("e1", "Devoir surveillé n°2", 4, "Mathématiques", 3, false),
+  ex("e2", "Contrôle de lecture", 0, "Français", 5, false, "10:00:00", "11:30:00"),
+  ex("e3", "Devoir de synthèse", 7, "Philosophie", 2, true, "08:00:00", "12:00:00"),
+  ex("e4", "Devoir surveillé n°1", 5, "Physique-Chimie", 6, true),
+];
+TABLES.messages = [
+  { id: "m1", recipient_id: A, subject: "Réunion des parents d’élèves", body: "La réunion du premier trimestre aura lieu samedi à 9h dans la grande salle.", created_at: `${day(-1)}T08:00:00Z`, read_at: `${day(-1)}T09:00:00Z`, is_announcement: true, sender: P("Direction", "") },
+  { id: "m2", recipient_id: A, subject: "Absence de mon fils", body: "Bonjour, Issouf était malade ce matin, je vous apporte le certificat demain.", created_at: `${day(0)}T07:40:00Z`, read_at: null, is_announcement: false, sender: P("Adama", "Sawadogo") },
+  { id: "m3", recipient_id: A, subject: "Cahier de textes", body: "Le cahier de 3ème A est à jour jusqu’à aujourd’hui.", created_at: `${day(-2)}T16:00:00Z`, read_at: `${day(-2)}T17:00:00Z`, is_announcement: false, sender: P("Issa", "Ouédraogo") },
+];
+RPCS.ef_departures_summary = { total: 3, byReason: {} };
+RPCS.ef_students_without_class = { count: 5, sample: [] };
+RPCS.ef_school_home_stats = {
+  absent: 2, late: 1, excused: 1, classesWithEdt: 6, todaySlotCount: 34,
+  classesWithoutEdt: [{ id: "c6", name: "1ère D" }, { id: "c7", name: "Tle D" }],
+  studentsWithoutClass: { count: 5, sample: [{ id: "x1", name: "Salimata Ilboudo" }, { id: "x2", name: "Ousmane Zongo" }, { id: "x3", name: "Aïcha Nikiéma" }] },
+};
+RPCS.ef_school_setup_counts = { classesWithProgramme: 8, enrollments: 307, assignments: 0, timetableSlots: 120 };
+const cov = (c: number, s: string, t: string, e: number, w: number, last: number | null) => ({ classId: `c${c}`, className: CLS[c]!.name, subjectId: s, subject: s, teacherId: "t", teacher: t, entries: e, lastDate: last === null ? null : day(last), slotsPerWeek: w });
+RPCS.ef_cahier_coverage = [
+  cov(0, "Mathématiques", "Issa Ouédraogo", 8, 4, -1), cov(0, "Français", "Mariam Compaoré", 6, 5, 0), cov(0, "SVT", "Hamidou Kiemtoré", 0, 2, null),
+  cov(4, "Mathématiques", "Issa Ouédraogo", 7, 4, 0), cov(4, "Physique-Chimie", "Ali Sankara", 3, 3, -6), cov(4, "Anglais", "Fatimata Zongo", 0, 3, null),
+  cov(7, "Philosophie", "Ousmane Traoré", 5, 4, -2),
+];
+RPCS.ef_space_school_classes = [
+  { classId: "c4", name: "3ème A", gradeLevel: "3eme", posts: 42, postsWeek: 9, groups: 3, openReports: 1 },
+  { classId: "c5", name: "2nde C", gradeLevel: "2nde", posts: 18, postsWeek: 4, groups: 1, openReports: 0 },
+  { classId: "c7", name: "Tle D", gradeLevel: "tle", posts: 63, postsWeek: 15, groups: 5, openReports: 1 },
+];
+RPCS.ef_space_reports_list = [
+  { targetType: "reply", targetId: "r1", classId: "c4", className: "3ème A", count: 2, reasons: ["Moquerie"], firstAt: `${day(0)}T09:00:00Z`, handled: false, text: "Ta réponse est nulle, tu ne comprends jamais rien.", authorName: "Élève de 3ème A", postId: "po1", groupId: null, hidden: null },
+  { targetType: "post", targetId: "po2", classId: "c7", className: "Tle D", count: 1, reasons: ["Hors sujet"], firstAt: `${day(-1)}T15:00:00Z`, handled: false, text: "Quelqu’un a les réponses de la compo de demain ?", authorName: "Élève de Tle D", postId: "po2", groupId: null, hidden: true },
+];
+RPCS.ef_space_feed = [];
+RPCS.ef_space_groups_list = [];
+if (q.get("statsError")) RPCS.ef_school_statistics = () => { throw new Error("Réseau indisponible"); };
+
+import SchoolHomeIOS from "@/native/ecole/SchoolHomeIOS";
+import SchoolConfigIOS from "@/native/ecole/SchoolConfigIOS";
+import SchoolCahierIOS from "@/native/ecole/SchoolCahierIOS";
+import SchoolClassSpaceIOS from "@/native/ecole/SchoolClassSpaceIOS";
+import SchoolExamsIOS from "@/native/ecole/SchoolExamsIOS";
+import SchoolAttendanceIOS from "@/native/ecole/SchoolAttendanceIOS";
+import { SchoolScreen } from "@/native/ecole/SchoolScreen";
+import ExamensEcole from "@/pages/ecole/ExamensEcole";
+import Statistiques from "@/pages/ecole/Statistiques";
+
+const TITLES: [RegExp, string][] = [[/^\/ecole$/, "Mon école"], [/^\/ecole\/configuration/, "Configuration"], [/^\/cahier-ecole/, "Cahier de textes"], [/^\/espace-classe-ecole/, "Espace classe"], [/^\/devoirs-ecole/, "Examens"], [/^\/statistiques/, "Statistiques"], [/^\/presences-ecole/, "Présences"]];
+const auth = {
+  user: { id: A, email: "admin@edufaso.bf" }, role: "school_admin", realRole: "school_admin", roles: ["school_admin"], loading: false, session: { user: { id: A } },
+  profile: { id: A, first_name: "Kalam", last_name: "Largouet", role: "school_admin" }, schoolId: SC,
+  schools: [{ id: SC, name: "Lycée Philippe Zinda Kaboré" }], supportSchoolId: null, homePath: "/ecole",
+} as unknown as AuthState;
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <div className="min-h-screen bg-[#eef2f6] dark:bg-[var(--bg)]">
+      <header className="sticky top-0 z-30 flex h-[52px] items-center gap-3 border-b border-slate-200/70 bg-white/95 px-4 backdrop-blur dark:border-[var(--border)] dark:bg-[var(--surface)]/95">
+        <Menu className="h-6 w-6 text-[#0f766e]" />
+        <span className="flex-1 text-center text-[17px] font-semibold text-slate-900 dark:text-slate-50">{TITLES.find(([r]) => r.test(pathname))?.[1] ?? "EduFaso"}</span>
+        <Bell className="h-5 w-5 text-[#0f766e]" />
+      </header>
+      <main className="px-4 pb-8 pt-3">{children}</main>
+    </div>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <AuthContext.Provider value={auth}>
+        <MemoryRouter initialEntries={[path]}>
+          <Shell>
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/ecole" element={<SchoolHomeIOS />} />
+                <Route path="/ecole/configuration" element={<SchoolConfigIOS />} />
+                <Route path="/cahier-ecole" element={<SchoolCahierIOS />} />
+                <Route path="/espace-classe-ecole" element={<SchoolClassSpaceIOS />} />
+                <Route path="/devoirs-ecole" element={q.get("web") ? <SchoolScreen id="examens"><ExamensEcole /></SchoolScreen> : <SchoolExamsIOS />} />
+                <Route path="/presences-ecole" element={<SchoolAttendanceIOS />} />
+                <Route path="/statistiques" element={<SchoolScreen id="statistiques"><Statistiques /></SchoolScreen>} />
+              </Routes>
+            </Suspense>
+          </Shell>
+          <EduSheetHost />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </QueryClientProvider>
+  </StrictMode>,
+);

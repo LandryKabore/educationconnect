@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, ComponentType, Suspense } from "react";
 import { BarChart3, BookOpen, Calendar, CircleHelp, ClipboardList, FileText, Flag, LayoutGrid, List, ListFilter, Plus, Search, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { isNativeApp } from "@/lib/platform";
@@ -233,9 +233,16 @@ function markTargets(root: HTMLElement, steps: Step[]) {
   }
 }
 
-export function SchoolScreen({ id, children }: { id: keyof typeof SCHOOL_SCREENS; children: ReactNode }) {
+export function SchoolScreen({ id, children, native: Native }: { id: keyof typeof SCHOOL_SCREENS; children: ReactNode; native?: ComponentType }) {
   const { role } = useAuth();
   if (!isNativeApp() || role !== "school_admin") return <>{children}</>;
+  // screen rewritten natively (iOS SwiftUI port): the web page is not rendered at all
+  if (Native)
+    return (
+      <Suspense fallback={<div className="py-10 text-center text-[15px] text-[#64748b]">Chargement…</div>}>
+        <Native />
+      </Suspense>
+    );
   return <NativeSchoolScreen id={id}>{children}</NativeSchoolScreen>;
 }
 

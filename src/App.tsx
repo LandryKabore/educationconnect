@@ -88,6 +88,8 @@ const SchoolHomeIOS = lazy(() => import("@/native/ecole/SchoolHomeIOS"));
 const SchoolConfigIOS = lazy(() => import("@/native/ecole/SchoolConfigIOS"));
 const SchoolCahierIOS = lazy(() => import("@/native/ecole/SchoolCahierIOS"));
 const SchoolClassSpaceIOS = lazy(() => import("@/native/ecole/SchoolClassSpaceIOS"));
+const SchoolExamsIOS = lazy(() => import("@/native/ecole/SchoolExamsIOS"));
+const SchoolAttendanceIOS = lazy(() => import("@/native/ecole/SchoolAttendanceIOS"));
 const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
 const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
 const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
@@ -481,7 +483,7 @@ function AppRoutes() {
           path="/presences-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="presences">
+              <SchoolScreen id="presences" native={SchoolAttendanceIOS}>
               <Suspense fallback={<ScreenSkeleton />}>
                 <PresencesEcole />
               </Suspense>
@@ -493,7 +495,7 @@ function AppRoutes() {
           path="/devoirs-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="examens">
+              <SchoolScreen id="examens" native={SchoolExamsIOS}>
               <ExamensEcole />
               </SchoolScreen>
             </RequireAuth>
