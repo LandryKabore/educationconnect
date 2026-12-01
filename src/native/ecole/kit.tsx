@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronRight, Search, SlidersHorizontal, XCircle } from "lucide-react";
+import { ChevronRight, Ellipsis, Hourglass, KeyRound, Link2, Search, SlidersHorizontal, XCircle } from "lucide-react";
+import { copyToClipboard } from "@/lib/clipboard";
+import { eduNotice } from "@/native/common/EduFormSheet";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -300,4 +302,56 @@ export function useSchoolYears() {
 /** Invalidate every list that depends on the school structure (classes, programme, setup, home). */
 export function invalidateSchool(qc: { invalidateQueries: (f: { queryKey: unknown[] }) => unknown }, ...keys: string[]) {
   for (const k of ["ecole-ios", "school-setup", "ecole-home-ios", "classes", "classes-with-programme", ...keys]) void qc.invalidateQueries({ queryKey: [k] });
+}
+
+/** « Nouveau mot de passe » / « Lien oublié » (gerer-identifiant), shared by Enseignants and Parents like iOS manageCredential. */
+export async function manageCredential(opts: { schoolId: string; userId: string; reset: boolean; who: string }) {
+  const { data: ps } = await supabase.from("platform_settings").select("invite_site_url").limit(1).maybeSingle();
+  const site = ((ps as { invite_site_url?: string | null } | null)?.invite_site_url || "https://edufaso.bf").replace(/\/+$/, "");
+  const { data, error } = await supabase.functions.invoke("gerer-identifiant", {
+    body: { action: opts.reset ? "reset_password" : "recovery_link", userId: opts.userId, schoolId: opts.schoolId, redirectTo: `${site}/premiere-connexion` },
+  });
+  if (error) throw error;
+  const res = data as { error?: string; tempPassword?: string; username?: string; recoveryLink?: string };
+  if (res.error) throw new Error(res.error);
+  if (opts.reset && res.tempPassword) {
+    await eduNotice("Nouveau mot de passe temporaire", `${res.username ?? ""}\n${res.tempPassword}`, `${res.username ?? ""}\n${res.tempPassword}`);
+    return "reset" as const;
+  }
+  if (res.recoveryLink) {
+    await copyToClipboard(res.recoveryLink);
+    await eduNotice("Lien de réinitialisation copié", `Envoyez-le ${opts.who}.`, res.recoveryLink);
+  }
+  return "link" as const;
+}
+
+/** Row « ⋯ » menu (iOS Menu) with the two credential actions. */
+export function CredentialMenu({ busy, open, onToggle, onAction }: { busy: boolean; open: boolean; onToggle: () => void; onAction: (reset: boolean) => void }) {
+  return (
+    <div className="relative">
+      <button type="button" aria-label="Plus d’options" onClick={onToggle} className="flex h-9 w-9 items-center justify-center rounded-[6px] text-[#0f766e] dark:text-teal-300">
+        {busy ? <Hourglass className="h-4 w-4" /> : <Ellipsis className="h-5 w-5" />}
+      </button>
+      {open ? (
+        <div className="absolute right-0 top-10 z-30 w-56 overflow-hidden rounded-[12px] border border-[#e2e8f0] bg-white shadow-xl dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <button type="button" onClick={() => onAction(true)} className={cn("flex min-h-11 w-full items-center justify-between px-4 text-left text-[15px]", INK)}>
+            Nouveau mot de passe <KeyRound className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => onAction(false)} className={cn("flex min-h-11 w-full items-center justify-between border-t border-[#e2e8f0] px-4 text-left text-[15px] dark:border-[var(--border)]", INK)}>
+            Lien oublié <Link2 className="h-4 w-4" />
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Username / temporary password tags of the iOS account rows. */
+export function CredTags({ username, tempPassword }: { username: string; tempPassword?: string | null }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      <span className="select-text rounded-[4px] bg-[#f1f5f9] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#64748b] dark:bg-white/[0.08] dark:text-slate-300">{username}</span>
+      {tempPassword ? <span className="select-text rounded-[4px] bg-[#fffbeb] px-1.5 py-0.5 font-mono text-[12px] font-semibold text-[#b45309] dark:bg-amber-500/15 dark:text-amber-300">{tempPassword}</span> : null}
+    </div>
+  );
 }

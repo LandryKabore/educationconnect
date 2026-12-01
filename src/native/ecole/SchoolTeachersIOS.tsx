@@ -4,13 +4,12 @@ import { CheckSquare, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Hourglass
 import { useAuth } from "@/contexts/AuthContext";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 import { supabase } from "@/lib/supabase";
-import { copyToClipboard } from "@/lib/clipboard";
 import { fetchTeachersPage } from "@/lib/scaleApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { cn, fromAuthEmail, personName } from "@/lib/utils";
 import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
 import { EduFormSheet, EduSheetSection, eduNotice } from "@/native/common/EduFormSheet";
-import { BannerButton, FullViewLink, InputRow, SearchRow, gradeRank, useSchoolClasses, useSchoolSubjects } from "./kit";
+import { BannerButton, FullViewLink, InputRow, SearchRow, gradeRank, manageCredential, useSchoolClasses, useSchoolSubjects } from "./kit";
 import { HOME_CARD, INK, Loading, MUTED, SUBTLE, SchoolBanner, plural } from "./ui";
 
 /** Android « Enseignants » = iOS SchoolTeachersView (comptes, identifiants, affectations par enseignant). */
@@ -92,19 +91,7 @@ export default function SchoolTeachersIOS() {
     setMenu(null);
     setBusyId(t.id);
     try {
-      const { data: ps } = await supabase.from("platform_settings").select("invite_site_url").limit(1).maybeSingle();
-      const site = ((ps as { invite_site_url?: string | null } | null)?.invite_site_url || "https://edufaso.bf").replace(/\/+$/, "");
-      const { data, error: e } = await supabase.functions.invoke("gerer-identifiant", { body: { action: reset ? "reset_password" : "recovery_link", userId: t.id, schoolId, redirectTo: `${site}/premiere-connexion` } });
-      if (e) throw e;
-      const res = data as { error?: string; tempPassword?: string; username?: string; recoveryLink?: string };
-      if (res.error) throw new Error(res.error);
-      if (reset && res.tempPassword) {
-        void qc.invalidateQueries({ queryKey: ["identifiants-enseignants"] });
-        await eduNotice("Nouveau mot de passe temporaire", `${res.username ?? ""}\n${res.tempPassword}`, `${res.username ?? ""}\n${res.tempPassword}`);
-      } else if (res.recoveryLink) {
-        await copyToClipboard(res.recoveryLink);
-        await eduNotice("Lien de réinitialisation copié", "Envoyez-le à l’enseignant.", res.recoveryLink);
-      }
+      if ((await manageCredential({ schoolId, userId: t.id, reset, who: "à l’enseignant" })) === "reset") void qc.invalidateQueries({ queryKey: ["identifiants-enseignants"] });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action impossible");
     } finally {

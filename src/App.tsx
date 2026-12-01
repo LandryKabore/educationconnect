@@ -96,6 +96,12 @@ const SchoolClassesIOS = lazy(() => import("@/native/ecole/SchoolClassesIOS"));
 const SchoolTimetableIOS = lazy(() => import("@/native/ecole/SchoolTimetableIOS"));
 const SchoolBulletinsIOS = lazy(() => import("@/native/ecole/SchoolBulletinsIOS"));
 const SchoolStatisticsIOS = lazy(() => import("@/native/ecole/SchoolStatisticsIOS"));
+const SchoolSignalsIOS = lazy(() => import("@/native/ecole/SchoolSignalsIOS"));
+const SchoolYearsIOS = lazy(() => import("@/native/ecole/SchoolYearsIOS"));
+const SchoolPeriodsIOS = lazy(() => import("@/native/ecole/SchoolPeriodsIOS"));
+const SchoolParentsIOS = lazy(() => import("@/native/ecole/SchoolParentsIOS"));
+const SchoolSubjectsIOS = lazy(() => import("@/native/ecole/SchoolSubjectsIOS"));
+const SchoolSettingsIOS = lazy(() => import("@/native/ecole/SchoolSettingsIOS"));
 const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
 const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
 const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
@@ -301,7 +307,7 @@ function AppRoutes() {
           path="/ecole/parametres"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="parametres">
+              <SchoolScreen id="parametres" native={SchoolSettingsIOS}>
               <ParametresEcole />
               </SchoolScreen>
             </RequireAuth>
@@ -311,7 +317,7 @@ function AppRoutes() {
           path="/annees"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="annees">
+              <SchoolScreen id="annees" native={SchoolYearsIOS}>
               <Annees />
               </SchoolScreen>
             </RequireAuth>
@@ -321,7 +327,7 @@ function AppRoutes() {
           path="/signalements"
           element={
             <RequireAuth roles={["school_admin", "super_admin"]}>
-              <SchoolScreen id="signalements">
+              <SchoolScreen id="signalements" native={SchoolSignalsIOS}>
               <Signalements />
               </SchoolScreen>
             </RequireAuth>
@@ -331,7 +337,7 @@ function AppRoutes() {
           path="/periodes"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="periodes">
+              <SchoolScreen id="periodes" native={SchoolPeriodsIOS}>
               <Periodes />
               </SchoolScreen>
             </RequireAuth>
@@ -361,7 +367,7 @@ function AppRoutes() {
           path="/matieres"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="matieres">
+              <SchoolScreen id="matieres" native={SchoolSubjectsIOS}>
               <Matieres />
               </SchoolScreen>
             </RequireAuth>
@@ -399,7 +405,7 @@ function AppRoutes() {
           path="/parents"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="parents">
+              <SchoolScreen id="parents" native={SchoolParentsIOS}>
               <Parents />
               </SchoolScreen>
             </RequireAuth>
