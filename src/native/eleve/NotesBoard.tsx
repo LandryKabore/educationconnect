@@ -6,7 +6,6 @@ import {
   bulletinMention,
   computeAnnualAverage,
   computeWeightedAverage,
-  formatAverage,
   formatPassDecision,
   scoreOn20,
   TRIMESTER_PERIODS,
@@ -16,7 +15,7 @@ import type { NotesPeriodGrade } from "@/components/NotesPeriodTables";
 import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
 import { focusIds, pushHighlight, usePushFocus } from "@/native/common/push";
 import { fetchCurrentTrimester } from "./data";
-import { BannerStat, C, EmptyCard, HOME_CARD, INK, IosBanner, MUTED, SUBTLE, frDate, plain } from "./kit";
+import { BannerStat, C, EmptyCard, HOME_CARD, INK, IosBanner, MUTED, SUBTLE, fmtNumber, frDate, plain } from "./kit";
 
 const ANNUAL = ANNUAL_PERIOD_LABEL;
 const PERIODS = [...TRIMESTER_PERIODS, ANNUAL] as string[];
@@ -111,12 +110,12 @@ export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; co
         <div className="flex gap-2.5" {...coachTarget("notes.stats")}>
           <BannerStat
             label={isAnnual ? "Moyenne annuelle" : period}
-            value={periodAverage != null ? formatAverage(periodAverage, 2) : "—"}
+            value={periodAverage != null ? fmtNumber(periodAverage, 2) : "—"}
             hint={periodAverage == null ? "Pas encore de note" : isAnnual ? decision : bulletinMention(periodAverage)}
           />
           <BannerStat
             label="Moyenne annuelle"
-            value={annual.annualAverage != null ? formatAverage(annual.annualAverage, 2) : "—"}
+            value={annual.annualAverage != null ? fmtNumber(annual.annualAverage, 2) : "—"}
             hint={annual.annualAverage == null ? "Pas encore de note" : decision}
             to="/mon-bulletin"
           />
@@ -129,7 +128,7 @@ export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; co
         {delta != null && Math.abs(delta) > 0.05 ? (
           <p className="-mt-3 inline-flex items-center gap-1 rounded-[3px] px-1 text-[11px] font-bold" style={{ background: delta > 0 ? "rgba(34,197,94,0.3)" : "rgba(239,68,68,0.3)" }}>
             {delta > 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-            {formatAverage(Math.abs(delta), 1)} depuis {TRIMESTER_PERIODS[index - 1]}
+            {fmtNumber(Math.abs(delta), 1)} depuis {TRIMESTER_PERIODS[index - 1]}
           </p>
         ) : null}
         <div {...coachTarget("notes.latest")}>
@@ -210,7 +209,7 @@ export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; co
               <div className="flex flex-col items-end gap-1">
                 <span className="tabular-nums">
                   <span className={cn("text-[22px] font-bold", scoreColor(annual.annualAverage) ? "" : INK)} style={{ color: scoreColor(annual.annualAverage) }}>
-                    {formatAverage(annual.annualAverage, 2)}
+                    {fmtNumber(annual.annualAverage, 2)}
                   </span>
                   <span className={cn("text-[15px] font-semibold", MUTED)}> / 20</span>
                 </span>
@@ -266,7 +265,7 @@ function PeriodSection({
         <h2 className={cn("flex-1 text-[20px] font-semibold", INK)}>{label}</h2>
         <span className={cn("text-[15px]", MUTED)}>Moyenne générale</span>
         <span className={cn("text-[20px] font-bold tabular-nums", scoreColor(result.generalAverage) ? "" : INK)} style={{ color: scoreColor(result.generalAverage) }}>
-          {result.generalAverage != null ? formatAverage(result.generalAverage, 2) : "—"}
+          {result.generalAverage != null ? fmtNumber(result.generalAverage, 2) : "—"}
         </span>
         <span className={cn("text-[15px]", MUTED)}>/ 20</span>
       </div>
@@ -284,7 +283,7 @@ function PeriodSection({
                 </div>
                 <span className="tabular-nums">
                   <span className={cn("text-[22px] font-bold", scoreColor(s.average) ? "" : INK)} style={{ color: scoreColor(s.average) }}>
-                    {s.average != null ? formatAverage(s.average, 2) : "—"}
+                    {s.average != null ? fmtNumber(s.average, 2) : "—"}
                   </span>
                   <span className={cn("text-[12px] font-semibold", SUBTLE)}>/20</span>
                 </span>
