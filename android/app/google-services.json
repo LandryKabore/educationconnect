@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "667842082306",
+    "project_id": "edufaso-19383",
+    "storage_bucket": "edufaso-19383.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:667842082306:android:7d6204034d4ff4dd92191b",
+        "android_client_info": {
+          "package_name": "bf.edufaso.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCfOV8RIS4Q0hBR3Y-CMXUE18TAffv98bg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
