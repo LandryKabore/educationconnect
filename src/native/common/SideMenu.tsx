@@ -30,6 +30,7 @@ import {
   LayoutPanelTop,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { AppRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useNativeBack } from "@/lib/nativeBack";
@@ -266,7 +267,7 @@ export function NativeSideMenu({
         )}
         style={{ top: topOffset }}
       >
-        <div className="flex items-center gap-3 px-4 pb-[10px] pt-4">
+        <div className="flex shrink-0 items-center gap-3 px-4 pb-[10px] pt-2.5">
           <BrandLogo file="edufaso-logo-tight.png" className="h-9 w-auto max-w-[130px]" imgClassName="h-9" />
           <span className="flex-1" />
           <button
@@ -315,10 +316,10 @@ export function NativeSideMenu({
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-4">
-          <div className="space-y-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-7 pt-2">
+          <div className="space-y-2.5">
             {sections.map((section) => (
-              <div key={section.id} className="space-y-1.5">
+              <div key={section.id} className="space-y-1">
                 {section.title ? (
                   <div className="flex items-center gap-2 px-1" role="heading" aria-level={2}>
                     <span className="text-[10px] font-extrabold uppercase tracking-[1.6px]" style={{ color: `${EDU.teal}d9` }}>
@@ -338,7 +339,7 @@ export function NativeSideMenu({
                         onClick={() => onSelect(it)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex min-h-[44px] w-full items-center gap-3 rounded-[6px] px-[10px] py-[10px] text-left",
+                          "flex min-h-[42px] w-full items-center gap-3 rounded-[6px] px-[10px] py-[8px] text-left",
                           active && "bg-[#f0fdfa] dark:bg-teal-950/40",
                         )}
                       >
@@ -368,18 +369,23 @@ export function NativeSideMenu({
           </div>
         </nav>
 
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onSignOut();
-          }}
-          className="flex min-h-[48px] w-full items-center gap-2 border-t border-[#e2e8f0] bg-white px-[22px] pb-[max(14px,env(safe-area-inset-bottom))] pt-[14px] text-[15px] font-semibold dark:border-[var(--border)] dark:bg-[var(--surface)]"
-          style={{ color: EDU.fasoRed }}
-        >
-          <LogOut className="h-[18px] w-[18px]" />
-          Déconnexion
-        </button>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[#e2e8f0] bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] dark:border-[var(--border)] dark:bg-[var(--surface)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.28)]">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onSignOut();
+            }}
+            className="flex min-h-[44px] items-center gap-2 rounded-[8px] px-2 py-2 text-[15px] font-semibold text-[#d4372e] dark:text-rose-400"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+            Déconnexion
+          </button>
+          <ThemeToggle
+            showLabel
+            className="h-10 shrink-0 rounded-[8px] border-[#e2e8f0] bg-[#f8fafc] px-3 text-[13px] font-semibold text-[#0f172a] dark:border-[var(--border)] dark:bg-[var(--surface-2)] dark:text-slate-100"
+          />
+        </div>
       </aside>
     </>
   );

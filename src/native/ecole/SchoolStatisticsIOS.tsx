@@ -30,9 +30,20 @@ export default function SchoolStatisticsIOS() {
   const { schoolId, schools } = useAuth();
   const [yearId, setYearId] = useState("");
   const { data: years = [] } = useSchoolYears();
-  const q = useQuery({ queryKey: ["statistiques", schoolId, yearId], enabled: !!schoolId, queryFn: () => fetchSchoolStatistics(schoolId!, yearId || null) });
+  const q = useQuery({
+    queryKey: ["statistiques", schoolId, yearId],
+    enabled: !!schoolId,
+    retry: false,
+    queryFn: () => fetchSchoolStatistics(schoolId!, yearId || null),
+  });
   const s = q.data as SchoolStatistics | undefined;
-  const ready = !q.isLoading;
+  const loading = q.isLoading || (q.isFetching && !s);
+  const ready = !loading;
+  const errObj = q.error as { code?: string; message?: string } | null;
+  const isTimeout = errObj?.code === "57014" || /timeout/i.test(errObj?.message ?? "");
+  const errorText = isTimeout
+    ? "Le calcul des statistiques a expiré pour cet établissement. Veuillez réessayer."
+    : "Les statistiques n’ont pas pu être chargées.";
   const tour = useTabTour("statistiques-ecole", STEPS);
   useEffect(() => {
     if (ready && s?.year) tour.autoStartOnce();
@@ -59,10 +70,10 @@ export default function SchoolStatisticsIOS() {
           </label>
         ) : null}
       </SchoolBanner>
-      {!ready ? (
+      {loading ? (
         <Loading />
       ) : q.isError ? (
-        <ErrorRetry text="Les statistiques n’ont pas pu être chargées." onRetry={() => void q.refetch()} />
+        <ErrorRetry text={errorText} onRetry={() => void q.refetch()} />
       ) : !s?.year ? (
         <p className={cn("text-[15px]", MUTED)}>Aucune année scolaire n’est définie. Créez-en une dans « Années scolaires ».</p>
       ) : (

@@ -6,9 +6,11 @@ import { cn } from "@/lib/utils";
 export function ThemeToggle({
   className,
   compact = false,
+  showLabel = false,
 }: {
   className?: string;
   compact?: boolean;
+  showLabel?: boolean;
 }) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -48,7 +50,7 @@ export function ThemeToggle({
     >
       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       {!compact ? (
-        <span className="hidden sm:inline">{isDark ? "Clair" : "Sombre"}</span>
+        <span className={showLabel ? "inline" : "hidden sm:inline"}>{isDark ? "Clair" : "Sombre"}</span>
       ) : null}
     </button>
   );

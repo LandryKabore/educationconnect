@@ -868,7 +868,7 @@ export function AppShell() {
           </div>
         ) : null}
 
-        <nav className={cn("min-h-0 flex-1 overflow-y-auto p-3", native && "px-[10px] pb-4 pt-[14px]")}>
+        <nav className={cn("min-h-0 flex-1 overflow-y-auto p-3", native && "px-[10px] pb-8 pt-[14px]")}>
           <div className={cn("space-y-4", native && "space-y-[18px]")}>
             {navGroups.map((group, groupIndex) => (
               <div key={group.label ?? `group-${groupIndex}`} className="space-y-0.5">
@@ -983,7 +983,7 @@ export function AppShell() {
         </nav>
 
         {native ? (
-          <div className="shrink-0 border-t border-black/[0.08] bg-white pb-2 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <div className="shrink-0 border-t border-black/[0.08] bg-white pb-[max(8px,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(0,0,0,0.05)] dark:border-[var(--border)] dark:bg-[var(--surface)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.28)]">
             <button
               type="button"
               onClick={() => void handleLogout()}

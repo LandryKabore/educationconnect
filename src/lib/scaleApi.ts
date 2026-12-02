@@ -468,8 +468,20 @@ export type SchoolStatistics = {
   };
 };
 
-export function fetchSchoolStatistics(schoolId: string, yearId?: string | null) {
-  return rpc<SchoolStatistics>("ef_school_statistics", { p_school: schoolId, p_year: yearId || null });
+export async function fetchSchoolStatistics(schoolId: string, yearId?: string | null) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      rpc<SchoolStatistics>("ef_school_statistics", { p_school: schoolId, p_year: yearId || null }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(Object.assign(new Error("Délai dépassé lors du chargement des statistiques."), { code: "57014" }));
+        }, 12_000);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 export type IdentityGaps = {

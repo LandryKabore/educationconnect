@@ -60,9 +60,10 @@ export default function Statistiques() {
     },
   });
 
-  const { data: stats, isLoading, isError, refetch } = useQuery({
+  const { data: stats, isLoading, isFetching, isError, error, refetch } = useQuery({
     queryKey: ["statistiques", schoolId, yearId],
     enabled: !!schoolId,
+    retry: false,
     queryFn: () => fetchSchoolStatistics(schoolId!, yearId || null),
   });
 
@@ -139,9 +140,24 @@ export default function Statistiques() {
     XLSX.writeFile(wb, `statistiques-${label}.xlsx`);
   };
 
-  if (isLoading) return <p className="text-slate-500">Chargement…</p>;
-  // Android (iOS SchoolStatisticsView): a failed load is not « no year »
-  if (isError && isNativeApp()) return <ErrorRetry text="Les statistiques n’ont pas pu être chargées." onRetry={() => void refetch()} />;
+  if (isLoading || (isFetching && !stats)) return <p className="text-slate-500">Chargement…</p>;
+  if (isError) {
+    const errObj = error as { code?: string; message?: string } | null;
+    const isTimeout = errObj?.code === "57014" || /timeout/i.test(errObj?.message ?? "");
+    const msg = isTimeout
+      ? "Le calcul des statistiques a expiré pour cet établissement. Veuillez réessayer."
+      : "Les statistiques n’ont pas pu être chargées.";
+    if (isNativeApp()) return <ErrorRetry text={msg} onRetry={() => void refetch()} />;
+    return (
+      <div>
+        <PageHeader title="Statistiques" />
+        <Card className="flex flex-col items-center gap-3 p-6 text-center">
+          <p className="text-sm text-slate-700 dark:text-slate-200">{msg}</p>
+          <Button onClick={() => void refetch()}>Réessayer</Button>
+        </Card>
+      </div>
+    );
+  }
   if (!stats || !stats.year) {
     return (
       <div>

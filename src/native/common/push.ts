@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Capacitor, type PluginListenerHandle } from "@capacitor/core";
 import { supabase } from "@/lib/supabase";
 import type { AppRole } from "@/lib/types";
+import { PushGuard } from "./pushGuard";
 
 /**
  * Push notifications of the Android app (iOS PushManager.swift), with @capacitor/push-notifications
@@ -71,6 +72,19 @@ const isAndroid = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() 
 // which rejects with « PushNotifications.then() is not implemented ».
 const loadPlugin = () => PushNotifications;
 
+let firebaseConfiguredCache: boolean | null = null;
+export async function isFirebasePushConfigured(): Promise<boolean> {
+  if (!isAndroid()) return false;
+  if (firebaseConfiguredCache !== null) return firebaseConfiguredCache;
+  try {
+    const res = await PushGuard.isFirebaseConfigured();
+    firebaseConfiguredCache = Boolean(res?.configured);
+  } catch {
+    firebaseConfiguredCache = false;
+  }
+  return firebaseConfiguredCache;
+}
+
 function parseRefs(raw: unknown): string[] {
   if (Array.isArray(raw)) return raw.map(String);
   if (typeof raw !== "string" || !raw) return [];
@@ -137,10 +151,14 @@ async function uploadToken(token: string) {
 export async function refreshPushStatus(): Promise<PushStatus> {
   if (!isAndroid()) return "unsupported";
   const P = loadPlugin();
-  const r = await P.checkPermissions();
-  const status: PushStatus = r.receive === "granted" ? "granted" : r.receive === "denied" ? "denied" : "prompt";
-  patch({ status });
-  return status;
+  try {
+    const r = await P.checkPermissions();
+    const status: PushStatus = r.receive === "granted" ? "granted" : r.receive === "denied" ? "denied" : "prompt";
+    patch({ status });
+    return status;
+  } catch {
+    return state.status;
+  }
 }
 
 /** After sign-in: asks once (Android 13+ shows the question only while not refused), then registers. */
@@ -154,7 +172,14 @@ export async function requestAndRegisterPush() {
     status = r.receive === "granted" ? "granted" : "denied";
     patch({ status });
   }
-  if (status === "granted") await P.register().catch((e) => console.warn("[push] register", e));
+  if (status === "granted") {
+    const configured = await isFirebasePushConfigured();
+    if (!configured) {
+      console.warn("[push] Firebase non configuré (google-services.json absent) — enregistrement FCM ignoré.");
+      return;
+    }
+    await P.register().catch((e) => console.warn("[push] register", e));
+  }
 }
 
 /** Before signing out: this phone stops receiving the account's notifications. */
