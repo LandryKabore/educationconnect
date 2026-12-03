@@ -155,10 +155,9 @@ export function PushPrefsCard() {
         <button
           type="button"
           onClick={() => void requestAndRegisterPush()}
-          className="mb-1.5 flex w-full items-center gap-[10px] rounded-[6px] p-[10px] text-left"
-          style={{ backgroundColor: `${EDU.fasoRed}12` }}
+          className="mb-1.5 flex w-full items-center gap-[10px] rounded-[6px] bg-[#d4372e]/[0.08] p-[10px] text-left dark:bg-rose-500/15"
         >
-          <BellOff className="h-5 w-5 shrink-0" style={{ color: EDU.fasoRed }} />
+          <BellOff className="h-5 w-5 shrink-0 text-[#d4372e] dark:text-rose-300" />
           <span className="min-w-0 flex-1">
             <span className={cn("block text-[15px] font-semibold", T.ink)}>Notifications désactivées</span>
             <span className={cn("block text-[12px]", T.muted)}>{DISABLED_HINT[role ?? "student"]}</span>
@@ -169,7 +168,7 @@ export function PushPrefsCard() {
       <div className="divide-y divide-[#e2e8f0] dark:divide-[var(--border)]">
         {kinds.map((k) => (
           <div key={k.id} className="flex items-center gap-3 py-1.5">
-            <span className="w-[18px] shrink-0" style={{ color: EDU.teal }} aria-hidden>
+            <span className="w-[18px] shrink-0 text-[#0f766e] dark:text-teal-400" aria-hidden>
               {k.icon}
             </span>
             <span className="min-w-0 flex-1">

@@ -248,7 +248,7 @@ export const ProfileAvatar = forwardRef<ProfileAvatarHandle, Props>(
         >
           {face}
           <span
-            className="pointer-events-none absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm ring-2 ring-white"
+            className="pointer-events-none absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm ring-2 ring-white dark:border-[var(--border)] dark:bg-[var(--surface-2)] dark:text-slate-100 dark:ring-[var(--surface)]"
             aria-hidden
           >
             <Camera className="h-3.5 w-3.5" />

@@ -7,9 +7,10 @@ import { EduFormSheet, EduSheetSection } from "@/native/common/EduFormSheet";
 import { EduSwitch } from "@/native/common/PushPrefsCard";
 import { T } from "@/native/common/theme";
 import { todayIso } from "@/native/eleve/kit";
+import { PERIODS } from "./data";
 
 /** iOS EvaluationFormSheet, shared by Exercices de maison and Évaluations & notes. */
-export const PERIODS = ["Trimestre 1", "Trimestre 2", "Trimestre 3"];
+export { PERIODS };
 
 export type EditableEvaluation = {
   id: string;

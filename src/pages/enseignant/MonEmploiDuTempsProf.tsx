@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -18,8 +18,14 @@ import {
   type TimetableGridSlot,
 } from "@/components/TimetableGrid";
 import { Button, EmptyState, PageHeader } from "@/components/ui";
+import { ScreenSkeleton } from "@/components/Skeleton";
 import { isNativeApp } from "@/lib/platform";
-import { TeacherTimetableIOS } from "@/native/enseignant/TeacherTimetableIOS";
+
+const TeacherTimetableIOS = lazy(() =>
+  import("@/native/enseignant/TeacherTimetableIOS").then((m) => ({
+    default: m.TeacherTimetableIOS,
+  })),
+);
 
 type SlotRow = TimetableSlot & {
   matieres: { name: string } | null;
@@ -141,7 +147,11 @@ export default function MonEmploiDuTempsProf() {
     : null;
 
   if (native) {
-    return <TeacherTimetableIOS slots={slots} loading={isLoading} onPdf={handleDownload} exporting={exporting} />;
+    return (
+      <Suspense fallback={<ScreenSkeleton />}>
+        <TeacherTimetableIOS slots={slots} loading={isLoading} onPdf={handleDownload} exporting={exporting} />
+      </Suspense>
+    );
   }
 
   return (

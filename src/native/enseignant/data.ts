@@ -2,7 +2,7 @@ import { format } from "date-fns";
 import { supabase } from "@/lib/supabase";
 import { fetchTeacherClassStats } from "@/lib/scaleApi";
 import { fetchCompositionSessions, currentComposition, sessionOn, type CompositionSession } from "@/native/eleve/data";
-import { isoWeekday, minutesOf, nowMinutes } from "@/native/eleve/kit";
+import { frDate, isoWeekday, minutesOf, nowMinutes, subjectBorder } from "@/native/eleve/kit";
 
 /**
  * Data of the iOS teacher portal (TeacherLessons.swift + the EduAPI teacher calls).
@@ -382,3 +382,7 @@ export function groupAssignments(rows: Assignment[]): ClassGroup[] {
 
 export const isoDay = iso;
 export const shiftDay = (isoDate: string, n: number) => iso(addDays(new Date(`${isoDate}T12:00:00`), n));
+
+export const PERIODS = ["Trimestre 1", "Trimestre 2", "Trimestre 3"];
+export const classColor = (name: string) => subjectBorder(name);
+export const dayLabel = (isoDate: string) => frDate(isoDate.slice(0, 10), "EEE d MMM");

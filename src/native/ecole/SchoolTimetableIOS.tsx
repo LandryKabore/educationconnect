@@ -132,10 +132,10 @@ export default function SchoolTimetableIOS() {
       return (data ?? []) as unknown as Slot[];
     },
   });
-  const classes = classesQ.data ?? [];
-  const teachers = teachersQ.data ?? [];
-  const slots = slotsQ.data ?? [];
-  const assignments = assignQ.data ?? [];
+  const classes = useMemo(() => classesQ.data ?? [], [classesQ.data]);
+  const teachers = useMemo(() => teachersQ.data ?? [], [teachersQ.data]);
+  const slots = useMemo(() => slotsQ.data ?? [], [slotsQ.data]);
+  const assignments = useMemo(() => assignQ.data ?? [], [assignQ.data]);
   const [mode, setMode] = useState<Mode>("classe");
   const [classId, setClassId] = useState("");
   const [teacherFilter, setTeacherFilter] = useState("");

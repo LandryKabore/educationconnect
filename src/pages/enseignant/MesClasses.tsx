@@ -1,5 +1,12 @@
+import { lazy, Suspense } from "react";
 import { isNativeApp } from "@/lib/platform";
-import { TeacherClassesIOS } from "@/native/enseignant/TeacherClassesIOS";
+import { ScreenSkeleton } from "@/components/Skeleton";
+
+const TeacherClassesIOS = lazy(() =>
+  import("@/native/enseignant/TeacherClassesIOS").then((m) => ({
+    default: m.TeacherClassesIOS,
+  })),
+);
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ChevronRight, ClipboardCheck, Users } from "lucide-react";
@@ -282,5 +289,10 @@ function MesClassesWeb() {
 
 /** Android: the iOS screen (TeacherClassesIOS); web: unchanged. */
 export default function MesClasses() {
-  return isNativeApp() ? <TeacherClassesIOS /> : <MesClassesWeb />;
+  if (!isNativeApp()) return <MesClassesWeb />;
+  return (
+    <Suspense fallback={<ScreenSkeleton />}>
+      <TeacherClassesIOS />
+    </Suspense>
+  );
 }

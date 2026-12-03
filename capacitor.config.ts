@@ -17,9 +17,9 @@ const config: CapacitorConfig = {
   plugins: {
     StatusBar: {
       overlaysWebView: false,
-      // Brand teal behind the status bar, light icons on top of it
-      backgroundColor: "#0f766e",
-      style: "DARK",
+      // Match the light startup bar (styles.xml + NativeAppEffects) to avoid a teal -> white flash
+      backgroundColor: "#ffffff",
+      style: "LIGHT",
     },
     SplashScreen: {
       launchAutoHide: true,

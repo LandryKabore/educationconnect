@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
   BookText,
@@ -30,6 +30,7 @@ import {
   LayoutPanelTop,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import type { AppRole } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useNativeBack } from "@/lib/nativeBack";
@@ -232,14 +233,27 @@ export function NativeSideMenu({
   topOffset?: number;
 }) {
   useNativeBack(onClose, open);
+  const navRef = useRef<HTMLElement | null>(null);
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
+  const updateScrollFade = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    setHasMoreBelow(el.scrollHeight - el.clientHeight - el.scrollTop > 4);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const raf = window.requestAnimationFrame(updateScrollFade);
+    window.addEventListener("resize", updateScrollFade);
     return () => {
       document.body.style.overflow = prev;
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", updateScrollFade);
     };
-  }, [open]);
+  }, [open, sections, updateScrollFade]);
   const initials = identity.name
     .split(/\s+/)
     .filter(Boolean)
@@ -261,19 +275,19 @@ export function NativeSideMenu({
         aria-label="Menu"
         aria-hidden={!open}
         className={cn(
-          "fixed bottom-0 left-0 z-50 flex w-[300px] flex-col border-r border-[#e2e8f0] bg-white transition-transform duration-300 ease-out dark:border-[var(--border)] dark:bg-[var(--surface)]",
-          open ? "translate-x-0 shadow-[8px_0_24px_rgba(0,0,0,0.18)]" : "-translate-x-full",
+          "fixed bottom-0 left-0 z-50 flex w-[300px] max-w-[85vw] flex-col overflow-hidden overscroll-contain border-r border-[#e2e8f0] bg-white transition-transform duration-300 ease-out dark:border-[var(--border)] dark:bg-[var(--surface)]",
+          open ? "translate-x-0 shadow-[8px_0_24px_rgba(0,0,0,0.18)]" : "pointer-events-none -translate-x-full",
         )}
         style={{ top: topOffset }}
       >
-        <div className="flex items-center gap-3 px-4 pb-[10px] pt-4">
+        <div className="flex shrink-0 items-center gap-3 px-4 pb-2 pt-2">
           <BrandLogo file="edufaso-logo-tight.png" className="h-9 w-auto max-w-[130px]" imgClassName="h-9" />
           <span className="flex-1" />
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer le menu"
-            className="flex h-11 w-11 items-center justify-center"
+            className="flex h-10 w-10 items-center justify-center"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-[6px] bg-[#f5f7fa] dark:bg-[var(--surface-2)]">
               <X className={cn("h-[17px] w-[17px]", T.ink)} strokeWidth={2.4} />
@@ -282,7 +296,7 @@ export function NativeSideMenu({
         </div>
 
         {/* teal ID card → Profil */}
-        <div className="px-3">
+        <div className="shrink-0 px-3">
           <button
             type="button"
             data-coach="menu.profile"
@@ -292,13 +306,13 @@ export function NativeSideMenu({
             style={{ backgroundImage: TEAL_GRADIENT }}
           >
             <span aria-hidden className="absolute -right-10 -top-[50px] h-[130px] w-[130px] rounded-full bg-white/[0.07]" />
-            <span className="relative flex items-center gap-3 px-[14px] py-3">
+            <span className="relative flex items-center gap-3 px-[14px] py-2.5">
               {identity.avatarUrl && !identity.admin ? (
-                <img src={identity.avatarUrl} alt="" className="h-[42px] w-[42px] shrink-0 rounded-[6px] border border-white/30 object-cover" />
+                <img src={identity.avatarUrl} alt="" className="h-[40px] w-[40px] shrink-0 rounded-[6px] border border-white/30 object-cover" />
               ) : (
                 <span
                   className={cn(
-                    "flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[6px] border border-white/30 text-[15px] font-bold",
+                    "flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[6px] border border-white/30 text-[15px] font-bold",
                     identity.admin ? "bg-[#e2e8f0] text-[#334155]" : "bg-[#ccfbf1] text-[#115e59]",
                   )}
                 >
@@ -315,71 +329,88 @@ export function NativeSideMenu({
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-4">
-          <div className="space-y-4">
-            {sections.map((section) => (
-              <div key={section.id} className="space-y-1.5">
-                {section.title ? (
-                  <div className="flex items-center gap-2 px-1" role="heading" aria-level={2}>
-                    <span className="text-[10px] font-extrabold uppercase tracking-[1.6px]" style={{ color: `${EDU.teal}d9` }}>
-                      {section.title}
-                    </span>
-                    <span className="h-px flex-1 bg-[#e2e8f0] dark:bg-[var(--border)]" />
-                  </div>
-                ) : null}
-                <div className={cn("space-y-0.5", section.title && "ml-2 border-l border-[#e2e8f0] pl-1.5 dark:border-[var(--border)]")}>
-                  {section.items.map((it) => {
-                    const active = isMenuItemActive(it, pathname);
-                    const badge = badges[it.screen];
-                    return (
-                      <button
-                        key={it.screen}
-                        type="button"
-                        onClick={() => onSelect(it)}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex min-h-[44px] w-full items-center gap-3 rounded-[6px] px-[10px] py-[10px] text-left",
-                          active && "bg-[#f0fdfa] dark:bg-teal-950/40",
-                        )}
-                      >
-                        <span className={cn("flex w-[22px] justify-center", active ? "text-[#0f766e] dark:text-teal-300" : "text-[#94a3b8]")}>{it.icon}</span>
-                        <span
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <nav
+            ref={navRef}
+            onScroll={updateScrollFade}
+            className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 pb-6 pt-1.5 [contain:layout_paint]"
+          >
+            <div className="space-y-2">
+              {sections.map((section) => (
+                <div key={section.id} className="space-y-0.5">
+                  {section.title ? (
+                    <div className="flex items-center gap-2 px-1" role="heading" aria-level={2}>
+                      <span className="text-[10px] font-extrabold uppercase tracking-[1.6px]" style={{ color: `${EDU.teal}d9` }}>
+                        {section.title}
+                      </span>
+                      <span className="h-px flex-1 bg-[#e2e8f0] dark:bg-[var(--border)]" />
+                    </div>
+                  ) : null}
+                  <div className={cn("space-y-0.5", section.title && "ml-2 border-l border-[#e2e8f0] pl-1.5 dark:border-[var(--border)]")}>
+                    {section.items.map((it) => {
+                      const active = isMenuItemActive(it, pathname);
+                      const badge = badges[it.screen];
+                      return (
+                        <button
+                          key={it.screen}
+                          type="button"
+                          onClick={() => onSelect(it)}
+                          aria-current={active ? "page" : undefined}
                           className={cn(
-                            "min-w-0 flex-1 truncate text-[15px]",
-                            active ? "font-bold text-[#115e59] dark:text-teal-200" : "font-semibold text-[#0f172a]/75 dark:text-slate-200",
+                            "flex min-h-[38px] w-full items-center gap-3 rounded-[6px] px-[10px] py-[6px] text-left",
+                            active && "bg-[#f0fdfa] dark:bg-teal-950/40",
                           )}
                         >
-                          {it.label}
-                        </span>
-                        {badge && badge > 0 ? (
+                          <span className={cn("flex w-[22px] justify-center", active ? "text-[#0f766e] dark:text-teal-300" : "text-[#94a3b8]")}>{it.icon}</span>
                           <span
-                            className="flex h-5 min-w-5 items-center justify-center rounded-[6px] px-1 text-[11px] font-bold text-white"
-                            style={{ backgroundColor: EDU.fasoRed }}
+                            className={cn(
+                              "min-w-0 flex-1 truncate text-[14.5px]",
+                              active ? "font-bold text-[#115e59] dark:text-teal-200" : "font-semibold text-[#0f172a]/75 dark:text-slate-200",
+                            )}
                           >
-                            {badge > 99 ? "99+" : badge}
+                            {it.label}
                           </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
+                          {badge && badge > 0 ? (
+                            <span
+                              className="flex h-5 min-w-5 items-center justify-center rounded-[6px] px-1 text-[11px] font-bold text-white"
+                              style={{ backgroundColor: EDU.fasoRed }}
+                            >
+                              {badge > 99 ? "99+" : badge}
+                            </span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </nav>
+              ))}
+            </div>
+          </nav>
+          {hasMoreBelow ? (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-white to-transparent dark:from-[var(--surface)]"
+            />
+          ) : null}
+        </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            onClose();
-            onSignOut();
-          }}
-          className="flex min-h-[48px] w-full items-center gap-2 border-t border-[#e2e8f0] bg-white px-[22px] pb-[max(14px,env(safe-area-inset-bottom))] pt-[14px] text-[15px] font-semibold dark:border-[var(--border)] dark:bg-[var(--surface)]"
-          style={{ color: EDU.fasoRed }}
-        >
-          <LogOut className="h-[18px] w-[18px]" />
-          Déconnexion
-        </button>
+        <div className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-t border-[#e2e8f0] bg-white px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] dark:border-[var(--border)] dark:bg-[var(--surface)] dark:shadow-[0_-4px_12px_rgba(0,0,0,0.3)]">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onSignOut();
+            }}
+            className="flex min-h-[42px] items-center gap-2 rounded-[8px] px-2 py-2 text-[15px] font-semibold text-[#d4372e] dark:text-rose-400"
+          >
+            <LogOut className="h-[18px] w-[18px]" />
+            Déconnexion
+          </button>
+          <ThemeToggle
+            showLabel
+            className="h-10 shrink-0 rounded-[8px] border-[#e2e8f0] bg-[#f8fafc] px-3 text-[13px] font-semibold text-[#0f172a] dark:border-[var(--border)] dark:bg-[var(--surface-2)] dark:text-slate-100"
+          />
+        </div>
       </aside>
     </>
   );

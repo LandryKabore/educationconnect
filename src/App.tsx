@@ -21,17 +21,17 @@ import PremiereConnexion from "@/pages/PremiereConnexion";
 import CompleterProfil from "@/pages/CompleterProfil";
 import Profil from "@/pages/Profil";
 import Telecharger from "@/pages/Telecharger";
-import EcolesList from "@/pages/admin/EcolesList";
-import EcoleDetail from "@/pages/admin/EcoleDetail";
-import AdminDashboard from "@/pages/admin/AdminDashboard";
-import AdminUsers from "@/pages/admin/AdminUsers";
-import AdminInvites from "@/pages/admin/AdminInvites";
-import AdminSettings from "@/pages/admin/AdminSettings";
-import AdminReports from "@/pages/admin/AdminReports";
+const EcolesList = lazy(() => import("@/pages/admin/EcolesList"));
+const EcoleDetail = lazy(() => import("@/pages/admin/EcoleDetail"));
+const AdminDashboard = lazy(() => import("@/pages/admin/AdminDashboard"));
+const AdminUsers = lazy(() => import("@/pages/admin/AdminUsers"));
+const AdminInvites = lazy(() => import("@/pages/admin/AdminInvites"));
+const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
+const AdminReports = lazy(() => import("@/pages/admin/AdminReports"));
 import Signalements from "@/pages/Signalements";
-import AdminAudit from "@/pages/admin/AdminAudit";
-import AdminBilling from "@/pages/admin/AdminBilling";
-import AdminSuperAdmins from "@/pages/admin/AdminSuperAdmins";
+const AdminAudit = lazy(() => import("@/pages/admin/AdminAudit"));
+const AdminBilling = lazy(() => import("@/pages/admin/AdminBilling"));
+const AdminSuperAdmins = lazy(() => import("@/pages/admin/AdminSuperAdmins"));
 import EcoleOverview from "@/pages/ecole/EcoleOverview";
 import ConfigurationEcole from "@/pages/ecole/ConfigurationEcole";
 import ParametresEcole from "@/pages/ecole/ParametresEcole";
@@ -40,11 +40,11 @@ import Periodes from "@/pages/ecole/Periodes";
 import Classes from "@/pages/ecole/Classes";
 import ProgrammeClasses from "@/pages/ecole/ProgrammeClasses";
 import Matieres from "@/pages/ecole/Matieres";
-import Eleves from "@/pages/ecole/Eleves";
-import EleveDetail from "@/pages/ecole/EleveDetail";
-import Enseignants from "@/pages/ecole/Enseignants";
-import Parents from "@/pages/ecole/Parents";
-import EmploisDuTemps from "@/pages/ecole/EmploisDuTemps";
+const Eleves = lazy(() => import("@/pages/ecole/Eleves"));
+const EleveDetail = lazy(() => import("@/pages/ecole/EleveDetail"));
+const Enseignants = lazy(() => import("@/pages/ecole/Enseignants"));
+const Parents = lazy(() => import("@/pages/ecole/Parents"));
+const EmploisDuTemps = lazy(() => import("@/pages/ecole/EmploisDuTemps"));
 // loaded on demand: pulls in the PDF / ZIP tools, and keeps the main bundle under the PWA cache limit
 const VerifierDocument = lazy(() => import("@/pages/VerifierDocument"));
 const Bulletins = lazy(() => import("@/pages/ecole/Bulletins"));
@@ -78,8 +78,8 @@ const MesPresences = lazy(() => import("@/pages/eleve/MesPresences"));
 const EspaceClasse = lazy(() => import("@/pages/eleve/EspaceClasse"));
 import MesCompositions from "@/pages/eleve/MesCompositions";
 import MesProfs from "@/pages/eleve/MesProfs";
-import MonEmploiDuTempsPage from "@/pages/MonEmploiDuTempsPage";
-import MonBulletin from "@/pages/eleve/MonBulletin";
+const MonEmploiDuTempsPage = lazy(() => import("@/pages/MonEmploiDuTempsPage"));
+const MonBulletin = lazy(() => import("@/pages/eleve/MonBulletin"));
 import Enfants from "@/pages/parent/Enfants";
 import EnfantNotes from "@/pages/parent/EnfantNotes";
 const EnfantPresences = lazy(() => import("@/pages/parent/EnfantPresences"));
@@ -119,8 +119,8 @@ const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
 const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
 const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
 const TeacherStudentProfileIOS = lazy(() => import("@/native/enseignant/TeacherStudentsIOS").then((m) => ({ default: m.TeacherStudentProfileIOS })));
-import EnfantBulletin from "@/pages/parent/EnfantBulletin";
-import EnfantEmploiDuTemps from "@/pages/parent/EnfantEmploiDuTemps";
+const EnfantBulletin = lazy(() => import("@/pages/parent/EnfantBulletin"));
+const EnfantEmploiDuTemps = lazy(() => import("@/pages/parent/EnfantEmploiDuTemps"));
 import {
   EnfantExamensPage,
   EnfantExercicesPage,
@@ -197,13 +197,9 @@ function AppRoutes() {
           path="/admin"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformHomeIOS />
-                </Suspense>
-              ) : (
-                <AdminDashboard />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformHomeIOS /> : <AdminDashboard />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -211,13 +207,9 @@ function AppRoutes() {
           path="/admin/ecoles"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformSchoolsIOS />
-                </Suspense>
-              ) : (
-                <EcolesList />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformSchoolsIOS /> : <EcolesList />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -225,13 +217,9 @@ function AppRoutes() {
           path="/admin/ecoles/:id"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformSchoolDetailIOS />
-                </Suspense>
-              ) : (
-                <EcoleDetail />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformSchoolDetailIOS /> : <EcoleDetail />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -239,13 +227,9 @@ function AppRoutes() {
           path="/admin/utilisateurs"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformUsersIOS />
-                </Suspense>
-              ) : (
-                <AdminUsers />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformUsersIOS /> : <AdminUsers />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -253,13 +237,9 @@ function AppRoutes() {
           path="/admin/invitations"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformInvitesIOS />
-                </Suspense>
-              ) : (
-                <AdminInvites />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformInvitesIOS /> : <AdminInvites />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -267,13 +247,9 @@ function AppRoutes() {
           path="/admin/parametres"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformSettingsIOS />
-                </Suspense>
-              ) : (
-                <AdminSettings />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformSettingsIOS /> : <AdminSettings />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -281,13 +257,9 @@ function AppRoutes() {
           path="/admin/rapports"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformReportsIOS />
-                </Suspense>
-              ) : (
-                <AdminReports />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformReportsIOS /> : <AdminReports />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -295,13 +267,9 @@ function AppRoutes() {
           path="/admin/audit"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformAuditIOS />
-                </Suspense>
-              ) : (
-                <AdminAudit />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformAuditIOS /> : <AdminAudit />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -309,13 +277,9 @@ function AppRoutes() {
           path="/admin/abonnements"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformBillingIOS />
-                </Suspense>
-              ) : (
-                <AdminBilling />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformBillingIOS /> : <AdminBilling />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -323,13 +287,9 @@ function AppRoutes() {
           path="/admin/super-admins"
           element={
             <RequireAuth roles={["super_admin"]}>
-              {isNativeApp() ? (
-                <Suspense fallback={null}>
-                  <PlatformSuperAdminsIOS />
-                </Suspense>
-              ) : (
-                <AdminSuperAdmins />
-              )}
+              <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
+                {isNativeApp() ? <PlatformSuperAdminsIOS /> : <AdminSuperAdmins />}
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -451,7 +411,9 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["school_admin"]}>
               <SchoolScreen id="eleves" native={SchoolStudentsIOS}>
-              <Eleves />
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <Eleves />
+                </Suspense>
               </SchoolScreen>
             </RequireAuth>
           }
@@ -460,7 +422,9 @@ function AppRoutes() {
           path="/eleves/:id"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <EleveDetail />
+              <Suspense fallback={<ScreenSkeleton />}>
+                <EleveDetail />
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -469,7 +433,9 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["school_admin"]}>
               <SchoolScreen id="enseignants" native={SchoolTeachersIOS}>
-              <Enseignants />
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <Enseignants />
+                </Suspense>
               </SchoolScreen>
             </RequireAuth>
           }
@@ -479,7 +445,9 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["school_admin"]}>
               <SchoolScreen id="parents" native={SchoolParentsIOS}>
-              <Parents />
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <Parents />
+                </Suspense>
               </SchoolScreen>
             </RequireAuth>
           }
@@ -489,7 +457,9 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["school_admin"]}>
               <SchoolScreen id="edt" native={SchoolTimetableIOS}>
-              <EmploisDuTemps />
+                <Suspense fallback={<ScreenSkeleton />}>
+                  <EmploisDuTemps />
+                </Suspense>
               </SchoolScreen>
             </RequireAuth>
           }
@@ -745,7 +715,9 @@ function AppRoutes() {
           path="/mon-emploi-du-temps"
           element={
             <RequireAuth roles={["student", "teacher"]}>
-              <MonEmploiDuTempsPage />
+              <Suspense fallback={<ScreenSkeleton />}>
+                <MonEmploiDuTempsPage />
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -820,7 +792,9 @@ function AppRoutes() {
           path="/mon-bulletin"
           element={
             <RequireAuth roles={["student"]}>
-              <MonBulletin />
+              <Suspense fallback={<ScreenSkeleton />}>
+                <MonBulletin />
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -855,7 +829,9 @@ function AppRoutes() {
           path="/enfants/:id/bulletin"
           element={
             <RequireAuth roles={["parent"]}>
-              <EnfantBulletin />
+              <Suspense fallback={<ScreenSkeleton />}>
+                <EnfantBulletin />
+              </Suspense>
             </RequireAuth>
           }
         />
@@ -863,7 +839,9 @@ function AppRoutes() {
           path="/enfants/:id/emploi-du-temps"
           element={
             <RequireAuth roles={["parent"]}>
-              <EnfantEmploiDuTemps />
+              <Suspense fallback={<ScreenSkeleton />}>
+                <EnfantEmploiDuTemps />
+              </Suspense>
             </RequireAuth>
           }
         />

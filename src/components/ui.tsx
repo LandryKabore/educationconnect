@@ -54,7 +54,7 @@ export const Input = React.forwardRef<
     <input
       ref={ref}
       className={cn(
-        "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100",
+        "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 dark:border-[var(--border)] dark:bg-[var(--surface-2)] dark:text-slate-100 dark:placeholder:text-slate-400",
         className
       )}
       {...props}
@@ -204,10 +204,10 @@ export function DateInputFr({
           disabled={disabled}
           value={text}
           className={cn(
-            "h-11 w-full rounded-xl border bg-white px-3 pr-11 outline-none focus:ring-2",
+            "h-11 w-full rounded-xl border bg-white px-3 pr-11 text-slate-900 outline-none placeholder:text-slate-400 focus:ring-2 dark:bg-[var(--surface-2)] dark:text-slate-100 dark:placeholder:text-slate-400",
             invalid
               ? "border-red-400 focus:border-red-500 focus:ring-red-100"
-              : "border-slate-300 focus:border-brand-600 focus:ring-brand-100",
+              : "border-slate-300 focus:border-brand-600 focus:ring-brand-100 dark:border-[var(--border)]",
           )}
           onChange={(e) => {
             const next = formatFrDateInput(e.target.value);
@@ -410,7 +410,7 @@ export const PasswordInput = React.forwardRef<
         ref={ref}
         type={visible ? "text" : "password"}
         className={cn(
-          "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 pr-11 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100",
+          "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 pr-11 text-slate-900 outline-none placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 dark:border-[var(--border)] dark:bg-[var(--surface-2)] dark:text-slate-100 dark:placeholder:text-slate-400",
           className,
         )}
       />
@@ -437,7 +437,7 @@ export function Label({
 }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn("mb-1.5 block text-sm font-medium text-slate-700", className)}
+      className={cn("mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200", className)}
       {...props}
     />
   );
@@ -450,7 +450,7 @@ export function Textarea({
   return (
     <textarea
       className={cn(
-        "min-h-28 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100",
+        "min-h-28 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 dark:border-[var(--border)] dark:bg-[var(--surface-2)] dark:text-slate-100 dark:placeholder:text-slate-400",
         className
       )}
       {...props}
@@ -465,7 +465,7 @@ export function Select({
   return (
     <select
       className={cn(
-        "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100",
+        "h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100 dark:border-[var(--border)] dark:bg-[var(--surface-2)] dark:text-slate-100",
         className
       )}
       {...props}

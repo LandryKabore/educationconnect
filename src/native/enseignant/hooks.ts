@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchUnreadMessages, loadSnapshot } from "./data";
+import { fetchCurrentTrimester } from "@/native/eleve/data";
+import { PERIODS, fetchUnreadMessages, loadSnapshot } from "./data";
 
 /** TimelineView(.everyMinute): the current time, refreshed every minute. */
 export function useNow() {
@@ -31,4 +32,13 @@ export function useUnreadMessages() {
     enabled: !!user?.id,
     queryFn: () => fetchUnreadMessages(user!.id),
   }).data ?? 0;
+}
+
+export function useDefaultPeriod() {
+  const { data } = useQuery({
+    queryKey: ["eleve", "trimestre-courant"],
+    queryFn: fetchCurrentTrimester,
+    staleTime: 3600_000,
+  });
+  return data && PERIODS.includes(data) ? data : "Trimestre 1";
 }

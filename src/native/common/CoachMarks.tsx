@@ -171,8 +171,10 @@ export function CoachMarkOverlay({
   }, []);
 
   useLayoutEffect(() => {
-    if (bubbleRef.current) setBubbleH(bubbleRef.current.offsetHeight);
-  });
+    if (!bubbleRef.current) return;
+    const h = bubbleRef.current.offsetHeight;
+    setBubbleH((prev) => (prev === h ? prev : h));
+  }, [step, actionDone]);
 
   if (!step || typeof document === "undefined") return null;
 

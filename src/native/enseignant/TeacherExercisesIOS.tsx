@@ -10,10 +10,9 @@ import { EduFormSheet, EduSheetSection, eduConfirm } from "@/native/common/EduFo
 import { EduSwitch } from "@/native/common/PushPrefsCard";
 import { T } from "@/native/common/theme";
 import { C, HOME_CARD, INK, MUTED, IosBanner, daysUntil, frDate, todayIso } from "@/native/eleve/kit";
-import { fetchCurrentTrimester } from "@/native/eleve/data";
-import { fetchAssignments, fetchClassStats, fetchGradeCounts, fetchTeacherEvaluations, groupAssignments, type ClassGroup, type TeacherEval } from "./data";
-import { EvaluationFormSheet, PERIODS, type EditableEvaluation } from "./EvaluationFormSheet";
-import { classColor } from "./TeacherStudentsIOS";
+import { classColor, dayLabel, fetchAssignments, fetchClassStats, fetchGradeCounts, fetchTeacherEvaluations, groupAssignments, type ClassGroup, type TeacherEval } from "./data";
+import { EvaluationFormSheet, type EditableEvaluation } from "./EvaluationFormSheet";
+import { useDefaultPeriod } from "./hooks";
 import { ClassChip, EmptyNote, ErrorText, MiniSegments, Spinner, TONE, Tile, go } from "./ui";
 
 /** Android « Exercices de maison » = iOS TeacherExercisesView (exercises + homework given in the cahier de textes). */
@@ -43,13 +42,6 @@ const STEPS: CoachMarkStep[] = [
   { id: "ex.new", icon: <Plus />, title: "Nouvel exercice", message: "Donnez un travail à faire et sa date. Les élèves et les parents le voient avec un compte à rebours. Il peut être noté ou non." },
   { id: "ex.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." },
 ];
-
-export const dayLabel = (iso: string) => frDate(iso.slice(0, 10), "EEE d MMM");
-
-export function useDefaultPeriod() {
-  const { data } = useQuery({ queryKey: ["eleve", "trimestre-courant"], queryFn: fetchCurrentTrimester, staleTime: 3600_000 });
-  return data && PERIODS.includes(data) ? data : "Trimestre 1";
-}
 
 export function TeacherExercisesIOS() {
   const { user, schoolId } = useAuth();
@@ -119,7 +111,7 @@ export function TeacherExercisesIOS() {
     },
   });
   const classes = data?.classes ?? [];
-  const items = data?.items ?? [];
+  const items = useMemo(() => data?.items ?? [], [data?.items]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
   const [newFor, setNewFor] = useState<ClassRow | null>(null);

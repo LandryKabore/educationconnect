@@ -9,8 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { cn, personName } from "@/lib/utils";
 import { coachTarget } from "@/native/common/CoachMarks";
 import { T } from "@/native/common/theme";
-import { gradeRank } from "@/native/enseignant/data";
-import { classColor } from "@/native/enseignant/TeacherStudentsIOS";
+import { classColor, gradeRank } from "@/native/enseignant/data";
 import { frDate, frTime } from "@/native/eleve/kit";
 import { HOME_CARD, INK, MUTED, TONES, type Tone } from "./ui";
 

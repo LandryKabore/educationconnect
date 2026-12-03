@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { useAuth } from "@/contexts/AuthContext";
 import { dispatchNativeBack } from "@/lib/nativeBack";
 import { isNativeApp } from "@/lib/platform";
+import { PushGuard } from "@/native/common/pushGuard";
 
 /** Pages where the back button leaves the app instead of going back. */
 const ROOT_PATHS = new Set(["/", "/connexion", "/tableau-de-bord"]);
@@ -49,13 +50,22 @@ export function NativeAppEffects() {
           await StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
           const media = window.matchMedia("(prefers-color-scheme: dark)");
           const paint = () => {
-            const dark = media.matches;
+            const root = document.documentElement;
+            const dark =
+              root.classList.contains("dark") ||
+              (!root.classList.contains("light") && media.matches);
             void StatusBar.setBackgroundColor({ color: dark ? "#242b3d" : "#ffffff" }).catch(() => {});
             void StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {});
+            void PushGuard.syncSystemBars({ dark }).catch(() => {});
           };
           paint();
+          const observer = new MutationObserver(paint);
+          observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
           media.addEventListener("change", paint);
-          stopObserver = () => media.removeEventListener("change", paint);
+          stopObserver = () => {
+            observer.disconnect();
+            media.removeEventListener("change", paint);
+          };
         }
 
         const handle = await App.addListener("backButton", () => {
