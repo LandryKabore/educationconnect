@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, CircleHelp, Lock, LockOpen, Pencil } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -31,7 +31,7 @@ export default function SchoolPeriodsIOS() {
   const { schoolId } = useAuth();
   const qc = useQueryClient();
   const yearsQ = useSchoolYears();
-  const years = yearsQ.data ?? [];
+  const years = useMemo(() => yearsQ.data ?? [], [yearsQ.data]);
   const [yearId, setYearId] = useState("");
   const [action, setAction] = useState<Action | null>(null);
   useEffect(() => {

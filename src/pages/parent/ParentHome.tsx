@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { isNativeApp } from "@/lib/platform";
-import { ParentHomeIOS } from "@/native/parent/ParentHomeIOS";
+import { ScreenSkeleton } from "@/components/Skeleton";
+
+const ParentHomeIOS = lazy(() =>
+  import("@/native/parent/ParentHomeIOS").then((m) => ({
+    default: m.ParentHomeIOS,
+  })),
+);
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -774,5 +780,10 @@ function ParentHomeWeb() {
 
 /** Android: the iOS parent home (src/native/parent/ParentHomeIOS.tsx); web: unchanged. */
 export default function ParentHome() {
-  return isNativeApp() ? <ParentHomeIOS /> : <ParentHomeWeb />;
+  if (!isNativeApp()) return <ParentHomeWeb />;
+  return (
+    <Suspense fallback={<ScreenSkeleton />}>
+      <ParentHomeIOS />
+    </Suspense>
+  );
 }

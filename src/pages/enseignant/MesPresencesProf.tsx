@@ -1,6 +1,12 @@
+import { lazy, Suspense, useState } from "react";
 import { isNativeApp } from "@/lib/platform";
-import { TeacherAppelIOS } from "@/native/enseignant/TeacherAppelIOS";
-import { useState } from "react";
+import { ScreenSkeleton } from "@/components/Skeleton";
+
+const TeacherAppelIOS = lazy(() =>
+  import("@/native/enseignant/TeacherAppelIOS").then((m) => ({
+    default: m.TeacherAppelIOS,
+  })),
+);
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -273,5 +279,10 @@ function MesPresencesProfWeb() {
 
 /** Android: the iOS screen (TeacherAppelIOS); web: unchanged. */
 export default function MesPresencesProf() {
-  return isNativeApp() ? <TeacherAppelIOS /> : <MesPresencesProfWeb />;
+  if (!isNativeApp()) return <MesPresencesProfWeb />;
+  return (
+    <Suspense fallback={<ScreenSkeleton />}>
+      <TeacherAppelIOS />
+    </Suspense>
+  );
 }

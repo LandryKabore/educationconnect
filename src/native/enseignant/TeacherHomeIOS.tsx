@@ -9,7 +9,7 @@ import { C, HOME_CARD, INK, MUTED, IosBanner, capitalize, frDate, frTime, minute
 import type { CompositionSession } from "@/native/eleve/data";
 import { buildLessons, lateLessons, nextLessonDay, teacherCurrentCompositions, todayLessons, typeLabel, type Job, type Lesson, type Snapshot } from "./data";
 import { useNow, useTeacherSnapshot, useUnreadMessages } from "./hooks";
-import { AMBER_DOT, Card, CardHeader, EMERALD, LiveBadge, Spinner, TONE, Tag, Tile, go, plural } from "./ui";
+import { AMBER_DOT, Card, CardHeader, EMERALD, LiveBadge, Spinner, TONE, Tag, Tile, go } from "./ui";
 
 /**
  * Android « Ma journée » = iOS TeacherHomeView: teal banner with today's figures and the lesson

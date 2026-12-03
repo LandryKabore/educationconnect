@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fr } from "date-fns/locale";
 import {
@@ -45,8 +45,13 @@ import { cn, fullName, personName } from "@/lib/utils";
 import { isNativeApp } from "@/lib/platform";
 import { QueryError } from "@/components/QueryError";
 import { ScreenSkeleton } from "@/components/Skeleton";
-import { StudentHomeIOS } from "@/native/eleve/StudentHomeIOS";
 import type { GradeRow, Subject } from "@/lib/types";
+
+const StudentHomeIOS = lazy(() =>
+  import("@/native/eleve/StudentHomeIOS").then((m) => ({
+    default: m.StudentHomeIOS,
+  })),
+);
 
 const WEEKDAY_LABELS: Record<number, string> = {
   1: "Lundi",
@@ -1028,5 +1033,10 @@ function StudentHomeWeb() {
 
 /** Android: the iOS Accueil (src/native/eleve/StudentHomeIOS.tsx); web: unchanged. */
 export default function StudentHome() {
-  return isNativeApp() ? <StudentHomeIOS /> : <StudentHomeWeb />;
+  if (!isNativeApp()) return <StudentHomeWeb />;
+  return (
+    <Suspense fallback={<ScreenSkeleton />}>
+      <StudentHomeIOS />
+    </Suspense>
+  );
 }

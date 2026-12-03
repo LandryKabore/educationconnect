@@ -9,10 +9,9 @@ import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/Coa
 import { eduConfirm } from "@/native/common/EduFormSheet";
 import { focusIds, pushHighlight, usePushFocus } from "@/native/common/push";
 import { C, HOME_CARD, INK, MUTED, IosBanner } from "@/native/eleve/kit";
-import { fetchAssignments, fetchClassStats, fetchGradeCounts, fetchTeacherEvaluations, groupAssignments, typeLabel, type ClassGroup, type TeacherEval } from "./data";
+import { classColor, dayLabel, fetchAssignments, fetchClassStats, fetchGradeCounts, fetchTeacherEvaluations, groupAssignments, typeLabel, type ClassGroup, type TeacherEval } from "./data";
 import { EvaluationFormSheet, type EditableEvaluation } from "./EvaluationFormSheet";
-import { dayLabel, useDefaultPeriod } from "./TeacherExercisesIOS";
-import { classColor } from "./TeacherStudentsIOS";
+import { useDefaultPeriod } from "./hooks";
 import { ClassChip, EmptyNote, ErrorText, MiniSegments, Spinner, TONE, Tile, go } from "./ui";
 
 /** Android « Évaluations & notes » = iOS TeacherEvaluationsView (by class and trimester, notes to enter). */

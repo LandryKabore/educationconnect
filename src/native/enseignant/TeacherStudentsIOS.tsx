@@ -6,15 +6,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { coachTarget, useTabTour, type CoachMarkStep } from "@/native/common/CoachMarks";
-import { HOME_CARD, INK, MUTED, SUBTLE, IosBanner, frDate, subjectBorder } from "@/native/eleve/kit";
-import { fetchAssignments, fold, groupAssignments, typeLabel, type ClassGroup } from "./data";
+import { HOME_CARD, INK, MUTED, SUBTLE, IosBanner, frDate } from "@/native/eleve/kit";
+import { classColor, fetchAssignments, fold, groupAssignments, typeLabel, type ClassGroup } from "./data";
 import { ClassChip, EmptyNote, ErrorText, Spinner, TONE, Tile, go } from "./ui";
 
 /** Android « Mes élèves » = iOS TeacherStudentsView + TeacherStudentProfileView (fiche dans vos matières). */
 type StudentRow = { id: string; studentId: string; classId: string; className: string; firstName: string; lastName: string };
 const fullName = (s: StudentRow) => [s.firstName, s.lastName].filter(Boolean).join(" ");
 const initials = (s: StudentRow) => (`${s.firstName.trim().slice(0, 1)}${s.lastName.trim().slice(0, 1)}`.toUpperCase() || "?");
-export const classColor = (name: string) => subjectBorder(name);
 
 const STEPS: CoachMarkStep[] = [
   { id: "eleves.stats", icon: <BarChart3 />, title: "En un coup d’œil", message: "Le nombre d’élèves dans vos classes, vos classes, et combien sont affichés." },
@@ -61,7 +60,7 @@ export function TeacherStudentsIOS() {
   const [params, setParams] = useSearchParams();
   const { data, isLoading, error } = useStudents();
   const classes = data?.classes ?? [];
-  const students = data?.students ?? [];
+  const students = useMemo(() => data?.students ?? [], [data?.students]);
   const selectedClassId = classes.some((c) => c.classId === params.get("classe")) ? params.get("classe") : null;
   const setClass = (id: string | null) =>
     setParams(

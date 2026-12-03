@@ -23,7 +23,7 @@ export default function SchoolClassesIOS() {
   const qc = useQueryClient();
   const yearsQ = useSchoolYears();
   const classesQ = useSchoolClasses();
-  const years = yearsQ.data ?? [];
+  const years = useMemo(() => yearsQ.data ?? [], [yearsQ.data]);
   const [yearId, setYearId] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
