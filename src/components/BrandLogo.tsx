@@ -21,7 +21,13 @@ export function BrandLogo({
     <img
       src={`${import.meta.env.BASE_URL}${file}`}
       alt={alt}
-      className={cn("object-contain", imgClassName, className)}
+      className={cn(
+        "object-contain",
+        file === "edufaso-logo-tight.png" &&
+          "dark:rounded-xl dark:bg-white/95 dark:px-2.5 dark:py-1 dark:shadow-sm",
+        imgClassName,
+        className,
+      )}
       decoding="async"
     />
   );

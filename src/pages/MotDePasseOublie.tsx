@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { APP_PUBLIC_URL, WEBSITE_URL } from "@/lib/config";
 import { toAuthEmail } from "@/lib/utils";
@@ -51,13 +52,24 @@ export default function MotDePasseOublie() {
   const isLocalAuth = email.endsWith("@edufaso.local");
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 p-4 dark:from-[#243044] dark:to-[#1a2030]">
-      <div className="absolute right-4 top-4">
-        <ThemeToggle />
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 to-slate-100 px-4 pb-[max(4rem,env(safe-area-inset-bottom))] pt-[max(4rem,env(safe-area-inset-top))] dark:from-[#243044] dark:to-[#1a2030]">
+      <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))]">
+        <ThemeToggle className="min-h-11 min-w-11 justify-center" />
       </div>
-      <Card className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <BrandLogo className="mx-auto h-20 w-auto max-w-[12rem] rounded-2xl" />
+      <Card className="w-full max-w-sm border-t-4 border-t-navy-700 p-6 shadow-xl sm:p-8">
+        <Link
+          to="/connexion"
+          className="-ml-1 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-navy-700 hover:text-navy-800 hover:underline dark:text-slate-100 dark:hover:text-white"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          Retour à la connexion
+        </Link>
+
+        <div className="mb-5 text-center">
+          <BrandLogo
+            file="edufaso-logo-tight.png"
+            className="mx-auto h-24 w-auto max-w-[11rem] dark:rounded-2xl dark:px-4 dark:py-2"
+          />
         </div>
 
         <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -92,8 +104,9 @@ export default function MotDePasseOublie() {
             )}
             <Link
               to="/connexion"
-              className="block text-center text-sm font-medium text-brand-700 hover:underline"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 text-sm font-semibold text-navy-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800"
             >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
               Retour à la connexion
             </Link>
           </div>
@@ -103,12 +116,15 @@ export default function MotDePasseOublie() {
             className="mt-6 space-y-4"
           >
             <div>
-              <Label htmlFor="identifiant">Identifiant ou e-mail</Label>
+              <Label htmlFor="identifiant" className="font-semibold text-slate-900">
+                Identifiant ou e-mail
+              </Label>
               <Input
                 id="identifiant"
                 value={identifiant}
                 onChange={(e) => setIdentifiant(e.target.value)}
                 autoComplete="username"
+                className="h-12 border-slate-400 focus:border-navy-700 focus:ring-navy-700/20"
                 required
               />
             </div>
@@ -117,17 +133,14 @@ export default function MotDePasseOublie() {
               adressez-vous à votre établissement. Seuls les comptes liés à un
               vrai e-mail peuvent recevoir un lien de réinitialisation.
             </p>
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full bg-navy-700 font-bold! hover:bg-navy-800"
+              disabled={submitting}
+            >
               {submitting ? "Envoi…" : "Envoyer le lien"}
             </Button>
-            <p className="text-center text-sm">
-              <Link
-                to="/connexion"
-                className="text-brand-700 hover:underline"
-              >
-                Retour à la connexion
-              </Link>
-            </p>
           </form>
         )}
       </Card>

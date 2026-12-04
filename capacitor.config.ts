@@ -21,10 +21,6 @@ const config: CapacitorConfig = {
       backgroundColor: "#ffffff",
       style: "LIGHT",
     },
-    SplashScreen: {
-      launchAutoHide: true,
-      backgroundColor: "#0f766e",
-    },
   },
 };
 
