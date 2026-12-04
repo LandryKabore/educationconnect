@@ -9,7 +9,7 @@ import { QueryError } from "@/components/QueryError";
 import { isNativeApp } from "@/lib/platform";
 import { BookOpen, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { INK, IosEmpty, MUTED } from "@/components/native/ios";
+import { INK, NativeEmpty, MUTED } from "@/components/native/ui";
 
 const longDate = (s: string) => format(new Date(`${s}T12:00:00`), "EEEE d MMMM", { locale: fr });
 
@@ -42,7 +42,7 @@ export function CahierFeedView({ classId }: { classId: string }) {
   }
   if (isNativeApp()) {
     if (data.length === 0) {
-      return <IosEmpty icon={<BookOpen strokeWidth={1.4} />} title="Cahier vide" message="Rien dans le cahier pour le moment." />;
+      return <NativeEmpty icon={<BookOpen strokeWidth={1.4} />} title="Cahier vide" message="Rien dans le cahier pour le moment." />;
     }
     const flat = days.flatMap(([, items]) => items);
     return (

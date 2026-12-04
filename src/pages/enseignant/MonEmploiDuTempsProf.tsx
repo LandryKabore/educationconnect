@@ -21,9 +21,9 @@ import { Button, EmptyState, PageHeader } from "@/components/ui";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import { isNativeApp } from "@/lib/platform";
 
-const TeacherTimetableIOS = lazy(() =>
-  import("@/native/enseignant/TeacherTimetableIOS").then((m) => ({
-    default: m.TeacherTimetableIOS,
+const TeacherTimetableNative = lazy(() =>
+  import("@/native/enseignant/TeacherTimetableNative").then((m) => ({
+    default: m.TeacherTimetableNative,
   })),
 );
 
@@ -149,7 +149,7 @@ export default function MonEmploiDuTempsProf() {
   if (native) {
     return (
       <Suspense fallback={<ScreenSkeleton />}>
-        <TeacherTimetableIOS slots={slots} loading={isLoading} onPdf={handleDownload} exporting={exporting} />
+        <TeacherTimetableNative slots={slots} loading={isLoading} onPdf={handleDownload} exporting={exporting} />
       </Suspense>
     );
   }

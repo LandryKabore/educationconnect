@@ -47,9 +47,9 @@ import { QueryError } from "@/components/QueryError";
 import { ScreenSkeleton } from "@/components/Skeleton";
 import type { GradeRow, Subject } from "@/lib/types";
 
-const StudentHomeIOS = lazy(() =>
-  import("@/native/eleve/StudentHomeIOS").then((m) => ({
-    default: m.StudentHomeIOS,
+const StudentHomeNative = lazy(() =>
+  import("@/native/eleve/StudentHomeNative").then((m) => ({
+    default: m.StudentHomeNative,
   })),
 );
 
@@ -1031,12 +1031,12 @@ function StudentHomeWeb() {
   );
 }
 
-/** Android: the iOS Accueil (src/native/eleve/StudentHomeIOS.tsx); web: unchanged. */
+/** Android: the iOS Accueil (src/native/eleve/StudentHomeNative.tsx); web: unchanged. */
 export default function StudentHome() {
   if (!isNativeApp()) return <StudentHomeWeb />;
   return (
     <Suspense fallback={<ScreenSkeleton />}>
-      <StudentHomeIOS />
+      <StudentHomeNative />
     </Suspense>
   );
 }

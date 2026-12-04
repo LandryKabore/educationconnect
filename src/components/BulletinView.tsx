@@ -22,7 +22,7 @@ import { periodOptionLabel } from "@/lib/gradingPeriod";
 import { cn } from "@/lib/utils";
 import { Button, Card, EmptyState } from "@/components/ui";
 import { isNativeApp } from "@/lib/platform";
-import { INK, IOS, MUTED, SectionCaption } from "@/components/native/ios";
+import { INK, NATIVE, MUTED, SectionCaption } from "@/components/native/ui";
 
 type Annual = Pick<AnnualAverageResult, "annualAverage" | "passed" | "complete" | "trimesters">;
 
@@ -75,7 +75,7 @@ export function BulletinViewBody({
   const nAbs = stats?.attendance.absences ?? 0;
   const nLate = stats?.attendance.lates ?? 0;
   const native = isNativeApp();
-  const scoreColor = (v: number | null | undefined) => ((v ?? 0) >= 10 ? IOS.teal : IOS.orange);
+  const scoreColor = (v: number | null | undefined) => ((v ?? 0) >= 10 ? NATIVE.teal : NATIVE.orange);
 
   return (
     <div className="space-y-4">
@@ -276,7 +276,7 @@ export function BulletinViewBody({
                     type="button"
                     onClick={() => setShowAll((v) => !v)}
                     className="ios-card w-full py-3 text-center text-[15px] font-semibold"
-                    style={{ color: IOS.teal }}
+                    style={{ color: NATIVE.teal }}
                   >
                     {showAll
                       ? "Afficher moins"

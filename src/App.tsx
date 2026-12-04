@@ -84,41 +84,41 @@ import Enfants from "@/pages/parent/Enfants";
 import EnfantNotes from "@/pages/parent/EnfantNotes";
 const EnfantPresences = lazy(() => import("@/pages/parent/EnfantPresences"));
 const ParentTodoDetail = lazy(() => import("@/native/parent/ParentTodoDetail"));
-const PlatformHomeIOS = lazy(() => import("@/native/superadmin/PlatformHomeIOS"));
-const PlatformSchoolsIOS = lazy(() => import("@/native/superadmin/PlatformSchoolsIOS"));
-const PlatformSchoolDetailIOS = lazy(() => import("@/native/superadmin/PlatformSchoolDetailIOS"));
-const PlatformUsersIOS = lazy(() => import("@/native/superadmin/PlatformUsersIOS"));
-const PlatformInvitesIOS = lazy(() => import("@/native/superadmin/PlatformInvitesIOS"));
-const PlatformSettingsIOS = lazy(() => import("@/native/superadmin/PlatformSettingsIOS"));
-const PlatformReportsIOS = lazy(() => import("@/native/superadmin/PlatformReportsIOS"));
-const PlatformAuditIOS = lazy(() => import("@/native/superadmin/PlatformAuditIOS"));
-const PlatformBillingIOS = lazy(() => import("@/native/superadmin/PlatformBillingIOS"));
-const PlatformSuperAdminsIOS = lazy(() => import("@/native/superadmin/PlatformSuperAdminsIOS"));
-const SchoolHomeIOS = lazy(() => import("@/native/ecole/SchoolHomeIOS"));
-const SchoolConfigIOS = lazy(() => import("@/native/ecole/SchoolConfigIOS"));
-const SchoolCahierIOS = lazy(() => import("@/native/ecole/SchoolCahierIOS"));
-const SchoolClassSpaceIOS = lazy(() => import("@/native/ecole/SchoolClassSpaceIOS"));
-const SchoolExamsIOS = lazy(() => import("@/native/ecole/SchoolExamsIOS"));
-const SchoolAttendanceIOS = lazy(() => import("@/native/ecole/SchoolAttendanceIOS"));
-const SchoolStudentsIOS = lazy(() => import("@/native/ecole/SchoolStudentsIOS"));
-const SchoolTeachersIOS = lazy(() => import("@/native/ecole/SchoolTeachersIOS"));
-const SchoolClassesIOS = lazy(() => import("@/native/ecole/SchoolClassesIOS"));
-const SchoolTimetableIOS = lazy(() => import("@/native/ecole/SchoolTimetableIOS"));
-const SchoolBulletinsIOS = lazy(() => import("@/native/ecole/SchoolBulletinsIOS"));
-const SchoolStatisticsIOS = lazy(() => import("@/native/ecole/SchoolStatisticsIOS"));
-const SchoolSignalsIOS = lazy(() => import("@/native/ecole/SchoolSignalsIOS"));
-const SchoolYearsIOS = lazy(() => import("@/native/ecole/SchoolYearsIOS"));
-const SchoolPeriodsIOS = lazy(() => import("@/native/ecole/SchoolPeriodsIOS"));
-const SchoolParentsIOS = lazy(() => import("@/native/ecole/SchoolParentsIOS"));
-const SchoolSubjectsIOS = lazy(() => import("@/native/ecole/SchoolSubjectsIOS"));
-const SchoolSettingsIOS = lazy(() => import("@/native/ecole/SchoolSettingsIOS"));
-const SchoolTeacherEntryIOS = lazy(() => import("@/native/ecole/SchoolTeacherEntryIOS"));
-const SchoolProgrammesIOS = lazy(() => import("@/native/ecole/SchoolProgrammesIOS"));
-const SchoolCompositionsIOS = lazy(() => import("@/native/ecole/SchoolCompositionsIOS"));
-const TeacherTodoIOS = lazy(() => import("@/native/enseignant/TeacherTodoIOS"));
-const TeacherLessonIOS = lazy(() => import("@/native/enseignant/TeacherLessonIOS"));
-const TeacherExercisesIOS = lazy(() => import("@/native/enseignant/TeacherExercisesIOS").then((m) => ({ default: m.TeacherExercisesIOS })));
-const TeacherStudentProfileIOS = lazy(() => import("@/native/enseignant/TeacherStudentsIOS").then((m) => ({ default: m.TeacherStudentProfileIOS })));
+const PlatformHomeNative = lazy(() => import("@/native/superadmin/PlatformHomeNative"));
+const PlatformSchoolsNative = lazy(() => import("@/native/superadmin/PlatformSchoolsNative"));
+const PlatformSchoolDetailNative = lazy(() => import("@/native/superadmin/PlatformSchoolDetailNative"));
+const PlatformUsersNative = lazy(() => import("@/native/superadmin/PlatformUsersNative"));
+const PlatformInvitesNative = lazy(() => import("@/native/superadmin/PlatformInvitesNative"));
+const PlatformSettingsNative = lazy(() => import("@/native/superadmin/PlatformSettingsNative"));
+const PlatformReportsNative = lazy(() => import("@/native/superadmin/PlatformReportsNative"));
+const PlatformAuditNative = lazy(() => import("@/native/superadmin/PlatformAuditNative"));
+const PlatformBillingNative = lazy(() => import("@/native/superadmin/PlatformBillingNative"));
+const PlatformSuperAdminsNative = lazy(() => import("@/native/superadmin/PlatformSuperAdminsNative"));
+const SchoolHomeNative = lazy(() => import("@/native/ecole/SchoolHomeNative"));
+const SchoolConfigNative = lazy(() => import("@/native/ecole/SchoolConfigNative"));
+const SchoolCahierNative = lazy(() => import("@/native/ecole/SchoolCahierNative"));
+const SchoolClassSpaceNative = lazy(() => import("@/native/ecole/SchoolClassSpaceNative"));
+const SchoolExamsNative = lazy(() => import("@/native/ecole/SchoolExamsNative"));
+const SchoolAttendanceNative = lazy(() => import("@/native/ecole/SchoolAttendanceNative"));
+const SchoolStudentsNative = lazy(() => import("@/native/ecole/SchoolStudentsNative"));
+const SchoolTeachersNative = lazy(() => import("@/native/ecole/SchoolTeachersNative"));
+const SchoolClassesNative = lazy(() => import("@/native/ecole/SchoolClassesNative"));
+const SchoolTimetableNative = lazy(() => import("@/native/ecole/SchoolTimetableNative"));
+const SchoolBulletinsNative = lazy(() => import("@/native/ecole/SchoolBulletinsNative"));
+const SchoolStatisticsNative = lazy(() => import("@/native/ecole/SchoolStatisticsNative"));
+const SchoolSignalsNative = lazy(() => import("@/native/ecole/SchoolSignalsNative"));
+const SchoolYearsNative = lazy(() => import("@/native/ecole/SchoolYearsNative"));
+const SchoolPeriodsNative = lazy(() => import("@/native/ecole/SchoolPeriodsNative"));
+const SchoolParentsNative = lazy(() => import("@/native/ecole/SchoolParentsNative"));
+const SchoolSubjectsNative = lazy(() => import("@/native/ecole/SchoolSubjectsNative"));
+const SchoolSettingsNative = lazy(() => import("@/native/ecole/SchoolSettingsNative"));
+const SchoolTeacherEntryNative = lazy(() => import("@/native/ecole/SchoolTeacherEntryNative"));
+const SchoolProgrammesNative = lazy(() => import("@/native/ecole/SchoolProgrammesNative"));
+const SchoolCompositionsNative = lazy(() => import("@/native/ecole/SchoolCompositionsNative"));
+const TeacherTodoNative = lazy(() => import("@/native/enseignant/TeacherTodoNative"));
+const TeacherLessonNative = lazy(() => import("@/native/enseignant/TeacherLessonNative"));
+const TeacherExercisesNative = lazy(() => import("@/native/enseignant/TeacherExercisesNative").then((m) => ({ default: m.TeacherExercisesNative })));
+const TeacherStudentProfileNative = lazy(() => import("@/native/enseignant/TeacherStudentsNative").then((m) => ({ default: m.TeacherStudentProfileNative })));
 const EnfantBulletin = lazy(() => import("@/pages/parent/EnfantBulletin"));
 const EnfantEmploiDuTemps = lazy(() => import("@/pages/parent/EnfantEmploiDuTemps"));
 import {
@@ -198,7 +198,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformHomeIOS /> : <AdminDashboard />}
+                {isNativeApp() ? <PlatformHomeNative /> : <AdminDashboard />}
               </Suspense>
             </RequireAuth>
           }
@@ -208,7 +208,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformSchoolsIOS /> : <EcolesList />}
+                {isNativeApp() ? <PlatformSchoolsNative /> : <EcolesList />}
               </Suspense>
             </RequireAuth>
           }
@@ -218,7 +218,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformSchoolDetailIOS /> : <EcoleDetail />}
+                {isNativeApp() ? <PlatformSchoolDetailNative /> : <EcoleDetail />}
               </Suspense>
             </RequireAuth>
           }
@@ -228,7 +228,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformUsersIOS /> : <AdminUsers />}
+                {isNativeApp() ? <PlatformUsersNative /> : <AdminUsers />}
               </Suspense>
             </RequireAuth>
           }
@@ -238,7 +238,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformInvitesIOS /> : <AdminInvites />}
+                {isNativeApp() ? <PlatformInvitesNative /> : <AdminInvites />}
               </Suspense>
             </RequireAuth>
           }
@@ -248,7 +248,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformSettingsIOS /> : <AdminSettings />}
+                {isNativeApp() ? <PlatformSettingsNative /> : <AdminSettings />}
               </Suspense>
             </RequireAuth>
           }
@@ -258,7 +258,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformReportsIOS /> : <AdminReports />}
+                {isNativeApp() ? <PlatformReportsNative /> : <AdminReports />}
               </Suspense>
             </RequireAuth>
           }
@@ -268,7 +268,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformAuditIOS /> : <AdminAudit />}
+                {isNativeApp() ? <PlatformAuditNative /> : <AdminAudit />}
               </Suspense>
             </RequireAuth>
           }
@@ -278,7 +278,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformBillingIOS /> : <AdminBilling />}
+                {isNativeApp() ? <PlatformBillingNative /> : <AdminBilling />}
               </Suspense>
             </RequireAuth>
           }
@@ -288,7 +288,7 @@ function AppRoutes() {
           element={
             <RequireAuth roles={["super_admin"]}>
               <Suspense fallback={isNativeApp() ? null : <ScreenSkeleton />}>
-                {isNativeApp() ? <PlatformSuperAdminsIOS /> : <AdminSuperAdmins />}
+                {isNativeApp() ? <PlatformSuperAdminsNative /> : <AdminSuperAdmins />}
               </Suspense>
             </RequireAuth>
           }
@@ -300,7 +300,7 @@ function AppRoutes() {
             <RequireAuth roles={["school_admin"]}>
               {isNativeApp() ? (
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <SchoolHomeIOS />
+                  <SchoolHomeNative />
                 </Suspense>
               ) : (
               <EcoleOverview />
@@ -314,7 +314,7 @@ function AppRoutes() {
             <RequireAuth roles={["school_admin"]}>
               {isNativeApp() ? (
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <SchoolConfigIOS />
+                  <SchoolConfigNative />
                 </Suspense>
               ) : (
               <ConfigurationEcole />
@@ -328,7 +328,7 @@ function AppRoutes() {
             isNativeApp() ? (
               <RequireAuth roles={["school_admin"]}>
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <SchoolClassSpaceIOS />
+                  <SchoolClassSpaceNative />
                 </Suspense>
               </RequireAuth>
             ) : (
@@ -340,7 +340,7 @@ function AppRoutes() {
           path="/ecole/parametres"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="parametres" native={SchoolSettingsIOS}>
+              <SchoolScreen id="parametres" native={SchoolSettingsNative}>
               <ParametresEcole />
               </SchoolScreen>
             </RequireAuth>
@@ -350,7 +350,7 @@ function AppRoutes() {
           path="/annees"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="annees" native={SchoolYearsIOS}>
+              <SchoolScreen id="annees" native={SchoolYearsNative}>
               <Annees />
               </SchoolScreen>
             </RequireAuth>
@@ -360,7 +360,7 @@ function AppRoutes() {
           path="/signalements"
           element={
             <RequireAuth roles={["school_admin", "super_admin"]}>
-              <SchoolScreen id="signalements" native={SchoolSignalsIOS}>
+              <SchoolScreen id="signalements" native={SchoolSignalsNative}>
               <Signalements />
               </SchoolScreen>
             </RequireAuth>
@@ -370,7 +370,7 @@ function AppRoutes() {
           path="/periodes"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="periodes" native={SchoolPeriodsIOS}>
+              <SchoolScreen id="periodes" native={SchoolPeriodsNative}>
               <Periodes />
               </SchoolScreen>
             </RequireAuth>
@@ -380,7 +380,7 @@ function AppRoutes() {
           path="/classes"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="classes" native={SchoolClassesIOS}>
+              <SchoolScreen id="classes" native={SchoolClassesNative}>
               <Classes />
               </SchoolScreen>
             </RequireAuth>
@@ -390,7 +390,7 @@ function AppRoutes() {
           path="/programmes"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="programmes" native={SchoolProgrammesIOS}>
+              <SchoolScreen id="programmes" native={SchoolProgrammesNative}>
               <ProgrammeClasses />
               </SchoolScreen>
             </RequireAuth>
@@ -400,7 +400,7 @@ function AppRoutes() {
           path="/matieres"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="matieres" native={SchoolSubjectsIOS}>
+              <SchoolScreen id="matieres" native={SchoolSubjectsNative}>
               <Matieres />
               </SchoolScreen>
             </RequireAuth>
@@ -410,7 +410,7 @@ function AppRoutes() {
           path="/eleves"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="eleves" native={SchoolStudentsIOS}>
+              <SchoolScreen id="eleves" native={SchoolStudentsNative}>
                 <Suspense fallback={<ScreenSkeleton />}>
                   <Eleves />
                 </Suspense>
@@ -432,7 +432,7 @@ function AppRoutes() {
           path="/enseignants"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="enseignants" native={SchoolTeachersIOS}>
+              <SchoolScreen id="enseignants" native={SchoolTeachersNative}>
                 <Suspense fallback={<ScreenSkeleton />}>
                   <Enseignants />
                 </Suspense>
@@ -444,7 +444,7 @@ function AppRoutes() {
           path="/parents"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="parents" native={SchoolParentsIOS}>
+              <SchoolScreen id="parents" native={SchoolParentsNative}>
                 <Suspense fallback={<ScreenSkeleton />}>
                   <Parents />
                 </Suspense>
@@ -456,7 +456,7 @@ function AppRoutes() {
           path="/emplois-du-temps"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="edt" native={SchoolTimetableIOS}>
+              <SchoolScreen id="edt" native={SchoolTimetableNative}>
                 <Suspense fallback={<ScreenSkeleton />}>
                   <EmploisDuTemps />
                 </Suspense>
@@ -468,7 +468,7 @@ function AppRoutes() {
           path="/bulletins"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="bulletins" native={SchoolBulletinsIOS}>
+              <SchoolScreen id="bulletins" native={SchoolBulletinsNative}>
               <Suspense fallback={<ScreenSkeleton />}>
                 <Bulletins />
               </Suspense>
@@ -482,7 +482,7 @@ function AppRoutes() {
             <RequireAuth roles={["school_admin"]}>
               {isNativeApp() ? (
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <SchoolCahierIOS />
+                  <SchoolCahierNative />
                 </Suspense>
               ) : (
               <Suspense fallback={<ScreenSkeleton />}>
@@ -496,7 +496,7 @@ function AppRoutes() {
           path="/statistiques"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="statistiques" native={SchoolStatisticsIOS}>
+              <SchoolScreen id="statistiques" native={SchoolStatisticsNative}>
               <Suspense fallback={<ScreenSkeleton />}>
                 <Statistiques />
               </Suspense>
@@ -538,7 +538,7 @@ function AppRoutes() {
           path="/presences-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="presences" native={SchoolAttendanceIOS}>
+              <SchoolScreen id="presences" native={SchoolAttendanceNative}>
               <Suspense fallback={<ScreenSkeleton />}>
                 <PresencesEcole />
               </Suspense>
@@ -550,7 +550,7 @@ function AppRoutes() {
           path="/devoirs-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="examens" native={SchoolExamsIOS}>
+              <SchoolScreen id="examens" native={SchoolExamsNative}>
               <ExamensEcole />
               </SchoolScreen>
             </RequireAuth>
@@ -564,7 +564,7 @@ function AppRoutes() {
           path="/compositions-ecole"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="compositions" native={SchoolCompositionsIOS}>
+              <SchoolScreen id="compositions" native={SchoolCompositionsNative}>
               <CompositionsEcole />
               </SchoolScreen>
             </RequireAuth>
@@ -574,7 +574,7 @@ function AppRoutes() {
           path="/saisie-enseignant"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <SchoolScreen id="saisie" native={SchoolTeacherEntryIOS}>
+              <SchoolScreen id="saisie" native={SchoolTeacherEntryNative}>
               <SaisieEnseignant />
               </SchoolScreen>
             </RequireAuth>
@@ -624,7 +624,7 @@ function AppRoutes() {
             isNativeApp() ? (
               <RequireAuth roles={["teacher"]}>
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <TeacherExercisesIOS />
+                  <TeacherExercisesNative />
                 </Suspense>
               </RequireAuth>
             ) : (
@@ -639,7 +639,7 @@ function AppRoutes() {
             isNativeApp() ? (
               <RequireAuth roles={["teacher"]}>
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <TeacherTodoIOS />
+                  <TeacherTodoNative />
                 </Suspense>
               </RequireAuth>
             ) : (
@@ -653,7 +653,7 @@ function AppRoutes() {
             isNativeApp() ? (
               <RequireAuth roles={["teacher"]}>
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <TeacherLessonIOS />
+                  <TeacherLessonNative />
                 </Suspense>
               </RequireAuth>
             ) : (
@@ -667,7 +667,7 @@ function AppRoutes() {
             isNativeApp() ? (
               <RequireAuth roles={["teacher"]}>
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <TeacherStudentProfileIOS />
+                  <TeacherStudentProfileNative />
                 </Suspense>
               </RequireAuth>
             ) : (

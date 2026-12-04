@@ -7,7 +7,7 @@ import { WriteToSchoolButton } from "@/native/common/WriteToSchoolButton";
 import { HOME_CARD, INK, MUTED, SUBTLE, capitalize, fmtNumber, frDate, plain, subjectBorder } from "@/native/eleve/kit";
 import { deName, ParentChildScreen, useChildView } from "./child";
 import { scoreOn20 } from "./data";
-import { useParentChildHome } from "./ParentHomeIOS";
+import { useParentChildHome } from "./ParentHomeNative";
 
 /**
  * iOS ParentTodoDetailView: the precise list behind a « Voir » of the parent home « À faire » —
