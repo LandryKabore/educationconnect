@@ -1,5 +1,26 @@
 apply plugin: 'com.android.application'
 
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def releaseStoreFilePath = (System.getenv("ANDROID_KEYSTORE_PATH") ?: keystoreProperties.getProperty("storeFile"))?.trim()
+def releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")
+def releaseKeyAlias = (System.getenv("ANDROID_KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias"))?.trim()
+def releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")
+def resolvedReleaseStoreFile = releaseStoreFilePath ? rootProject.file(releaseStoreFilePath) : null
+def hasReleaseSigning = resolvedReleaseStoreFile != null &&
+    resolvedReleaseStoreFile.exists() &&
+    Boolean.valueOf(releaseStorePassword as boolean) &&
+    Boolean.valueOf(releaseKeyAlias as boolean) &&
+    Boolean.valueOf(releaseKeyPassword as boolean)
+
+if (!hasReleaseSigning) {
+    logger.info("Android release signing not configured (missing keystore or credentials); release builds will be unsigned.")
+}
+
 android {
     namespace "bf.edufaso.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -16,8 +37,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile resolvedReleaseStoreFile
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
