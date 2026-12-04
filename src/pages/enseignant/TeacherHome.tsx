@@ -2,9 +2,9 @@ import { lazy, Suspense, useMemo } from "react";
 import { isNativeApp } from "@/lib/platform";
 import { ScreenSkeleton } from "@/components/Skeleton";
 
-const TeacherHomeIOS = lazy(() =>
-  import("@/native/enseignant/TeacherHomeIOS").then((m) => ({
-    default: m.TeacherHomeIOS,
+const TeacherHomeNative = lazy(() =>
+  import("@/native/enseignant/TeacherHomeNative").then((m) => ({
+    default: m.TeacherHomeNative,
   })),
 );
 import { Link } from "react-router-dom";
@@ -884,12 +884,12 @@ function TeacherHomeWeb() {
   );
 }
 
-/** Android: the iOS screen (TeacherHomeIOS); web: unchanged. */
+/** Android: the iOS screen (TeacherHomeNative); web: unchanged. */
 export default function TeacherHome() {
   if (!isNativeApp()) return <TeacherHomeWeb />;
   return (
     <Suspense fallback={<ScreenSkeleton />}>
-      <TeacherHomeIOS />
+      <TeacherHomeNative />
     </Suspense>
   );
 }

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MessageSquare, UserX, Users } from "lucide-react";
 import { isNativeApp } from "@/lib/platform";
 import { MyTeachers } from "@/native/eleve/MyTeachers";
-import { IOS, INK, MUTED, IosEmpty, SectionCaption, SummaryCard } from "@/components/native/ios";
+import { NATIVE, INK, MUTED, NativeEmpty, SectionCaption, SummaryCard } from "@/components/native/ui";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -106,7 +106,7 @@ function MesProfsWeb() {
 
   if (isNativeApp() && !isLoading && !isError && className && teachers.length > 0) {
     const subjectCount = new Set(teachers.flatMap((t) => t.subjects)).size;
-    const palette = [IOS.navy, IOS.teal, IOS.green, IOS.orange, "#7c3aed", IOS.sky];
+    const palette = [NATIVE.navy, NATIVE.teal, NATIVE.green, NATIVE.orange, "#7c3aed", NATIVE.sky];
     const tintFor = (name: string) => {
       let h = 0;
       [...new TextEncoder().encode(name)].forEach((b, i) => {
@@ -117,7 +117,7 @@ function MesProfsWeb() {
     return (
       <div className="space-y-4">
         <SummaryCard
-          color={IOS.teal}
+          color={NATIVE.teal}
           icon={<Users className="h-[22px] w-[22px]" fill="currentColor" />}
           caption={className}
           title={`${teachers.length} enseignant${teachers.length === 1 ? "" : "s"}`}
@@ -176,7 +176,7 @@ function MesProfsWeb() {
 
   if (isNativeApp() && !isLoading && !isError) {
     return (
-      <IosEmpty
+      <NativeEmpty
         icon={<UserX strokeWidth={1.4} />}
         title="Aucun enseignant"
         message={className ? "Aucun enseignant affecté à ta classe." : "Aucune classe active trouvée pour ce compte."}

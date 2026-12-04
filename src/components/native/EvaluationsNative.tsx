@@ -6,7 +6,7 @@ import { subjectSwatch } from "@/lib/subjectColors";
 import { parseValidDate } from "@/lib/dateFr";
 import { cn } from "@/lib/utils";
 import type { DevoirListItem } from "@/components/DevoirsClearList";
-import { Capsule, INK, IOS, IosEmpty, MUTED, SummaryCard, rgb } from "@/components/native/ios";
+import { Capsule, INK, NATIVE, NativeEmpty, MUTED, SummaryCard, rgb } from "@/components/native/ui";
 
 type Props = {
   items: DevoirListItem[];
@@ -69,9 +69,9 @@ function countdown(item: DevoirListItem, isExam: boolean, now: Date) {
   if (mins < 0) {
     const late = Math.abs(mins);
     const text = late < 60 ? `${late} min` : late < 1440 ? `${Math.floor(late / 60)} h` : `${Math.floor(late / 1440)} j`;
-    return { text: `En retard · ${text}`, color: IOS.red };
+    return { text: `En retard · ${text}`, color: NATIVE.red };
   }
-  const color = sameDay ? IOS.orange : IOS.navy;
+  const color = sameDay ? NATIVE.orange : NATIVE.navy;
   if (mins < 1) return { text: "Maintenant", color };
   if (mins < 60) return { text: `Dans ${mins} min`, color };
   if (mins < 1440) return { text: `Dans ${Math.floor(mins / 60)} h`, color };
@@ -87,7 +87,7 @@ export function EvaluationsNative({ items, gradedIds, isExam, className, isLoadi
     return () => window.clearInterval(t);
   }, []);
 
-  const accent = isExam ? IOS.navy : IOS.red;
+  const accent = isExam ? NATIVE.navy : NATIVE.red;
   const noun = isExam ? "devoir" : "exercice";
 
   const rows = useMemo(() => {
@@ -153,7 +153,7 @@ export function EvaluationsNative({ items, gradedIds, isExam, className, isLoadi
 
   if (rows.length === 0) {
     return (
-      <IosEmpty
+      <NativeEmpty
         icon={isExam ? <FileText strokeWidth={1.4} /> : <ClipboardList strokeWidth={1.4} />}
         title={isExam ? "Aucun devoir" : "Aucun exercice"}
         message={
@@ -197,7 +197,7 @@ export function EvaluationsNative({ items, gradedIds, isExam, className, isLoadi
       </div>
 
       {filtered.length === 0 ? (
-        <IosEmpty
+        <NativeEmpty
           icon={<ClipboardList strokeWidth={1.4} />}
           title="Rien à afficher"
           message="Aucun élément ne correspond à ce filtre."
@@ -215,9 +215,9 @@ export function EvaluationsNative({ items, gradedIds, isExam, className, isLoadi
             const timeText = start && end ? `${start} – ${end}` : start ? `à partir de ${start}` : null;
             const upcoming = !past && !graded;
             const badge = graded
-              ? { text: "Noté", color: IOS.teal }
+              ? { text: "Noté", color: NATIVE.teal }
               : isExam
-                ? { text: relativeDay(item, now), color: upcoming ? rgb(sw.border) : IOS.muted }
+                ? { text: relativeDay(item, now), color: upcoming ? rgb(sw.border) : NATIVE.muted }
                 : { text: "À faire", color: rgb(sw.border) };
             return (
               <div
@@ -242,7 +242,7 @@ export function EvaluationsNative({ items, gradedIds, isExam, className, isLoadi
                     >
                       <span
                         className="text-[20px] font-bold leading-none tabular-nums"
-                        style={{ color: upcoming ? rgb(sw.border) : IOS.ink }}
+                        style={{ color: upcoming ? rgb(sw.border) : NATIVE.ink }}
                       >
                         {day ? format(day, "d") : "–"}
                       </span>

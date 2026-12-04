@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ChevronsUpDown, ListChecks, MessageSquare } from "lucide-react";
 import { isNativeApp } from "@/lib/platform";
-import { INK, IOS, MUTED, Capsule, IosEmpty } from "@/components/native/ios";
+import { INK, NATIVE, MUTED, Capsule, NativeEmpty } from "@/components/native/ui";
 import { useAttendancePeriods } from "@/hooks/useAttendancePeriods";
 import { useAttendanceOverview } from "@/hooks/useAttendanceOverview";
 import {
@@ -97,10 +97,10 @@ export function AttendanceOverview({
 
   if (isNativeApp()) {
     const STATUS_COLOR: Record<string, string> = {
-      present: IOS.green,
-      absent: IOS.red,
-      late: IOS.orange,
-      excused: IOS.teal,
+      present: NATIVE.green,
+      absent: NATIVE.red,
+      late: NATIVE.orange,
+      excused: NATIVE.teal,
     };
     return (
       <div className="space-y-4">
@@ -149,9 +149,9 @@ export function AttendanceOverview({
             </div>
           </div>
         ) : ov.isError ? (
-          <IosEmpty icon={<ListChecks strokeWidth={1.4} />} title="Chargement impossible" message="Impossible de charger les présences. Réessayez plus tard." />
+          <NativeEmpty icon={<ListChecks strokeWidth={1.4} />} title="Chargement impossible" message="Impossible de charger les présences. Réessayez plus tard." />
         ) : !t || t.total === 0 ? (
-          <IosEmpty icon={<ListChecks strokeWidth={1.4} />} title="Aucune présence" message="Aucun cours enregistré sur cette période." />
+          <NativeEmpty icon={<ListChecks strokeWidth={1.4} />} title="Aucune présence" message="Aucun cours enregistré sur cette période." />
         ) : (
           <>
             <div className="ios-card flex items-center gap-4 p-4">
@@ -170,7 +170,7 @@ export function AttendanceOverview({
             <div className="grid grid-cols-2 gap-3">
               <div className="ios-card space-y-1 p-[14px]">
                 <p className={cn("text-[11px] font-bold uppercase tracking-[0.6px]", MUTED)}>Absences</p>
-                <p className="text-[22px] font-bold tabular-nums" style={{ color: IOS.red }}>
+                <p className="text-[22px] font-bold tabular-nums" style={{ color: NATIVE.red }}>
                   {absencesTotal(t)}
                 </p>
                 <p className={cn("text-xs", MUTED)}>
@@ -180,7 +180,7 @@ export function AttendanceOverview({
               </div>
               <div className="ios-card space-y-1 p-[14px]">
                 <p className={cn("text-[11px] font-bold uppercase tracking-[0.6px]", MUTED)}>Retards</p>
-                <p className="text-[22px] font-bold tabular-nums" style={{ color: IOS.orange }}>
+                <p className="text-[22px] font-bold tabular-nums" style={{ color: NATIVE.orange }}>
                   {t.late}
                 </p>
                 <p className={cn("text-xs", MUTED)}>
@@ -220,7 +220,7 @@ export function AttendanceOverview({
                 <div className="ios-card overflow-hidden">
                   {ov.rows.map((a, i) => {
                     const d = new Date(`${a.date}T00:00:00`);
-                    const color = STATUS_COLOR[a.status] ?? IOS.muted;
+                    const color = STATUS_COLOR[a.status] ?? NATIVE.muted;
                     return (
                       <div key={a.id}>
                         {i > 0 ? <div className="ios-hairline ml-[68px]" /> : null}
@@ -269,12 +269,12 @@ export function AttendanceOverview({
                 className="flex items-start gap-[10px] rounded-2xl p-[14px]"
                 style={{ backgroundColor: "rgba(15,118,110,0.08)", border: "1px solid rgba(15,118,110,0.25)" }}
               >
-                <MessageSquare className="mt-0.5 h-4 w-4 shrink-0" style={{ color: IOS.teal }} fill="currentColor" />
+                <MessageSquare className="mt-0.5 h-4 w-4 shrink-0" style={{ color: NATIVE.teal }} fill="currentColor" />
                 <div className="space-y-1">
                   <p className={cn("text-[15px] font-semibold", INK)}>
                     {audience === "parent" ? "Une absence à justifier ?" : "Une absence à expliquer ?"}
                   </p>
-                  <Link to="/messages" className="text-[15px] font-semibold underline" style={{ color: IOS.teal }}>
+                  <Link to="/messages" className="text-[15px] font-semibold underline" style={{ color: NATIVE.teal }}>
                     Écrivez à l’école depuis la messagerie
                   </Link>
                 </div>

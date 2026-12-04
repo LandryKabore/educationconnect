@@ -2,9 +2,9 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { isNativeApp } from "@/lib/platform";
 import { ScreenSkeleton } from "@/components/Skeleton";
 
-const ParentHomeIOS = lazy(() =>
-  import("@/native/parent/ParentHomeIOS").then((m) => ({
-    default: m.ParentHomeIOS,
+const ParentHomeNative = lazy(() =>
+  import("@/native/parent/ParentHomeNative").then((m) => ({
+    default: m.ParentHomeNative,
   })),
 );
 import { Link } from "react-router-dom";
@@ -778,12 +778,12 @@ function ParentHomeWeb() {
   );
 }
 
-/** Android: the iOS parent home (src/native/parent/ParentHomeIOS.tsx); web: unchanged. */
+/** Android: the iOS parent home (src/native/parent/ParentHomeNative.tsx); web: unchanged. */
 export default function ParentHome() {
   if (!isNativeApp()) return <ParentHomeWeb />;
   return (
     <Suspense fallback={<ScreenSkeleton />}>
-      <ParentHomeIOS />
+      <ParentHomeNative />
     </Suspense>
   );
 }
