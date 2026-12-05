@@ -79,22 +79,72 @@ export function todoItems(child: ParentChild, home: ParentChildHome | undefined,
 }
 
 function tourSteps(count: number, switcher: CoachMarkStep): CoachMarkStep[] {
-  const help: CoachMarkStep = { id: "parent.help", icon: <CircleHelp />, title: "Revoir ce guide", message: "Touchez ce bouton à tout moment pour relancer la visite." };
+  const help: CoachMarkStep = {
+    id: "parent.help",
+    icon: <CircleHelp />,
+    title: "Revoir ce guide",
+    message: "Touchez ce bouton à tout moment pour relancer la visite.",
+    shortMessage: "Touchez ? pour relancer ce guide.",
+    skipOnCompact: true,
+  };
   if (count === 0) {
-    return [{ id: "parent.empty", icon: <UserX />, title: "Pas encore d’enfant lié", message: "Quand l’école rattache votre enfant à ce compte, son suivi (notes, présences, devoirs…) apparaîtra ici." }, help];
+    return [
+      {
+        id: "parent.empty",
+        icon: <UserX />,
+        title: "Pas encore d’enfant lié",
+        shortTitle: "Pas d’enfant lié",
+        message: "Quand l’école rattache votre enfant à ce compte, son suivi (notes, présences, devoirs…) apparaîtra ici.",
+        shortMessage: "Quand l’école rattache votre enfant, son suivi apparaîtra ici.",
+      },
+      help,
+    ];
   }
   const ref = count === 1 ? "votre enfant" : "l’enfant choisi";
   const steps: CoachMarkStep[] = [
-    { id: "parent.stats", icon: <Users />, title: "L’essentiel en un coup d’œil", message: `Moyenne de l’année, présence du Trimestre et nombre de choses à faire pour ${ref}. « Bulletin » ouvre le bulletin.` },
+    {
+      id: "parent.stats",
+      icon: <Users />,
+      title: "L’essentiel en un coup d’œil",
+      shortTitle: "L’essentiel",
+      message: `Moyenne de l’année, présence du Trimestre et nombre de choses à faire pour ${ref}. « Bulletin » ouvre le bulletin.`,
+      shortMessage: `Moyenne, présence et à-faire pour ${ref}. « Bulletin » ouvre le détail.`,
+    },
   ];
   if (count > 1) {
     steps.unshift(switcher);
   }
   steps.push(
-    { id: "parent.watch", icon: <TriangleAlert />, title: "À faire", message: "Absences à justifier, notes à retravailler et messages non lus. Touchez « Voir » pour le détail." },
-    { id: "parent.results", icon: <ChartColumn />, title: "Moyennes et présence", message: "Moyenne de chaque Trimestre, présence du Trimestre et un carré par jour de classe sur 4 semaines." },
-    { id: "parent.week", icon: <Calendar />, title: "Devoirs de la semaine", message: `Exercices et devoirs des 7 prochains jours pour ${ref}.` },
-    { id: "parent.quick", icon: <LayoutGrid />, title: "Accès rapide", message: `Notes, bulletin, présences, emploi du temps, examens, exercices et compositions de ${ref}.` },
+    {
+      id: "parent.watch",
+      icon: <TriangleAlert />,
+      title: "À faire",
+      message: "Absences à justifier, notes à retravailler et messages non lus. Touchez « Voir » pour le détail.",
+      shortMessage: "Absences, notes à revoir, messages. Touchez « Voir ».",
+    },
+    {
+      id: "parent.results",
+      icon: <ChartColumn />,
+      title: "Moyennes et présence",
+      message: "Moyenne de chaque Trimestre, présence du Trimestre et un carré par jour de classe sur 4 semaines.",
+      shortMessage: "Moyennes par Trimestre et présence récente.",
+      // Overlaps « L’essentiel » — drop on Galaxy J3-class to keep the tour short.
+      skipOnCompact: true,
+    },
+    {
+      id: "parent.week",
+      icon: <Calendar />,
+      title: "Devoirs de la semaine",
+      message: `Exercices et devoirs des 7 prochains jours pour ${ref}.`,
+      shortMessage: `Devoirs des 7 prochains jours pour ${ref}.`,
+    },
+    {
+      id: "parent.quick",
+      icon: <LayoutGrid />,
+      title: "Accès rapide",
+      message: `Notes, bulletin, présences, emploi du temps, examens, exercices et compositions de ${ref}.`,
+      shortMessage: `Raccourcis notes, bulletin, emploi du temps… pour ${ref}.`,
+    },
     help,
   );
   return steps;
@@ -184,7 +234,14 @@ export function ParentHomeNative() {
   // tour (the « Changer d’enfant » step waits until the parent really uses the bar)
   const [switches, setSwitches] = useState(0);
   const base = useRef<number | null>(null);
-  const switcher = useRef<CoachMarkStep>({ id: "child.switcher", icon: <ArrowLeftRight />, title: "Changer d’enfant", message: "Vous avez plusieurs enfants. Essayez maintenant : touchez le prénom d’un autre enfant dans la barre en haut.", requiresAction: true });
+  const switcher = useRef<CoachMarkStep>({
+    id: "child.switcher",
+    icon: <ArrowLeftRight />,
+    title: "Changer d’enfant",
+    message: "Vous avez plusieurs enfants. Essayez maintenant : touchez le prénom d’un autre enfant dans la barre en haut.",
+    shortMessage: "Touchez le prénom d’un autre enfant en haut.",
+    requiresAction: true,
+  });
   switcher.current.doneMessage = selected
     ? `Voilà ! Toute la page affiche maintenant le suivi ${deName(selected.firstName)}. Le bouton plein, en haut, montre toujours l’enfant affiché.`
     : "Voilà ! Toute la page affiche maintenant le suivi de cet enfant. Le bouton plein, en haut, montre toujours l’enfant affiché.";
