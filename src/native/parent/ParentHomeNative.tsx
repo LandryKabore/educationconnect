@@ -219,15 +219,17 @@ export function ParentHomeNative() {
   return (
     <div className="space-y-5 pb-8">
       {children.length > 1 && selected ? (
-        <ChildSwitcherBar
-          kids={children}
-          selectedId={selected.id}
-          onSelect={(id) => {
-            if (id === selected.id) return;
-            setSwitches((n) => n + 1);
-            setSelected(id);
-          }}
-        />
+        <div style={{ ["--parent-child-bar" as string]: "96px" }}>
+          <ChildSwitcherBar
+            kids={children}
+            selectedId={selected.id}
+            onSelect={(id) => {
+              if (id === selected.id) return;
+              setSwitches((n) => n + 1);
+              setSelected(id);
+            }}
+          />
+        </div>
       ) : null}
 
       {/* banner */}

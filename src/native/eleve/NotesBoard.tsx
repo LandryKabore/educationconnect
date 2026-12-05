@@ -182,7 +182,10 @@ export function NotesBoard({ grades, coefficientBySubject }: { grades: Row[]; co
         </div>
       </IosBanner>
 
-      <div className="sticky top-[52px] z-20 -mx-4 bg-[#f3f6f9] px-4 py-1.5 dark:bg-[var(--bg)]">
+      <div
+        className="sticky z-20 -mx-4 bg-[#f3f6f9] px-4 py-1.5 dark:bg-[var(--bg)]"
+        style={{ top: "calc(52px + var(--parent-child-bar, 0px))" }}
+      >
         <div className="flex gap-1 rounded-[8px] border border-[#99f6e4] bg-[#f0fdfa] p-1 dark:border-teal-500/30 dark:bg-teal-500/10" {...coachTarget("notes.tabs")}>
           {PERIODS.map((p) => {
             const active = p === period;
