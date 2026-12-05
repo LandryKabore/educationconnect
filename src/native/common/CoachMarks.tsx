@@ -142,7 +142,7 @@ export function CoachMarkOverlay({
     if (isLast) close();
     else setIndex(index + 1);
   };
-  useNativeBack(close, true);
+  useNativeBack(close, !closing);
 
   // scroll the target into view, then measure it (and keep it measured while scrolling / resizing)
   useLayoutEffect(() => {

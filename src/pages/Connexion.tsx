@@ -153,7 +153,7 @@ export default function Connexion() {
           <div className="mb-6 text-center">
             <BrandLogo
               file="edufaso-logo-tight.png"
-              className="mx-auto h-32 w-auto max-w-[12rem]"
+              className="mx-auto h-32 w-auto max-w-[12rem] dark:rounded-2xl dark:px-4 dark:py-2.5"
             />
             <h1 className="sr-only">{t("connexions.title")}</h1>
             <p className="mt-2 text-sm text-slate-600">{t("tagline")}</p>
