@@ -867,12 +867,30 @@ textarea {
 .no-scrollbar::-webkit-scrollbar{display:none}
 
 /* ---- guided tour (src/native/common/CoachMarks.tsx) ---- */
-/* Tight Driver.js-style outline: opacity breathe only — no scale that inflates away from the target. */
+/* Tight Driver.js-style outline: glued to the frame — strong opacity pulse, no scale balloon. */
 @keyframes coach-pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); }
-  50% { opacity: 0.55; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.18); }
+  0%, 100% {
+    opacity: 1;
+    border-color: #fff;
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--coach-accent, #0f766e) 55%, transparent),
+      0 0 10px 1px color-mix(in srgb, var(--coach-accent, #0f766e) 35%, transparent);
+  }
+  50% {
+    opacity: 0.18;
+    border-color: color-mix(in srgb, #fff 72%, var(--coach-accent, #0f766e));
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--coach-accent, #0f766e) 50%, transparent),
+      0 0 14px 2px color-mix(in srgb, #fff 40%, transparent);
+  }
 }
-.coach-pulse { animation: coach-pulse 1.8s ease-in-out infinite; }
+.coach-pulse { animation: coach-pulse 1.25s ease-in-out infinite; }
+/* Soft second ring, counter-phase, stays concentric (~+3px). */
+@keyframes coach-pulse-ring2 {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.85; }
+}
+.coach-pulse-ring2 { animation: coach-pulse-ring2 1.25s ease-in-out infinite; }
 @keyframes coach-bubble-in {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
@@ -880,5 +898,7 @@ textarea {
 .coach-bubble { animation: coach-bubble-in 0.25s ease-out; }
 .dark .coach-bubble { --coach-bubble: var(--surface); }
 @media (prefers-reduced-motion: reduce) {
-  .coach-pulse, .coach-bubble { animation: none; }
+  .coach-pulse, .coach-pulse-ring2, .coach-bubble { animation: none; }
+  .coach-pulse { opacity: 1; }
+  .coach-pulse-ring2 { opacity: 0.45; }
 }
