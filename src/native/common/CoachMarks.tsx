@@ -25,9 +25,16 @@ export type CoachMarkStep = {
   icon?: ReactNode;
   title: string;
   message: string;
+  /** Shorter title on narrow / short viewports (Galaxy J3-class). */
+  shortTitle?: string;
+  /** Shorter body on narrow / short viewports. */
+  shortMessage?: string;
+  /** Drop this step when the viewport is compact (dense tours). */
+  skipOnCompact?: boolean;
   /** Interactive step: « Suivant » waits until `actionDone`. */
   requiresAction?: boolean;
   doneMessage?: string;
+  shortDoneMessage?: string;
 };
 
 /** Marks an element as a stop of a guided tour. */
@@ -56,6 +63,144 @@ export function tourDone(key: string) {
   }
 }
 
+/** Galaxy J3 ≈ 360×640 CSS; treat ≤360 / short height as compact. */
+export function isCompactViewport(vw = typeof window !== "undefined" ? window.innerWidth : 390, vh = typeof window !== "undefined" ? window.innerHeight : 844) {
+  return vw <= 360 || vh < 560;
+}
+
+export type CoachBubbleChrome = {
+  margin: number;
+  gap: number;
+  arrowH: number;
+  maxW: number;
+  pad: number;
+  radius: number;
+  icon: number;
+  iconSvg: number;
+  stepFs: number;
+  titleFs: number;
+  bodyFs: number;
+  btnFs: number;
+  headerGap: number;
+  sectionMt: number;
+  /** Soft cap so the bubble never eats the whole screen. */
+  maxH: number;
+};
+
+/** Padding / fonts / max-width for the coach bubble from the current viewport. */
+export function coachBubbleChrome(vw: number, vh: number): CoachBubbleChrome {
+  const narrow = vw <= 360;
+  const short = vh < 560;
+  const compact = narrow || short;
+  const margin = narrow ? 10 : compact ? 12 : 16;
+  const maxW = narrow ? Math.min(vw - margin * 2, 300) : compact ? Math.min(vw - margin * 2, 320) : Math.min(vw - margin * 2, 360);
+  return {
+    margin,
+    gap: compact ? 8 : 12,
+    arrowH: compact ? 10 : 12,
+    maxW,
+    pad: narrow ? 10 : compact ? 12 : 16,
+    radius: compact ? 16 : 20,
+    icon: narrow ? 30 : compact ? 32 : 36,
+    iconSvg: compact ? 14 : 16,
+    stepFs: compact ? 10 : 11,
+    titleFs: narrow ? 14 : compact ? 15 : 17,
+    bodyFs: narrow ? 12 : compact ? 13 : 15,
+    btnFs: compact ? 14 : 15,
+    headerGap: compact ? 8 : 10,
+    sectionMt: compact ? 8 : 12,
+    maxH: Math.max(140, vh - margin * 2),
+  };
+}
+
+type PlaceTarget = { x: number; y: number; w: number; h: number };
+
+export type CoachBubblePlacement = {
+  width: number;
+  left: number;
+  top: number;
+  below: boolean;
+  arrowX: number;
+};
+
+function overlapsVertically(aTop: number, aH: number, bTop: number, bH: number, pad = 2) {
+  return !(aTop + aH <= bTop - pad || aTop >= bTop + bH + pad);
+}
+
+/**
+ * Place the bubble under/above the spotlight, clamped inside the viewport.
+ * When `avoidOverlap` (interactive hole), prefer a side that leaves the target tappable.
+ */
+export function placeCoachBubble(
+  vw: number,
+  vh: number,
+  target: PlaceTarget,
+  bubbleH: number,
+  chrome: Pick<CoachBubbleChrome, "margin" | "gap" | "arrowH" | "maxW" | "maxH">,
+  avoidOverlap = false,
+): CoachBubblePlacement {
+  const { margin, gap, arrowH, maxW, maxH } = chrome;
+  const width = Math.min(vw - margin * 2, maxW);
+  const height = Math.min(Math.max(bubbleH, 1), maxH);
+  const topBound = margin;
+  const bottomBound = vh - margin;
+  const spaceBelow = bottomBound - (target.y + target.h);
+  const spaceAbove = target.y - topBound;
+  const need = height + arrowH + gap;
+
+  let below = spaceBelow >= need || spaceBelow >= spaceAbove;
+  if (avoidOverlap) {
+    if (spaceBelow >= need) below = true;
+    else if (spaceAbove >= need) below = false;
+    else below = spaceBelow >= spaceAbove;
+  }
+
+  const place = (preferBelow: boolean) => {
+    let top = preferBelow ? target.y + target.h + gap + arrowH : target.y - gap - arrowH - height;
+    top = Math.min(Math.max(top, topBound), Math.max(topBound, bottomBound - height));
+    return top;
+  };
+
+  let bubbleTop = place(below);
+  if (avoidOverlap && overlapsVertically(bubbleTop, height, target.y, target.h)) {
+    const altBelow = !below;
+    const altTop = place(altBelow);
+    if (!overlapsVertically(altTop, height, target.y, target.h)) {
+      below = altBelow;
+      bubbleTop = altTop;
+    } else {
+      // Last resort: park on the side with more free space (still clamped).
+      below = spaceBelow >= spaceAbove;
+      bubbleTop = place(below);
+    }
+  }
+
+  // Horizontal clamp — never spill past the side margins on long/narrow screens.
+  const centerX = Math.min(Math.max(target.x + target.w / 2, margin + width / 2), vw - margin - width / 2);
+  const left = Math.min(Math.max(centerX - width / 2, margin), Math.max(margin, vw - margin - width));
+  const arrowMin = Math.min(24, width / 2);
+  const arrowX = Math.min(Math.max(target.x + target.w / 2 - left, arrowMin), width - arrowMin);
+
+  return { width, left, top: bubbleTop, below, arrowX };
+}
+
+function truncateWords(text: string, max: number) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp > 40 ? cut.slice(0, sp) : cut).trimEnd()}…`;
+}
+
+function resolveStepCopy(step: CoachMarkStep, compact: boolean, actionDone: boolean) {
+  const title = compact && step.shortTitle ? step.shortTitle : step.title;
+  if (step.requiresAction && actionDone) {
+    const done = compact && step.shortDoneMessage ? step.shortDoneMessage : (step.doneMessage ?? step.message);
+    return { title, message: compact && !step.shortDoneMessage && !step.doneMessage ? truncateWords(done, 100) : done };
+  }
+  const raw = compact && step.shortMessage ? step.shortMessage : step.message;
+  return { title, message: compact && !step.shortMessage ? truncateWords(raw, 110) : raw };
+}
+
 /** Per-tab tour (iOS `TabTour`): start / autoStartOnce / the overlay element to render. */
 export function useTabTour(key: string, catalog: CoachMarkStep[] | (() => CoachMarkStep[]), opts?: { actionDone?: boolean; actionView?: (s: CoachMarkStep) => ReactNode }) {
   const [steps, setSteps] = useState<CoachMarkStep[]>([]);
@@ -67,7 +212,8 @@ export function useTabTour(key: string, catalog: CoachMarkStep[] | (() => CoachM
 
   const start = useCallback(() => {
     const all = typeof catalogRef.current === "function" ? catalogRef.current() : catalogRef.current;
-    const shown = all.filter((s) => visible(findTarget(s.id)));
+    const compact = isCompactViewport();
+    const shown = all.filter((s) => visible(findTarget(s.id)) && !(compact && s.skipOnCompact));
     if (shown.length === 0) {
       // Targets not painted yet (slow data / skeleton): let autoStart retry.
       scheduled.current = false;
@@ -197,6 +343,10 @@ export function CoachMarkOverlay({
   const [closing, setClosing] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [bubbleH, setBubbleH] = useState(200);
+  const [viewport, setViewport] = useState(() => ({
+    vw: typeof window !== "undefined" ? window.innerWidth : 390,
+    vh: typeof window !== "undefined" ? window.innerHeight : 844,
+  }));
 
   const close = useCallback(() => {
     if (closing) return;
@@ -210,6 +360,18 @@ export function CoachMarkOverlay({
     else setIndex(index + 1);
   };
   useNativeBack(close, !closing);
+
+  // Keep bubble chrome in sync with rotate / resize (J3 ↔ larger phones).
+  useEffect(() => {
+    const sync = () => setViewport({ vw: window.innerWidth, vh: window.innerHeight });
+    sync();
+    window.addEventListener("resize", sync);
+    window.addEventListener("orientationchange", sync);
+    return () => {
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("orientationchange", sync);
+    };
+  }, []);
 
   // scroll the target into view, then measure it (and keep it measured while scrolling / resizing)
   useLayoutEffect(() => {
@@ -241,35 +403,21 @@ export function CoachMarkOverlay({
     if (!bubbleRef.current) return;
     const h = bubbleRef.current.offsetHeight;
     setBubbleH((prev) => (prev === h ? prev : h));
-  }, [step, actionDone]);
+  }, [step, actionDone, viewport]);
 
   if (!step || typeof document === "undefined") return null;
 
-  // bubble layout (same rules as iOS bubbleLayout)
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const margin = 16;
-  const gap = 12;
-  const arrowH = 12;
-  const width = Math.min(vw - margin * 2, 360);
+  const { vw, vh } = viewport;
+  const compact = isCompactViewport(vw, vh);
+  const chrome = coachBubbleChrome(vw, vh);
   const target = rect ?? { x: vw / 2, y: vh / 2, w: 0, h: 0, radius: "8px" };
-  const top = 8;
-  const bottom = vh - 8;
-  const spaceBelow = bottom - (target.y + target.h);
-  const spaceAbove = target.y - top;
-  const total = bubbleH + arrowH + gap;
-  const below = spaceBelow >= total || spaceBelow >= spaceAbove;
-  let bubbleTop = below ? target.y + target.h + gap + arrowH : target.y - gap - arrowH - bubbleH;
-  bubbleTop = Math.min(Math.max(bubbleTop, top), bottom - bubbleH);
-  const centerX = Math.min(Math.max(target.x + target.w / 2, margin + width / 2), vw - margin - width / 2);
-  const left = centerX - width / 2;
-  const arrowX = Math.min(Math.max(target.x + target.w / 2 - left, 30), width - 30);
-  const message = step.requiresAction && actionDone ? (step.doneMessage ?? step.message) : step.message;
+  const holeOpen = waiting;
+  const place = placeCoachBubble(vw, vh, target, bubbleH, chrome, holeOpen);
+  const { title, message } = resolveStepCopy(step, compact, actionDone);
 
   // Interactive steps leave the spotlight hole open so the real control underneath
   // stays tappable (e.g. parent « Changer d’enfant »). A full-screen catcher would
   // swallow those taps — Suivant stays disabled and the UI never changes.
-  const holeOpen = waiting;
 
   return createPortal(
     <div
@@ -280,7 +428,7 @@ export function CoachMarkOverlay({
       )}
       role="dialog"
       aria-modal="true"
-      aria-label={`Guide : ${step.title}`}
+      aria-label={`Guide : ${title}`}
     >
       {holeOpen ? (
         <>
@@ -363,46 +511,65 @@ export function CoachMarkOverlay({
       <div
         ref={bubbleRef}
         key={step.id}
-        className="coach-bubble pointer-events-auto absolute rounded-[20px] bg-white p-4 shadow-[0_8px_36px_rgba(0,0,0,0.25)] dark:bg-[var(--surface)]"
-        style={{ left, top: bubbleTop, width }}
+        className="coach-bubble pointer-events-auto absolute bg-white shadow-[0_8px_36px_rgba(0,0,0,0.25)] dark:bg-[var(--surface)]"
+        style={{
+          left: place.left,
+          top: place.top,
+          width: place.width,
+          maxHeight: chrome.maxH,
+          overflowY: "auto",
+          padding: chrome.pad,
+          borderRadius: chrome.radius,
+        }}
       >
         <span
           aria-hidden
           className="absolute h-0 w-0 border-x-[11px] border-x-transparent"
           style={
-            below
-              ? { top: -arrowH + 1, left: arrowX - 11, borderBottom: `${arrowH}px solid var(--coach-bubble, #fff)` }
-              : { bottom: -arrowH + 1, left: arrowX - 11, borderTop: `${arrowH}px solid var(--coach-bubble, #fff)` }
+            place.below
+              ? { top: -chrome.arrowH + 1, left: place.arrowX - 11, borderBottom: `${chrome.arrowH}px solid var(--coach-bubble, #fff)` }
+              : { bottom: -chrome.arrowH + 1, left: place.arrowX - 11, borderTop: `${chrome.arrowH}px solid var(--coach-bubble, #fff)` }
           }
         />
-        <div className="flex items-center gap-[10px]">
+        <div className="flex items-center" style={{ gap: chrome.headerGap }}>
           <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] text-white [&>svg]:h-4 [&>svg]:w-4"
-            style={{ backgroundColor: accent }}
+            className="flex shrink-0 items-center justify-center text-white"
+            style={{
+              backgroundColor: accent,
+              width: chrome.icon,
+              height: chrome.icon,
+              borderRadius: Math.round(chrome.icon * 0.3),
+            }}
             aria-hidden
           >
-            {step.icon ?? <HelpCircle strokeWidth={2.6} />}
+            <span className="flex items-center justify-center [&>svg]:h-[1em] [&>svg]:w-[1em]" style={{ fontSize: chrome.iconSvg }}>
+              {step.icon ?? <HelpCircle strokeWidth={2.6} />}
+            </span>
           </span>
           <div className="min-w-0">
-            <p className={cn("text-[11px] font-bold", T.muted)}>
+            <p className={cn("font-bold", T.muted)} style={{ fontSize: chrome.stepFs }}>
               Étape {index + 1} sur {steps.length}
             </p>
-            <p className={cn("text-[17px] font-semibold leading-snug", T.ink)}>{step.title}</p>
+            <p className={cn("font-semibold leading-snug", T.ink)} style={{ fontSize: chrome.titleFs }}>
+              {title}
+            </p>
           </div>
         </div>
-        <p className={cn("mt-3 text-[15px] leading-snug text-[#0f172a]/85 dark:text-slate-200")}>{message}</p>
+        <p className="leading-snug text-[#0f172a]/85 dark:text-slate-200" style={{ marginTop: chrome.sectionMt, fontSize: chrome.bodyFs }}>
+          {message}
+        </p>
         {step.requiresAction ? (
           actionDone ? (
-            <p className="mt-3 flex items-center gap-1.5 text-[15px] font-semibold" style={{ color: accent }}>
+            <p className="flex items-center gap-1.5 font-semibold" style={{ marginTop: chrome.sectionMt, fontSize: chrome.bodyFs, color: accent }}>
               <Check className="h-4 w-4" strokeWidth={3} /> Bien joué !
             </p>
           ) : (
-            <div className="mt-3">{actionView?.(step)}</div>
+            <div style={{ marginTop: chrome.sectionMt }}>{actionView?.(step)}</div>
           )
         ) : null}
-        <div className="mt-3 flex items-center gap-[10px]">
+        <div className="flex items-center" style={{ marginTop: chrome.sectionMt, gap: chrome.headerGap }}>
           {!isLast ? (
-            <button type="button" onClick={close} className={cn("min-h-[44px] text-[15px] font-semibold", T.muted)}>
+            <button type="button" onClick={close} className={cn("min-h-[44px] font-semibold", T.muted)} style={{ fontSize: chrome.btnFs }}>
               Passer
             </button>
           ) : null}
@@ -430,8 +597,8 @@ export function CoachMarkOverlay({
             type="button"
             disabled={waiting}
             onClick={next}
-            className="min-h-[44px] rounded-full px-[18px] text-[15px] font-bold text-white"
-            style={{ backgroundColor: accent, opacity: waiting ? 0.35 : 1 }}
+            className="min-h-[44px] rounded-full font-bold text-white"
+            style={{ backgroundColor: accent, opacity: waiting ? 0.35 : 1, fontSize: chrome.btnFs, paddingInline: compact ? 14 : 18 }}
           >
             {isLast ? "C’est parti !" : "Suivant"}
           </button>

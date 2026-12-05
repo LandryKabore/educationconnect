@@ -181,6 +181,7 @@ export function useChildSwitchStep(what: string, doneText?: (ofChild: string) =>
     icon: <ArrowLeftRight />,
     title: "Changer d’enfant",
     message: "Vous avez plusieurs enfants. Essayez maintenant : touchez le prénom d’un autre enfant dans la barre en haut.",
+    shortMessage: "Touchez le prénom d’un autre enfant en haut.",
     requiresAction: true,
   });
   if (ctx) {
@@ -188,6 +189,7 @@ export function useChildSwitchStep(what: string, doneText?: (ofChild: string) =>
     stable.current.doneMessage = doneText
       ? doneText(of)
       : `Voilà ! La page affiche maintenant ${what} ${of}. Le bouton plein, en haut, montre toujours l’enfant affiché.`;
+    stable.current.shortDoneMessage = `OK — la page montre ${what} ${of}.`;
   }
   const step: CoachMarkStep | null = ctx && ctx.children.length > 1 ? stable.current : null;
   const sync = (showing: boolean) => {
