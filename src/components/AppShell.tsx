@@ -45,7 +45,7 @@ import { useUnreadMessagesCount, useMessagesHomeRealtime, EMPTY_UNREAD_INBOX } f
 import { usePendingExamsCount } from "@/hooks/usePendingExamsCount";
 import { useParentChildren } from "@/hooks/useParentHome";
 import { readSelectedChild, writeSelectedChild } from "@/lib/parentHome";
-import { NativeSideMenu, nativeMenuSections, nativeMenuTitle, PushBridge, type NativeMenuItem } from "@/native/common";
+import { HeaderAvatar, NativeSideMenu, nativeMenuSections, nativeMenuTitle, PushBridge, type NativeMenuItem } from "@/native/common";
 import { Modal } from "@/components/Modal";
 import {
   useExercicesPendingChanges,
@@ -1081,10 +1081,18 @@ export function AppShell() {
             ) : null}
             <Link
               to="/profil"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[var(--ios-navy)] dark:text-brand-300"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
               aria-label="Profil"
             >
-              <CircleUser className="h-[25px] w-[25px]" strokeWidth={1.7} />
+              <HeaderAvatar
+                name={
+                  role === "school_admin"
+                    ? "Administration"
+                    : personName(profile?.first_name, profile?.last_name)
+                }
+                avatarUrl={profile?.avatar_url}
+                admin={role === "school_admin"}
+              />
             </Link>
           </header>
         ) : (
