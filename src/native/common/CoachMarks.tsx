@@ -6,9 +6,10 @@ import { useNativeBack } from "@/lib/nativeBack";
 import { EDU, T } from "./theme";
 
 /**
- * Guided tour (« coach marks »), like iOS CoachMarks.swift: a dark veil with a rounded hole
- * around the element being explained, a pulsing white outline, and a white bubble
- * « Étape 2 sur 4 » with Passer / ‹ / Suivant (« C’est parti ! » on the last step).
+ * Guided tour (« coach marks »): a dark veil with a hole around the explained element,
+ * a Driver.js-style white outline that hugs the target (same size + border-radius, ~3px pad,
+ * light opacity pulse), and a white bubble « Étape 2 sur 4 » with Passer / ‹ / Suivant
+ * (« C’est parti ! » on the last step).
  *
  * Usage in a screen:
  *   const tour = useTabTour("messages-parent", steps);          // steps: CoachMarkStep[]
@@ -117,7 +118,47 @@ export function useTabTour(key: string, catalog: CoachMarkStep[] | (() => CoachM
   return { start, autoStartOnce, finish, showing, index, overlay };
 }
 
-type Rect = { x: number; y: number; w: number; h: number };
+type Rect = { x: number; y: number; w: number; h: number; radius: string };
+
+/** Driver.js-style stage: hug the target with a tiny pad, keep corner radii concentric. */
+const HIGHLIGHT_PAD = 3;
+
+function expandRadius(value: string, pad: number): string {
+  const n = Number.parseFloat(value);
+  if (!Number.isFinite(n)) return `${pad}px`;
+  // Percent radii stay as-is (they already scale with the box).
+  if (value.trim().endsWith("%")) return value.trim();
+  return `${Math.max(0, n) + pad}px`;
+}
+
+function targetRadius(el: HTMLElement, pad: number): string {
+  const s = getComputedStyle(el);
+  const tl = expandRadius(s.borderTopLeftRadius, pad);
+  const tr = expandRadius(s.borderTopRightRadius, pad);
+  const br = expandRadius(s.borderBottomRightRadius, pad);
+  const bl = expandRadius(s.borderBottomLeftRadius, pad);
+  return `${tl} ${tr} ${br} ${bl}`;
+}
+
+function measureHighlight(el: HTMLElement | null): Rect | null {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  const pad = HIGHLIGHT_PAD;
+  return {
+    x: r.left - pad,
+    y: r.top - pad,
+    w: r.width + pad * 2,
+    h: r.height + pad * 2,
+    radius: targetRadius(el, pad),
+  };
+}
+
+function sameRect(a: Rect | null, b: Rect | null) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.radius === b.radius;
+}
 
 export function CoachMarkOverlay({
   steps,
@@ -165,8 +206,8 @@ export function CoachMarkOverlay({
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
     let raf = 0;
     const measure = () => {
-      const r = findTarget(step.id)?.getBoundingClientRect();
-      setRect(r ? { x: r.left - 6, y: r.top - 6, w: r.width + 12, h: r.height + 12 } : null);
+      const nextRect = measureHighlight(findTarget(step.id));
+      setRect((prev) => (sameRect(prev, nextRect) ? prev : nextRect));
       raf = requestAnimationFrame(measure);
     };
     measure();
@@ -199,7 +240,7 @@ export function CoachMarkOverlay({
   const gap = 12;
   const arrowH = 12;
   const width = Math.min(vw - margin * 2, 360);
-  const target = rect ?? { x: vw / 2, y: vh / 2, w: 0, h: 0 };
+  const target = rect ?? { x: vw / 2, y: vh / 2, w: 0, h: 0, radius: "8px" };
   const top = 8;
   const bottom = vh - 8;
   const spaceBelow = bottom - (target.y + target.h);
@@ -270,19 +311,27 @@ export function CoachMarkOverlay({
       {/* veil with a hole: a huge shadow around the target (never steals taps) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute rounded-[22px] transition-all duration-[450ms] ease-[cubic-bezier(.2,.9,.3,1.1)]"
+        className="pointer-events-none absolute transition-all duration-[450ms] ease-[cubic-bezier(.2,.9,.3,1.1)]"
         style={{
           left: target.x,
           top: target.y,
           width: target.w,
           height: target.h,
+          borderRadius: target.radius,
           boxShadow: "0 0 0 200vmax rgba(0,0,0,0.66)",
         }}
       />
+      {/* Driver.js-style ring: glued to the target frame, light opacity pulse (no scale balloon) */}
       <div
         aria-hidden
-        className="coach-pulse pointer-events-none absolute rounded-[22px] border-[3px] border-white transition-all duration-[450ms]"
-        style={{ left: target.x, top: target.y, width: target.w, height: target.h }}
+        className="coach-pulse pointer-events-none absolute border-2 border-white transition-all duration-[450ms]"
+        style={{
+          left: target.x,
+          top: target.y,
+          width: target.w,
+          height: target.h,
+          borderRadius: target.radius,
+        }}
       />
       <div
         ref={bubbleRef}
