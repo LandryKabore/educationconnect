@@ -23,6 +23,7 @@ export {
   type NativeMenuSection,
   type NativeIdentity,
 } from "./SideMenu";
+export { HeaderAvatar } from "./HeaderAvatar";
 export {
   usePushFocus,
   pushHighlight,
