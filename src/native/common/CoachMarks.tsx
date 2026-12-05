@@ -7,9 +7,9 @@ import { EDU, T } from "./theme";
 
 /**
  * Guided tour (« coach marks »): a dark veil with a hole around the explained element,
- * a sharp white frame hugging the target (real border-radius + consistent pad), expanding
- * concentric pulse rings (scale + fade — not a glued Driver.js opacity glow), and a white
- * bubble « Étape 2 sur 4 » with Passer / ‹ / Suivant (« C’est parti ! » on the last step).
+ * a TipKit-style soft rounded highlight glued to the target border-radius (gentle
+ * scale + opacity breathe — no expanding rings), and a white bubble « Étape 2 sur 4 »
+ * with Passer / ‹ / Suivant (« C’est parti ! » on the last step).
  *
  * Usage in a screen:
  *   const tour = useTabTour("messages-parent", steps);          // steps: CoachMarkStep[]
@@ -267,8 +267,8 @@ export function useTabTour(key: string, catalog: CoachMarkStep[] | (() => CoachM
 type Rect = { x: number; y: number; w: number; h: number; radius: string };
 
 /**
- * Spotlight pad around the target. Same on all sides so the frame and expanding
- * rings stay concentric with the real control (not a fixed 22px halo).
+ * Spotlight pad around the target. Same on all sides so the TipKit soft highlight
+ * stays concentric with the real control (radius + pad glued to the border).
  */
 const HIGHLIGHT_PAD = 4;
 
@@ -473,10 +473,10 @@ export function CoachMarkOverlay({
         }}
       />
       {/*
-        Expanding rings motif (early tour style), improved:
-        - outer shell matches target rect + real border-radius (concentric, no float)
-        - sharp static frame (no soft box-shadow halo)
-        - two staggered scale-out rings grow from the same center
+        TipKit-style soft highlight (iPhone Tips):
+        - shell matches target rect + real border-radius (glued, concentric)
+        - soft fill wash + soft border breathe with gentle scale/opacity
+        - no expanding rings, no harsh Driver.js balloon
       */}
       <div
         aria-hidden
@@ -492,9 +492,8 @@ export function CoachMarkOverlay({
           } as CSSProperties
         }
       >
-        <div className="coach-spotlight-frame absolute inset-0" style={{ borderRadius: target.radius }} />
-        <div className="coach-pulse-ring coach-pulse-ring--a absolute inset-0" style={{ borderRadius: target.radius }} />
-        <div className="coach-pulse-ring coach-pulse-ring--b absolute inset-0" style={{ borderRadius: target.radius }} />
+        <div className="coach-tip-fill absolute inset-0" style={{ borderRadius: target.radius }} />
+        <div className="coach-tip-ring absolute inset-0" style={{ borderRadius: target.radius }} />
       </div>
       <div
         ref={bubbleRef}

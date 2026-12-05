@@ -867,37 +867,49 @@ textarea {
 .no-scrollbar::-webkit-scrollbar{display:none}
 
 /* ---- guided tour (src/native/common/CoachMarks.tsx) ---- */
-/* Sharp frame hugging the target (no soft glow / blur halo). */
-.coach-spotlight-frame {
-  border: 2.5px solid #fff;
-  box-sizing: border-box;
-  opacity: 0.95;
-  pointer-events: none;
-}
-/* Expanding concentric rings (early motif): scale out from center, fade cleanly. */
-@keyframes coach-pulse-expand {
-  0% {
+/* TipKit-style soft highlight: gentle scale + opacity breathe, glued to target radius. */
+@keyframes coach-tipkit-fill {
+  0%, 100% {
     transform: scale(1);
-    opacity: 0.8;
+    opacity: 0.42;
   }
-  70% {
-    opacity: 0.22;
-  }
-  100% {
-    transform: scale(1.16);
-    opacity: 0;
+  50% {
+    transform: scale(1.022);
+    opacity: 0.78;
   }
 }
-.coach-pulse-ring {
-  border: 2.5px solid color-mix(in srgb, #fff 88%, var(--coach-accent, #0f766e));
-  box-sizing: border-box;
+@keyframes coach-tipkit-ring {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.62;
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, #fff 0%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--coach-accent, #0f766e) 0%, transparent);
+  }
+  50% {
+    transform: scale(1.018);
+    opacity: 1;
+    box-shadow:
+      0 0 10px 1px color-mix(in srgb, #fff 28%, transparent),
+      0 0 0 2px color-mix(in srgb, var(--coach-accent, #0f766e) 22%, transparent);
+  }
+}
+.coach-tip-fill {
   pointer-events: none;
+  box-sizing: border-box;
   transform-origin: center center;
   will-change: transform, opacity;
-  animation: coach-pulse-expand 2s cubic-bezier(0.22, 0.7, 0.35, 1) infinite;
+  background: color-mix(in srgb, #fff 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 40%, transparent);
+  animation: coach-tipkit-fill 2.4s ease-in-out infinite;
 }
-.coach-pulse-ring--b {
-  animation-delay: 1s;
+.coach-tip-ring {
+  pointer-events: none;
+  box-sizing: border-box;
+  transform-origin: center center;
+  will-change: transform, opacity, box-shadow;
+  border: 2px solid color-mix(in srgb, #fff 90%, var(--coach-accent, #0f766e));
+  animation: coach-tipkit-ring 2.4s ease-in-out infinite;
 }
 @keyframes coach-bubble-in {
   from { opacity: 0; transform: scale(0.96); }
@@ -906,7 +918,7 @@ textarea {
 .coach-bubble { animation: coach-bubble-in 0.25s ease-out; }
 .dark .coach-bubble { --coach-bubble: var(--surface); }
 @media (prefers-reduced-motion: reduce) {
-  .coach-pulse-ring, .coach-bubble { animation: none; }
-  .coach-pulse-ring { opacity: 0; }
-  .coach-spotlight-frame { opacity: 1; }
+  .coach-tip-fill, .coach-tip-ring, .coach-bubble { animation: none; }
+  .coach-tip-fill { opacity: 0.55; transform: none; }
+  .coach-tip-ring { opacity: 0.9; transform: none; box-shadow: none; }
 }
