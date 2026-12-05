@@ -7,9 +7,9 @@ import { EDU, T } from "./theme";
 
 /**
  * Guided tour (« coach marks »): a dark veil with a hole around the explained element,
- * a Driver.js-style white outline that hugs the target (same size + border-radius, ~3px pad,
- * light opacity pulse), and a white bubble « Étape 2 sur 4 » with Passer / ‹ / Suivant
- * (« C’est parti ! » on the last step).
+ * a sharp white frame hugging the target (real border-radius + consistent pad), expanding
+ * concentric pulse rings (scale + fade — not a glued Driver.js opacity glow), and a white
+ * bubble « Étape 2 sur 4 » with Passer / ‹ / Suivant (« C’est parti ! » on the last step).
  *
  * Usage in a screen:
  *   const tour = useTabTour("messages-parent", steps);          // steps: CoachMarkStep[]
@@ -266,8 +266,11 @@ export function useTabTour(key: string, catalog: CoachMarkStep[] | (() => CoachM
 
 type Rect = { x: number; y: number; w: number; h: number; radius: string };
 
-/** Driver.js-style stage: hug the target with a tiny pad, keep corner radii concentric. */
-const HIGHLIGHT_PAD = 3;
+/**
+ * Spotlight pad around the target. Same on all sides so the frame and expanding
+ * rings stay concentric with the real control (not a fixed 22px halo).
+ */
+const HIGHLIGHT_PAD = 4;
 
 function expandRadius(value: string, pad: number): string {
   const n = Number.parseFloat(value);
@@ -304,18 +307,6 @@ function sameRect(a: Rect | null, b: Rect | null) {
   if (a === b) return true;
   if (!a || !b) return false;
   return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.radius === b.radius;
-}
-
-/** Expand an already-measured 4-corner radius string by `extra` px (for a concentric outer ring). */
-function bumpRadius(radius: string, extra: number): string {
-  return radius
-    .split(/\s+/)
-    .map((part) => {
-      if (part.endsWith("%")) return part;
-      const n = Number.parseFloat(part);
-      return Number.isFinite(n) ? `${n + extra}px` : part;
-    })
-    .join(" ");
 }
 
 export function CoachMarkOverlay({
@@ -471,7 +462,7 @@ export function CoachMarkOverlay({
       {/* veil with a hole: a huge shadow around the target (never steals taps) */}
       <div
         aria-hidden
-        className="pointer-events-none absolute transition-all duration-[450ms] ease-[cubic-bezier(.2,.9,.3,1.1)]"
+        className="pointer-events-none absolute transition-[left,top,width,height,border-radius] duration-[450ms] ease-[cubic-bezier(.2,.9,.3,1.1)]"
         style={{
           left: target.x,
           top: target.y,
@@ -481,22 +472,15 @@ export function CoachMarkOverlay({
           boxShadow: "0 0 0 200vmax rgba(0,0,0,0.66)",
         }}
       />
-      {/* Driver.js-style rings: glued to the target frame (no scale balloon). Strong opacity pulse. */}
+      {/*
+        Expanding rings motif (early tour style), improved:
+        - outer shell matches target rect + real border-radius (concentric, no float)
+        - sharp static frame (no soft box-shadow halo)
+        - two staggered scale-out rings grow from the same center
+      */}
       <div
         aria-hidden
-        className="coach-pulse-ring2 pointer-events-none absolute border-2 transition-all duration-[450ms]"
-        style={{
-          left: target.x - 3,
-          top: target.y - 3,
-          width: target.w + 6,
-          height: target.h + 6,
-          borderRadius: bumpRadius(target.radius, 3),
-          borderColor: `${accent}b3`,
-        }}
-      />
-      <div
-        aria-hidden
-        className="coach-pulse pointer-events-none absolute border-[3.5px] border-white transition-all duration-[450ms]"
+        className="pointer-events-none absolute transition-[left,top,width,height,border-radius] duration-[450ms] ease-[cubic-bezier(.2,.9,.3,1.1)]"
         style={
           {
             left: target.x,
@@ -507,7 +491,11 @@ export function CoachMarkOverlay({
             ["--coach-accent"]: accent,
           } as CSSProperties
         }
-      />
+      >
+        <div className="coach-spotlight-frame absolute inset-0" style={{ borderRadius: target.radius }} />
+        <div className="coach-pulse-ring coach-pulse-ring--a absolute inset-0" style={{ borderRadius: target.radius }} />
+        <div className="coach-pulse-ring coach-pulse-ring--b absolute inset-0" style={{ borderRadius: target.radius }} />
+      </div>
       <div
         ref={bubbleRef}
         key={step.id}
