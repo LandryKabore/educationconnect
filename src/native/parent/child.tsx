@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftRight, Check, Circle, Users } from "lucide-react";
@@ -66,11 +66,15 @@ export function useSelectedChildId(): [string | null, (id: string) => void] {
 }
 
 /** Sticky bar of parent screens: every child as a button, the one shown in solid teal. */
+/** Height of ChildSwitcherBar below the 52 px native top bar (label + chips). */
+export const CHILD_SWITCHER_STICKY_H = 96;
+
 export function ChildSwitcherBar({ kids, selectedId, onSelect }: { kids: ParentChild[]; selectedId: string; onSelect: (id: string) => void }) {
   const cols = Math.max(1, Math.min(kids.length, 3));
   return (
     <div
-      className="sticky top-0 z-20 -mx-4 mb-4 space-y-2 border-b border-[#e2e8f0] bg-white px-4 py-2.5 dark:border-[var(--border)] dark:bg-[var(--surface)]"
+      // Sit under the 52 px native bar; keep above in-page sticky filters (Notes tabs…).
+      className="sticky top-[52px] z-[25] -mx-4 mb-4 space-y-2 border-b border-[#e2e8f0] bg-white px-4 py-2.5 dark:border-[var(--border)] dark:bg-[var(--surface)]"
       {...coachTarget("child.switcher")}
     >
       <div className="flex items-center gap-1.5">
@@ -138,21 +142,26 @@ export function ParentChildScreen({ page, children: content }: { page: string; c
   }
   if (!ctx) return <EmptyCard text="Accès non autorisé à cet élève." />;
 
+  const multi = kids.length > 1;
   return (
     <ChildViewContext.Provider value={ctx}>
-      {kids.length > 1 ? (
-        <ChildSwitcherBar
-          kids={kids}
-          selectedId={child!.id}
-          onSelect={(next) => {
-            if (next === child!.id) return;
-            setSwitches((n) => n + 1);
-            writeSelectedChild(next);
-            navigate(`/enfants/${next}/${page}`, { replace: true });
-          }}
-        />
-      ) : null}
-      {content}
+      <div
+        style={multi ? ({ ["--parent-child-bar" as string]: `${CHILD_SWITCHER_STICKY_H}px` } as CSSProperties) : undefined}
+      >
+        {multi ? (
+          <ChildSwitcherBar
+            kids={kids}
+            selectedId={child!.id}
+            onSelect={(next) => {
+              if (next === child!.id) return;
+              setSwitches((n) => n + 1);
+              writeSelectedChild(next);
+              navigate(`/enfants/${next}/${page}`, { replace: true });
+            }}
+          />
+        ) : null}
+        {content}
+      </div>
     </ChildViewContext.Provider>
   );
 }

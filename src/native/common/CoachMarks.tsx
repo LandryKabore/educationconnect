@@ -67,17 +67,31 @@ export function useTabTour(key: string, catalog: CoachMarkStep[] | (() => CoachM
   const start = useCallback(() => {
     const all = typeof catalogRef.current === "function" ? catalogRef.current() : catalogRef.current;
     const shown = all.filter((s) => visible(findTarget(s.id)));
-    if (shown.length === 0) return;
+    if (shown.length === 0) {
+      // Targets not painted yet (slow data / skeleton): let autoStart retry.
+      scheduled.current = false;
+      return false;
+    }
     setSteps(shown);
     setIndex(0);
     setShowing(true);
+    return true;
   }, []);
 
-  /** First visit only: waits for the screen to settle (900 ms), then runs the tour. */
+  /** First visit only: waits for the screen to settle, then runs the tour (retries if empty). */
   const autoStartOnce = useCallback(() => {
     if (tourDone(key) || scheduled.current) return;
     scheduled.current = true;
-    window.setTimeout(start, 900);
+    let attempt = 0;
+    const tryStart = () => {
+      if (tourDone(key)) return;
+      if (start()) return;
+      attempt += 1;
+      if (attempt >= 8) return;
+      scheduled.current = true;
+      window.setTimeout(tryStart, 700);
+    };
+    window.setTimeout(tryStart, 900);
   }, [key, start]);
 
   const finish = useCallback(() => {

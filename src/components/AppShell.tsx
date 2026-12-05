@@ -442,6 +442,11 @@ function buildNativeStudentGroups(): NavGroup[] {
 }
 
 /** Title shown in the Android top bar: label of the menu entry that matches the current page. */
+/** Remount key for native pages: ignore child id so parent tab tours survive switches. */
+function nativePageKey(pathname: string) {
+  return pathname.replace(/\/enfants\/[^/]+(?=\/|$)/g, "/enfants/:id");
+}
+
 function titleForPath(pathname: string, groups: NavGroup[]): string {
   let best: { label: string; len: number } | null = null;
   for (const item of groups.flatMap((g) => g.items)) {
@@ -1121,7 +1126,9 @@ export function AppShell() {
             resetKeys={[location.pathname, location.search]}
           >
             {native ? (
-              <div key={location.pathname} className="native-page-enter">
+              // Keep /enfants/:id/* stable across child switches so interactive
+              // tour steps (Notes, etc.) are not remounted mid-action.
+              <div key={nativePageKey(location.pathname)} className="native-page-enter">
                 <Outlet />
               </div>
             ) : (

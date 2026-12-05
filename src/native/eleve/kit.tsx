@@ -427,6 +427,6 @@ export function SectionTitle({ children, right }: { children: ReactNode; right?:
 export const SUBJECT_ROW =
   "rounded-[6px] border border-[#cbd5e1]/70 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]";
 
-/** Filters that stay under the top bar while the list scrolls (52 pt bar). */
+/** Filters that stay under the top bar (and parent child switcher when present). */
 export const STICKY_BAR =
-  "sticky top-[52px] z-20 -mx-4 bg-[#f3f6f9]/95 px-4 py-2 backdrop-blur dark:bg-[var(--bg)]/95";
+  "sticky z-20 -mx-4 bg-[#f3f6f9]/95 px-4 py-2 backdrop-blur dark:bg-[var(--bg)]/95 [top:calc(52px+var(--parent-child-bar,0px))]";
