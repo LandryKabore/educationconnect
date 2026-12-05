@@ -199,15 +199,61 @@ export function CoachMarkOverlay({
   const arrowX = Math.min(Math.max(target.x + target.w / 2 - left, 30), width - 30);
   const message = step.requiresAction && actionDone ? (step.doneMessage ?? step.message) : step.message;
 
+  // Interactive steps leave the spotlight hole open so the real control underneath
+  // stays tappable (e.g. parent « Changer d’enfant »). A full-screen catcher would
+  // swallow those taps — Suivant stays disabled and the UI never changes.
+  const holeOpen = waiting;
+
   return createPortal(
     <div
-      className={cn("fixed inset-0 z-[300] transition-opacity duration-200", appeared ? "opacity-100" : "opacity-0")}
+      className={cn(
+        "fixed inset-0 z-[300] transition-opacity duration-200",
+        appeared ? "opacity-100" : "opacity-0",
+        holeOpen && "pointer-events-none",
+      )}
       role="dialog"
       aria-modal="true"
       aria-label={`Guide : ${step.title}`}
     >
-      {/* veil with a hole: a huge shadow around the target */}
-      <button type="button" aria-hidden tabIndex={-1} className="absolute inset-0 cursor-default" onClick={next} />
+      {holeOpen ? (
+        <>
+          <button
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-auto absolute left-0 right-0 top-0 cursor-default"
+            style={{ height: Math.max(0, target.y) }}
+            onClick={next}
+          />
+          <button
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-auto absolute bottom-0 left-0 right-0 cursor-default"
+            style={{ top: target.y + target.h }}
+            onClick={next}
+          />
+          <button
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-auto absolute left-0 cursor-default"
+            style={{ top: target.y, width: Math.max(0, target.x), height: Math.max(0, target.h) }}
+            onClick={next}
+          />
+          <button
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            className="pointer-events-auto absolute cursor-default"
+            style={{ top: target.y, left: target.x + target.w, right: 0, height: Math.max(0, target.h) }}
+            onClick={next}
+          />
+        </>
+      ) : (
+        <button type="button" aria-hidden tabIndex={-1} className="absolute inset-0 cursor-default" onClick={next} />
+      )}
+      {/* veil with a hole: a huge shadow around the target (never steals taps) */}
       <div
         aria-hidden
         className="pointer-events-none absolute rounded-[22px] transition-all duration-[450ms] ease-[cubic-bezier(.2,.9,.3,1.1)]"
@@ -227,7 +273,7 @@ export function CoachMarkOverlay({
       <div
         ref={bubbleRef}
         key={step.id}
-        className="coach-bubble absolute rounded-[20px] bg-white p-4 shadow-[0_8px_36px_rgba(0,0,0,0.25)] dark:bg-[var(--surface)]"
+        className="coach-bubble pointer-events-auto absolute rounded-[20px] bg-white p-4 shadow-[0_8px_36px_rgba(0,0,0,0.25)] dark:bg-[var(--surface)]"
         style={{ left, top: bubbleTop, width }}
       >
         <span
