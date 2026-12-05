@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronLeft, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -158,6 +158,18 @@ function sameRect(a: Rect | null, b: Rect | null) {
   if (a === b) return true;
   if (!a || !b) return false;
   return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h && a.radius === b.radius;
+}
+
+/** Expand an already-measured 4-corner radius string by `extra` px (for a concentric outer ring). */
+function bumpRadius(radius: string, extra: number): string {
+  return radius
+    .split(/\s+/)
+    .map((part) => {
+      if (part.endsWith("%")) return part;
+      const n = Number.parseFloat(part);
+      return Number.isFinite(n) ? `${n + extra}px` : part;
+    })
+    .join(" ");
 }
 
 export function CoachMarkOverlay({
@@ -321,17 +333,32 @@ export function CoachMarkOverlay({
           boxShadow: "0 0 0 200vmax rgba(0,0,0,0.66)",
         }}
       />
-      {/* Driver.js-style ring: glued to the target frame, light opacity pulse (no scale balloon) */}
+      {/* Driver.js-style rings: glued to the target frame (no scale balloon). Strong opacity pulse. */}
       <div
         aria-hidden
-        className="coach-pulse pointer-events-none absolute border-2 border-white transition-all duration-[450ms]"
+        className="coach-pulse-ring2 pointer-events-none absolute border-2 transition-all duration-[450ms]"
         style={{
-          left: target.x,
-          top: target.y,
-          width: target.w,
-          height: target.h,
-          borderRadius: target.radius,
+          left: target.x - 3,
+          top: target.y - 3,
+          width: target.w + 6,
+          height: target.h + 6,
+          borderRadius: bumpRadius(target.radius, 3),
+          borderColor: `${accent}b3`,
         }}
+      />
+      <div
+        aria-hidden
+        className="coach-pulse pointer-events-none absolute border-[3.5px] border-white transition-all duration-[450ms]"
+        style={
+          {
+            left: target.x,
+            top: target.y,
+            width: target.w,
+            height: target.h,
+            borderRadius: target.radius,
+            ["--coach-accent"]: accent,
+          } as CSSProperties
+        }
       />
       <div
         ref={bubbleRef}
