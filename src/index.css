@@ -867,30 +867,38 @@ textarea {
 .no-scrollbar::-webkit-scrollbar{display:none}
 
 /* ---- guided tour (src/native/common/CoachMarks.tsx) ---- */
-/* Tight Driver.js-style outline: glued to the frame — strong opacity pulse, no scale balloon. */
-@keyframes coach-pulse {
-  0%, 100% {
-    opacity: 1;
-    border-color: #fff;
-    box-shadow:
-      0 0 0 0 color-mix(in srgb, var(--coach-accent, #0f766e) 55%, transparent),
-      0 0 10px 1px color-mix(in srgb, var(--coach-accent, #0f766e) 35%, transparent);
+/* Sharp frame hugging the target (no soft glow / blur halo). */
+.coach-spotlight-frame {
+  border: 2.5px solid #fff;
+  box-sizing: border-box;
+  opacity: 0.95;
+  pointer-events: none;
+}
+/* Expanding concentric rings (early motif): scale out from center, fade cleanly. */
+@keyframes coach-pulse-expand {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
   }
-  50% {
-    opacity: 0.18;
-    border-color: color-mix(in srgb, #fff 72%, var(--coach-accent, #0f766e));
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--coach-accent, #0f766e) 50%, transparent),
-      0 0 14px 2px color-mix(in srgb, #fff 40%, transparent);
+  70% {
+    opacity: 0.22;
+  }
+  100% {
+    transform: scale(1.16);
+    opacity: 0;
   }
 }
-.coach-pulse { animation: coach-pulse 1.25s ease-in-out infinite; }
-/* Soft second ring, counter-phase, stays concentric (~+3px). */
-@keyframes coach-pulse-ring2 {
-  0%, 100% { opacity: 0.15; }
-  50% { opacity: 0.85; }
+.coach-pulse-ring {
+  border: 2.5px solid color-mix(in srgb, #fff 88%, var(--coach-accent, #0f766e));
+  box-sizing: border-box;
+  pointer-events: none;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  animation: coach-pulse-expand 2s cubic-bezier(0.22, 0.7, 0.35, 1) infinite;
 }
-.coach-pulse-ring2 { animation: coach-pulse-ring2 1.25s ease-in-out infinite; }
+.coach-pulse-ring--b {
+  animation-delay: 1s;
+}
 @keyframes coach-bubble-in {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
@@ -898,7 +906,7 @@ textarea {
 .coach-bubble { animation: coach-bubble-in 0.25s ease-out; }
 .dark .coach-bubble { --coach-bubble: var(--surface); }
 @media (prefers-reduced-motion: reduce) {
-  .coach-pulse, .coach-pulse-ring2, .coach-bubble { animation: none; }
-  .coach-pulse { opacity: 1; }
-  .coach-pulse-ring2 { opacity: 0.45; }
+  .coach-pulse-ring, .coach-bubble { animation: none; }
+  .coach-pulse-ring { opacity: 0; }
+  .coach-spotlight-frame { opacity: 1; }
 }
