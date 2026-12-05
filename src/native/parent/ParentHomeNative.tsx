@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -182,15 +182,15 @@ export function ParentHomeNative() {
   const ready = !childrenLoading;
 
   // tour (the « Changer d’enfant » step waits until the parent really uses the bar)
-  const switches = useRef(0);
+  const [switches, setSwitches] = useState(0);
   const base = useRef<number | null>(null);
   const switcher = useRef<CoachMarkStep>({ id: "child.switcher", icon: <ArrowLeftRight />, title: "Changer d’enfant", message: "Vous avez plusieurs enfants. Essayez maintenant : touchez le prénom d’un autre enfant dans la barre en haut.", requiresAction: true });
   switcher.current.doneMessage = selected
     ? `Voilà ! Toute la page affiche maintenant le suivi ${deName(selected.firstName)}. Le bouton plein, en haut, montre toujours l’enfant affiché.`
     : "Voilà ! Toute la page affiche maintenant le suivi de cet enfant. Le bouton plein, en haut, montre toujours l’enfant affiché.";
-  const tour = useTabTour("parentHome.v3", () => tourSteps(children.length, switcher.current), { actionDone: base.current != null && switches.current > base.current });
+  const tour = useTabTour("parentHome.v3", () => tourSteps(children.length, switcher.current), { actionDone: base.current != null && switches > base.current });
   if (!tour.showing) base.current = null;
-  else if (base.current == null) base.current = switches.current;
+  else if (base.current == null) base.current = switches;
   useEffect(() => {
     if (ready && (children.length === 0 || home)) tour.autoStartOnce();
   }, [ready, children.length, home, tour]);
@@ -224,7 +224,7 @@ export function ParentHomeNative() {
           selectedId={selected.id}
           onSelect={(id) => {
             if (id === selected.id) return;
-            switches.current += 1;
+            setSwitches((n) => n + 1);
             setSelected(id);
           }}
         />
