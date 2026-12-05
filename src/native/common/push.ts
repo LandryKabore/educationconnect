@@ -8,7 +8,8 @@ import { PushGuard } from "./pushGuard";
 /**
  * Push notifications of the Android app (iOS PushManager.swift), with @capacitor/push-notifications
  * (Firebase Cloud Messaging):
- *  - asks permission once after sign-in, registers this phone on the account
+ *  - does not ask for OS permission at sign-in (consent deferred);
+ *  - may register this phone only when permission is already granted
  *    (rpc ef_register_push_token, platform « android »);
  *  - unregisters it before signing out (rpc ef_unregister_push_token);
  *  - a tapped notification opens the exact screen (and item, see usePushFocus);
@@ -161,25 +162,22 @@ export async function refreshPushStatus(): Promise<PushStatus> {
   }
 }
 
-/** After sign-in: asks once (Android 13+ shows the question only while not refused), then registers. */
+/**
+ * Registers FCM only when the OS permission is already granted.
+ * Never calls requestPermissions — no system or in-app consent prompt.
+ */
 export async function requestAndRegisterPush() {
   if (!isAndroid()) return;
   await initPushListeners();
   const P = loadPlugin();
-  let status = await refreshPushStatus();
-  if (status === "prompt") {
-    const r = await P.requestPermissions().catch(() => ({ receive: "denied" as const }));
-    status = r.receive === "granted" ? "granted" : "denied";
-    patch({ status });
+  const status = await refreshPushStatus();
+  if (status !== "granted") return;
+  const configured = await isFirebasePushConfigured();
+  if (!configured) {
+    console.warn("[push] Firebase non configuré (google-services.json absent) — enregistrement FCM ignoré.");
+    return;
   }
-  if (status === "granted") {
-    const configured = await isFirebasePushConfigured();
-    if (!configured) {
-      console.warn("[push] Firebase non configuré (google-services.json absent) — enregistrement FCM ignoré.");
-      return;
-    }
-    await P.register().catch((e) => console.warn("[push] register", e));
-  }
+  await P.register().catch((e) => console.warn("[push] register", e));
 }
 
 /** Before signing out: this phone stops receiving the account's notifications. */

@@ -1,13 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell,
-  BellOff,
   BellRing,
   BookOpen,
   CalendarDays,
   ChartColumn,
-  ChevronRight,
-
   ClipboardList,
   FileBarChart,
   FileText,
@@ -29,7 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { CARD, EDU, T } from "./theme";
-import { refreshPushStatus, requestAndRegisterPush, usePushState } from "./push";
+import { refreshPushStatus, usePushState } from "./push";
 
 type Kind = { id: string; icon: ReactNode; title: string; detail: string; defaultOn: boolean };
 const i = (C: typeof Bell) => <C className="h-4 w-4" />;
@@ -88,13 +85,6 @@ export const PUSH_KINDS: Record<"student" | "parent" | "teacher" | "school_admin
   ],
 };
 
-const DISABLED_HINT: Record<string, string> = {
-  parent: "Activez-les dans Paramètres pour être prévenu des notes et absences.",
-  teacher: "Activez-les dans Paramètres pour être prévenu des appels et des messages.",
-  school_admin: "Activez-les dans Paramètres pour être prévenu des évaluations à confirmer et des messages.",
-  student: "Active-les dans Paramètres pour recevoir tes notes et exercices.",
-};
-
 /** iOS-style switch, 44 px touch target. */
 export function EduSwitch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
@@ -121,7 +111,11 @@ export function EduSwitch({ checked, onChange, label }: { checked: boolean; onCh
   );
 }
 
-/** Profil « Notifications »: what this person receives (ef_push_prefs). Android app only. */
+/**
+ * Profil « Notifications »: what this person receives (ef_push_prefs). Android app only.
+ * Kept for a later push setup pass — not mounted while consent is deferred
+ * (no OS permission ask, no « activer les notifications » CTA).
+ */
 export function PushPrefsCard() {
   const { user, role } = useAuth();
   const { status } = usePushState();
@@ -151,20 +145,6 @@ export function PushPrefsCard() {
   return (
     <section className={cn(CARD, "p-4")} data-coach="prof.push">
       <p className={cn("pb-1.5 text-[17px] font-semibold", T.ink)}>Notifications</p>
-      {status === "denied" ? (
-        <button
-          type="button"
-          onClick={() => void requestAndRegisterPush()}
-          className="mb-1.5 flex w-full items-center gap-[10px] rounded-[6px] bg-[#d4372e]/[0.08] p-[10px] text-left dark:bg-rose-500/15"
-        >
-          <BellOff className="h-5 w-5 shrink-0 text-[#d4372e] dark:text-rose-300" />
-          <span className="min-w-0 flex-1">
-            <span className={cn("block text-[15px] font-semibold", T.ink)}>Notifications désactivées</span>
-            <span className={cn("block text-[12px]", T.muted)}>{DISABLED_HINT[role ?? "student"]}</span>
-          </span>
-          <ChevronRight className={cn("h-4 w-4", T.subtle)} strokeWidth={3} />
-        </button>
-      ) : null}
       <div className="divide-y divide-[#e2e8f0] dark:divide-[var(--border)]">
         {kinds.map((k) => (
           <div key={k.id} className="flex items-center gap-3 py-1.5">

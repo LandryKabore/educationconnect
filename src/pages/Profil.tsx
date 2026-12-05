@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { AtSign, CheckCircle2, ChartColumn, GraduationCap, HelpCircle, IdCard, Lock, LogOut, Moon, PenSquare, School, SquareUser, Sun } from "lucide-react";
 import { isNativeApp } from "@/lib/platform";
-import { EduSwitch, PushPrefsCard, TourHelpButton, coachTarget, useTabTour, tuVous, type CoachMarkStep } from "@/native/common";
+import { EduSwitch, TourHelpButton, coachTarget, useTabTour, tuVous, type CoachMarkStep } from "@/native/common";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -394,7 +394,7 @@ export default function Profil() {
             </div>
           </section>
 
-          <PushPrefsCard />
+          {/* PushPrefsCard deferred: no notification consent / prefs UI until push is configured later. */}
 
           <button
             type="button"
