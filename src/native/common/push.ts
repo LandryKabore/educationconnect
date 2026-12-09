@@ -123,20 +123,26 @@ export function onForegroundPush(fn: typeof foregroundHandler) {
 export function initPushListeners(): Promise<void> {
   if (!isAndroid()) return Promise.resolve();
   listenersReady ??= (async () => {
-    const P = loadPlugin();
-    handles.push(
-      await P.addListener("registration", (t) => {
-        patch({ token: t.value });
-        void uploadToken(t.value);
-      }),
-      await P.addListener("registrationError", (e) => console.warn("[push] registration failed", e)),
-      await P.addListener("pushNotificationActionPerformed", (a) => onTap(a.notification.data as Record<string, unknown>)),
-      await P.addListener("pushNotificationReceived", (n) =>
-        foregroundHandler?.(n.title ?? "EduFaso", n.body ?? "", (n.data ?? {}) as Record<string, unknown>),
-      ),
-    );
-    // one channel, high importance: heads-up like the iOS banner
-    await P.createChannel({ id: "edufaso", name: "EduFaso", description: "Notes, messages, annonces…", importance: 4, visibility: 1 }).catch(() => {});
+    try {
+      const P = loadPlugin();
+      handles.push(
+        await P.addListener("registration", (t) => {
+          patch({ token: t.value });
+          void uploadToken(t.value);
+        }),
+        await P.addListener("registrationError", (e) => console.warn("[push] registration failed", e)),
+        await P.addListener("pushNotificationActionPerformed", (a) => onTap(a.notification.data as Record<string, unknown>)),
+        await P.addListener("pushNotificationReceived", (n) =>
+          foregroundHandler?.(n.title ?? "EduFaso", n.body ?? "", (n.data ?? {}) as Record<string, unknown>),
+        ),
+      );
+      // one channel, high importance: heads-up like the iOS banner
+      await P.createChannel({ id: "edufaso", name: "EduFaso", description: "Notes, messages, annonces…", importance: 4, visibility: 1 }).catch(() => {});
+    } catch (e) {
+      // Web / QA stub / missing native bridge: plugin may report "not implemented".
+      console.warn("[push] init listeners skipped", e);
+      patch({ status: "unsupported" });
+    }
   })();
   return listenersReady;
 }

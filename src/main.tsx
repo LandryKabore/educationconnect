@@ -7,9 +7,12 @@ import { AppToaster } from "@/components/AppToaster";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import App from "@/App";
 import { recordClientError } from "@/lib/errorBuffer";
-import { isNativeApp } from "@/lib/platform";
+import { applyQaNativeAndroidStub, isNativeApp } from "@/lib/platform";
 import "@/i18n";
 import "./index.css";
+
+// Must run before isNativeApp()/Capacitor platform reads (cloud QA without KVM).
+applyQaNativeAndroidStub();
 
 const queryClient = new QueryClient({
   defaultOptions: {
