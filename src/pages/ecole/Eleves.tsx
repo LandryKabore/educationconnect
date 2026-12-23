@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { appBaseUrl } from "@/lib/config";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -42,17 +43,8 @@ import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Pagination } from "@/components/Pagination";
 import { RowMenu } from "@/components/RowMenu";
 import { BulkBar } from "@/components/BulkBar";
-import {
-  Badge,
-  Button,
-  Card,
-  DateInputFr,
-  EmptyState,
-  Input,
-  Label,
-  PageHeader,
-  Select,
-} from "@/components/ui";
+import { Badge, Button, Card, DateInputFr, EmptyState, Input, Label, Select } from "@/components/ui";
+import { PageBanner } from "@/components/PageBanner";
 
 interface CreateResult {
   username: string;
@@ -448,7 +440,7 @@ export default function Eleves() {
             schoolId,
             redirectTo:
               typeof window !== "undefined"
-                ? `${window.location.origin}/premiere-connexion`
+                ? `${appBaseUrl()}/premiere-connexion`
                 : undefined,
           },
         },
@@ -903,7 +895,7 @@ export default function Eleves() {
   return (
     <div>
       <SetupGuideBar />
-      <PageHeader
+      <PageBanner
         title="Élèves"
         subtitle="Comptes, identifiants, anciens élèves et import CSV / Excel"
         actions={

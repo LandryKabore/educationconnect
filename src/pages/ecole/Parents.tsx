@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { appBaseUrl } from "@/lib/config";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -29,16 +30,8 @@ import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Pagination } from "@/components/Pagination";
 import { RowMenu } from "@/components/RowMenu";
 import { BulkBar } from "@/components/BulkBar";
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  Label,
-  PageHeader,
-  Select,
-} from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Input, Label, Select } from "@/components/ui";
+import { PageBanner } from "@/components/PageBanner";
 
 interface CreateResult {
   username: string;
@@ -225,7 +218,7 @@ export default function Parents() {
     const { generateFichesFamillePdf } = await import("@/lib/pdfFichesFamille");
     const doc = generateFichesFamillePdf({
       schoolName: schools.find((x) => x.id === schoolId)?.name ?? "École",
-      appUrl: window.location.origin,
+      appUrl: appBaseUrl(),
       fiches,
     });
     doc.save(`fiches-famille-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -269,7 +262,7 @@ export default function Parents() {
             action,
             userId: parent.id,
             schoolId,
-            redirectTo: `${window.location.origin}/premiere-connexion`,
+            redirectTo: `${appBaseUrl()}/premiere-connexion`,
           },
         },
       );
@@ -487,7 +480,7 @@ export default function Parents() {
   return (
     <div>
       <SetupGuideBar />
-      <PageHeader
+      <PageBanner
         title="Parents"
         subtitle="Comptes, identifiants et liaison avec les élèves"
         actions={

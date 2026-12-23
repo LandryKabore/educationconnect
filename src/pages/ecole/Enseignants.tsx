@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { appBaseUrl } from "@/lib/config";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Download, KeyRound, Link2 } from "lucide-react";
@@ -26,15 +27,8 @@ import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Pagination } from "@/components/Pagination";
 import { RowMenu } from "@/components/RowMenu";
 import { BulkBar } from "@/components/BulkBar";
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  Input,
-  Label,
-  PageHeader,
-} from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Input, Label } from "@/components/ui";
+import { PageBanner } from "@/components/PageBanner";
 
 type TeacherCredential = {
   username: string;
@@ -308,7 +302,7 @@ export default function Enseignants() {
             action,
             userId: teacher.id,
             schoolId,
-            redirectTo: `${window.location.origin}/premiere-connexion`,
+            redirectTo: `${appBaseUrl()}/premiere-connexion`,
           },
         },
       );
@@ -844,7 +838,7 @@ export default function Enseignants() {
           if (pendingRemove) await removeAssignment(pendingRemove);
         }}
       />
-      <PageHeader
+      <PageBanner
         title="Enseignants"
         subtitle="Comptes, identifiants et affectations par enseignant"
         actions={
