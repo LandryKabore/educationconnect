@@ -1,11 +1,12 @@
 name: Web app for edufaso.lovable.app/app
 
-# Every push builds the web app for the /app/ folder and stores the files on the « web-app » branch.
+# Every push to main or design/student-home-web builds the web app for the /app/ folder and stores
+# the files on the « web-app » branch; the latest push of either wins.
 # The website (edufaso.lovable.app) serves /app/ straight from that branch, so a new version
 # reaches people within a few minutes, with nothing to publish by hand.
 on:
   push:
-    branches: [design/student-home-web]
+    branches: [main, design/student-home-web]
   workflow_dispatch:
 
 permissions:
