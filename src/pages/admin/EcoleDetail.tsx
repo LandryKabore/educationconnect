@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft, Building2, Copy, Pencil, RefreshCw, UserCog } from "lucide-react";
+import { ArrowLeft, Building2, Copy, Pencil, RefreshCw, UserCog, XCircle } from "lucide-react";
 import { AdminCardHeader, AdminPageHeader } from "@/components/admin/AdminKit";
 import { WEBSITE_URL } from "@/lib/config";
 import { supabase } from "@/lib/supabase";
@@ -137,6 +137,29 @@ export default function EcoleDetail() {
   const copyPendingLink = async (token: string) => {
     await navigator.clipboard.writeText(inviteLinkFor(token));
     toast.success("Lien d'invitation copié — envoyez-le à la personne");
+  };
+
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
+
+  // The link stops working at once: accepter-invitation refuses a cancelled invitation.
+  const cancelPendingInvite = async (inv: PendingInvite) => {
+    const who = fullName(inv.first_name, inv.last_name) || inv.email;
+    if (!window.confirm(`Annuler l'invitation de ${who} ?\nLe lien envoyé ne fonctionnera plus.`)) return;
+    setCancellingId(inv.id);
+    try {
+      const { data, error } = await supabase.functions.invoke("support-user-action", {
+        body: { action: "cancel_invite", inviteId: inv.id },
+      });
+      if (error) throw error;
+      const res = data as { error?: string };
+      if (res?.error) throw new Error(res.error);
+      toast.success("Invitation annulée");
+      void qc.invalidateQueries({ queryKey: ["ecole-invites", id] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Annulation impossible");
+    } finally {
+      setCancellingId(null);
+    }
   };
 
   const resendPendingInvite = async (inv: PendingInvite) => {
@@ -533,6 +556,16 @@ export default function EcoleDetail() {
                       >
                         <Copy className="h-4 w-4" />
                         Copier le lien
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={cancellingId === inv.id}
+                        onClick={() => void cancelPendingInvite(inv)}
+                      >
+                        <XCircle className="h-4 w-4" />
+                        {cancellingId === inv.id ? "Annulation…" : "Annuler"}
                       </Button>
                     </div>
                   </li>
