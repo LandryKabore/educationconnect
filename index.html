@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/app/favicon.png" />
+    <link rel="apple-touch-icon" href="/app/icons/icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="description" content="EduFaso — système de gestion scolaire" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Lato:ital,wght@0,400;0,700;0,900;1,400&family=Special+Elite&display=swap"
+      rel="stylesheet"
+    />
+    <title>EduFaso</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("edufaso-theme");
+          if (t === "dark") document.documentElement.classList.add("dark");
+          else document.documentElement.classList.remove("dark");
+        } catch (e) {}
+      })();
+    </script>
+    <script type="module" crossorigin src="/app/assets/index-BpwLlU7o.js"></script>
+    <link rel="modulepreload" crossorigin href="/app/assets/rolldown-runtime-QTnfLwEv.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/preload-helper-kNmmqUCw.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/chunk-KS7C4IRE-CTH98ADr.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/dist-83NX0s_t.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/AuthContext-DAkyGknP.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/useQuery-CmiOv1rM.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/ui-Dj5_ISCf.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/x-CQpS9zDC.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/endOfMonth-CXHC--HS.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/typeof-B5XbjTb1.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/config-DoiO3HTF.js">
+    <link rel="modulepreload" crossorigin href="/app/assets/xlsx-BPcrBOd_.js">
+    <link rel="stylesheet" crossorigin href="/app/assets/index-DqeQaXmd.css">
+  <link rel="manifest" href="/app/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/app/registerSW.js"></script></head>
+  <body>
+    <div id="root">
+      <div
+        id="boot-fallback"
+        style="font-family: system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; padding: 1.5rem; background: #0f172a; color: #e2e8f0;"
+      >
+        <img
+          src="/app/edufaso-logo.png"
+          alt="EduFaso"
+          width="128"
+          height="128"
+          style="border-radius: 1rem; max-width: 8rem; height: auto;"
+        />
+        <p style="margin: 0; font-size: 0.95rem;">Chargement d’EduFaso…</p>
+      </div>
+    </div>
+  </body>
+</html>

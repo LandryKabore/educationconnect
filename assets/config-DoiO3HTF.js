@@ -1,0 +1,1 @@
+var e=`https://github.com/LandryKabore/educationconnect/releases/latest/download`,t=`${e}/EduFaso-Windows.exe`,n=`${e}/EduFaso-Mac.dmg`;function r(){return`${window.location.origin}${`/app/`.replace(/^\.\/?$/,``).replace(/\/$/,``)}`}export{t as n,r,n as t};
