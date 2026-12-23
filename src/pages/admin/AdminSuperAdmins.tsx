@@ -185,9 +185,9 @@ export default function AdminSuperAdmins() {
           </form>
 
           {emailMessage ? (
-            <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
-              <p className="font-semibold text-emerald-950">Message d'invitation</p>
-              <pre className="whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800">
+            <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 p-4 text-sm">
+              <p className="font-semibold text-emerald-950 dark:text-emerald-200">Message d'invitation</p>
+              <pre className="whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800 dark:bg-slate-950/60 dark:text-slate-100">
                 {emailMessage}
               </pre>
               <Button type="button" variant="outline" size="sm" onClick={() => void copyMessage()}>

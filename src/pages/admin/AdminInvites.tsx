@@ -241,9 +241,9 @@ export default function AdminInvites() {
       </div>
 
       {emailMessage ? (
-        <Card className="mb-4 border-emerald-200 bg-emerald-50">
-          <p className="mb-2 text-sm font-semibold text-emerald-950">Message d'invitation</p>
-          <pre className="whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800">
+        <Card className="mb-4 border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40">
+          <p className="mb-2 text-sm font-semibold text-emerald-950 dark:text-emerald-200">Message d'invitation</p>
+          <pre className="whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800 dark:bg-slate-950/60 dark:text-slate-100">
             {emailMessage}
           </pre>
           <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => void copyMessage()}>

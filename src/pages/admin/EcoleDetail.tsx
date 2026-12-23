@@ -616,11 +616,11 @@ export default function EcoleDetail() {
           </form>
 
           {inviteUrl ? (
-            <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
+            <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 p-4 text-sm text-emerald-950 dark:text-emerald-100">
               <div>
                 <p className="font-semibold">Message d'invitation EduFaso</p>
                 {emailMessage ? (
-                  <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800">
+                  <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800 dark:bg-slate-950/60 dark:text-slate-100">
                     {emailMessage}
                   </pre>
                 ) : (
