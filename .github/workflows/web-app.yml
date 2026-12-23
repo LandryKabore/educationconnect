@@ -1,0 +1,54 @@
+name: Web app for edufaso.lovable.app/app
+
+# Every push builds the web app for the /app/ folder and stores the files on the « web-app » branch.
+# The website (edufaso.lovable.app) serves /app/ straight from that branch, so a new version
+# reaches people within a few minutes, with nothing to publish by hand.
+on:
+  push:
+    branches: [design/student-home-web]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Build for /app/
+        env:
+          APP_BASE: /app/
+          VITE_SUPABASE_PROJECT_ID: hbfjtsxzueftoiryzhxh
+          VITE_SUPABASE_URL: https://hbfjtsxzueftoiryzhxh.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhiZmp0c3h6dWVmdG9pcnl6aHhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxNDk3MzMsImV4cCI6MjA5OTcyNTczM30.73yYUv5M5WpTzxDGm3KcLAtrsUDuv9SzOkYtwfYpfS4
+        run: npm run build
+      # index.html keeps "./" links for Electron; under /app/ every page needs absolute links.
+      - name: Absolute links
+        run: sed -i 's#="\./#="/app/#g' dist/index.html
+      - name: Store on the web-app branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          if git clone --quiet --depth 1 --branch web-app "$url" out; then :; else
+            git init --quiet out && git -C out checkout --quiet --orphan web-app && git -C out remote add origin "$url"
+          fi
+          find out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R dist/. out/
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit --quiet -m "Web app ${GITHUB_SHA::7}"
+          git push --quiet origin web-app
