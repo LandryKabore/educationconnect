@@ -1,0 +1,90 @@
+<!--
+  EduFaso « Invite user » email (Supabase › Authentication › Email Templates › Invite user).
+  Subject: Votre invitation EduFaso
+  Data comes from inviter-admin (first_name, role_label, school_name, invite_url, invite_token).
+-->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Votre invitation EduFaso</title>
+</head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+<div style="display:none;max-height:0;overflow:hidden;">Choisissez votre mot de passe pour activer votre compte EduFaso.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f5f9;">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+
+  <!-- Teal header -->
+  <tr><td style="background:#0f766e;background-image:linear-gradient(135deg,#115e59,#0f766e 55%,#0d9488);padding:28px 32px 26px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td style="background:#ffffff;border-radius:6px;padding:6px 8px;"><img src="https://edufaso.lovable.app/edufaso-logo.png" width="48" height="40" alt="EduFaso" style="display:block;border:0;"></td>
+    </tr></table>
+    <p style="margin:20px 0 0;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#ccfbf1;">Invitation{{ if .Data.school_name }} · {{ .Data.school_name }}{{ end }}</p>
+    <p style="margin:6px 0 0;font-size:26px;line-height:32px;font-weight:700;color:#ffffff;">Bienvenue sur EduFaso</p>
+  </td></tr>
+  <!-- Burkina flag stripe -->
+  <tr><td style="font-size:0;line-height:0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td width="33%" height="5" style="background:#d4372e;"></td>
+      <td width="34%" height="5" style="background:#efac42;"></td>
+      <td width="33%" height="5" style="background:#4b8f4a;"></td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Body -->
+  <tr><td style="padding:32px;">
+    <p style="margin:0;font-size:17px;font-weight:700;">Bonjour {{ if .Data.first_name }}{{ .Data.first_name }}{{ else }}et bienvenue{{ end }},</p>
+    <p style="margin:10px 0 0;font-size:15px;line-height:23px;color:#334155;">
+      Vous êtes invité(e) à rejoindre EduFaso, le système de gestion scolaire de votre établissement : notes, présences, devoirs et messages au même endroit.
+    </p>
+
+    <!-- Invitation card -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;">
+      <tr><td style="padding:16px 18px;">
+        <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#64748b;">Votre accès</p>
+        <p style="margin:8px 0 0;font-size:15px;line-height:22px;"><span style="color:#64748b;">Rôle :</span> <strong>{{ if .Data.role_label }}{{ .Data.role_label }}{{ else }}Administrateur d’école{{ end }}</strong></p>
+        {{ if .Data.school_name }}<p style="margin:4px 0 0;font-size:15px;line-height:22px;"><span style="color:#64748b;">École :</span> <strong>{{ .Data.school_name }}</strong></p>{{ end }}
+        <p style="margin:4px 0 0;font-size:15px;line-height:22px;"><span style="color:#64748b;">E-mail :</span> <strong>{{ .Email }}</strong></p>
+      </td></tr>
+    </table>
+
+    <!-- Button -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;">
+      <tr><td align="center" style="background:#0f766e;border-radius:6px;">
+        <a href="{{ if .Data.invite_url }}{{ .Data.invite_url }}{{ else }}https://edufaso.lovable.app/invitation?token={{ .Data.invite_token }}{{ end }}" style="display:block;padding:15px 20px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;">Créer mon compte</a>
+      </td></tr>
+    </table>
+    <p style="margin:12px 0 0;text-align:center;font-size:13px;color:#64748b;">Il ne vous reste qu’à choisir votre mot de passe. Le lien expire dans 7 jours.</p>
+
+    <!-- Steps -->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;border-top:1px solid #e2e8f0;">
+      <tr><td style="padding-top:20px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+          <tr><td valign="top" style="padding:0 12px 12px 0;"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:#ccfbf1;color:#115e59;font-size:13px;font-weight:700;">1</span></td>
+              <td valign="top" style="padding:3px 0 12px;font-size:14px;color:#334155;">Cliquez sur « Créer mon compte ».</td></tr>
+          <tr><td valign="top" style="padding:0 12px 12px 0;"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:#ccfbf1;color:#115e59;font-size:13px;font-weight:700;">2</span></td>
+              <td valign="top" style="padding:3px 0 12px;font-size:14px;color:#334155;">Choisissez un mot de passe (au moins 6 caractères).</td></tr>
+          <tr><td valign="top" style="padding:0 12px 0 0;"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:#ccfbf1;color:#115e59;font-size:13px;font-weight:700;">3</span></td>
+              <td valign="top" style="padding:3px 0 0;font-size:14px;color:#334155;">Connectez-vous avec votre e-mail, sur ordinateur ou téléphone.</td></tr>
+        </table>
+      </td></tr>
+    </table>
+
+    <p style="margin:24px 0 0;font-size:12px;line-height:18px;color:#94a3b8;">Le bouton ne fonctionne pas ? Copiez ce lien dans votre navigateur :<br>
+      <a href="{{ if .Data.invite_url }}{{ .Data.invite_url }}{{ else }}https://edufaso.lovable.app/invitation?token={{ .Data.invite_token }}{{ end }}" style="color:#0f766e;word-break:break-all;">{{ if .Data.invite_url }}{{ .Data.invite_url }}{{ else }}https://edufaso.lovable.app/invitation?token={{ .Data.invite_token }}{{ end }}</a></p>
+  </td></tr>
+
+  <!-- Footer -->
+  <tr><td style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 32px;">
+    <p style="margin:0;font-size:12px;line-height:18px;color:#64748b;">Vous n’attendiez pas cette invitation ? Vous pouvez ignorer cet e-mail.</p>
+    <p style="margin:6px 0 0;font-size:12px;color:#94a3b8;">EduFaso · Burkina Faso · <a href="https://edufaso.lovable.app" style="color:#0f766e;text-decoration:none;">edufaso.lovable.app</a></p>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>
