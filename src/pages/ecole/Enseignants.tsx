@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { appBaseUrl } from "@/lib/config";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Download, KeyRound, Link2 } from "lucide-react";
@@ -301,7 +302,7 @@ export default function Enseignants() {
             action,
             userId: teacher.id,
             schoolId,
-            redirectTo: `${window.location.origin}/premiere-connexion`,
+            redirectTo: `${appBaseUrl()}/premiere-connexion`,
           },
         },
       );

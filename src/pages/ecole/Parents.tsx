@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { appBaseUrl } from "@/lib/config";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -217,7 +218,7 @@ export default function Parents() {
     const { generateFichesFamillePdf } = await import("@/lib/pdfFichesFamille");
     const doc = generateFichesFamillePdf({
       schoolName: schools.find((x) => x.id === schoolId)?.name ?? "École",
-      appUrl: window.location.origin,
+      appUrl: appBaseUrl(),
       fiches,
     });
     doc.save(`fiches-famille-${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -261,7 +262,7 @@ export default function Parents() {
             action,
             userId: parent.id,
             schoolId,
-            redirectTo: `${window.location.origin}/premiere-connexion`,
+            redirectTo: `${appBaseUrl()}/premiere-connexion`,
           },
         },
       );

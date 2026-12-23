@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { APP_PUBLIC_URL, WEBSITE_URL } from "@/lib/config";
+import { APP_PUBLIC_URL, appBaseUrl } from "@/lib/config";
 import { toAuthEmail } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { Mail, School } from "lucide-react";
@@ -10,7 +10,7 @@ import { Button, Input, Label } from "@/components/ui";
 
 function recoveryRedirectUrl() {
   const base =
-    (APP_PUBLIC_URL || WEBSITE_URL || window.location.origin).replace(/\/$/, "");
+    (APP_PUBLIC_URL || appBaseUrl()).replace(/\/$/, "");
   return `${base}/reinitialiser-mot-de-passe`;
 }
 

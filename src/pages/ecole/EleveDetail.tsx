@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { appBaseUrl } from "@/lib/config";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -606,7 +607,7 @@ export default function EleveDetail() {
           action,
           userId: id,
           schoolId,
-          redirectTo: `${window.location.origin}/premiere-connexion`,
+          redirectTo: `${appBaseUrl()}/premiere-connexion`,
         },
       });
       if (error) throw error;

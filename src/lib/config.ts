@@ -16,3 +16,8 @@ export const WINDOWS_DOWNLOAD_URL =
   (import.meta.env.VITE_WINDOWS_DOWNLOAD_URL as string | undefined) || `${RELEASES}/EduFaso-Windows.exe`;
 export const MAC_DOWNLOAD_URL =
   (import.meta.env.VITE_MAC_DOWNLOAD_URL as string | undefined) || `${RELEASES}/EduFaso-Mac.dmg`;
+
+/** This app's own address: origin + the folder it is served from (« /app » on the website, « » at a root). */
+export function appBaseUrl(): string {
+  return `${window.location.origin}${import.meta.env.BASE_URL.replace(/^\.\/?$/, "").replace(/\/$/, "")}`;
+}

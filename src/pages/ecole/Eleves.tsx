@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { appBaseUrl } from "@/lib/config";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -439,7 +440,7 @@ export default function Eleves() {
             schoolId,
             redirectTo:
               typeof window !== "undefined"
-                ? `${window.location.origin}/premiere-connexion`
+                ? `${appBaseUrl()}/premiere-connexion`
                 : undefined,
           },
         },
