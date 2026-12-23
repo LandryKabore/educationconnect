@@ -334,6 +334,8 @@ struct PlatformSchoolDetailView: View {
     @State private var inviteError: String?
     @State private var inviteResult: InviteResult?
     @State private var resendingId: String?
+    @State private var cancellingInvite: InviteRow?
+    @State private var cancelBusy = false
     @State private var pendingModule: SchoolModules.Module?
     @State private var busyModule: String?
     @State private var pendingPerm: PermChange?
@@ -412,6 +414,14 @@ struct PlatformSchoolDetailView: View {
             EduFormSheet(title: "Retirer cet administrateur ?", subtitle: a.name, primary: "Retirer", destructive: true,
                          onPrimary: { Task { await revoke(a) } }) {
                 Text("\(a.name.isEmpty ? "Cette personne" : a.name) n’aura plus accès à l’administration de l’école.")
+                    .font(.subheadline).foregroundStyle(EduTheme.ink)
+            }
+            .presentationDetents([.medium])
+        }
+        .sheet(item: $cancellingInvite) { inv in
+            EduFormSheet(title: "Annuler l’invitation ?", subtitle: inv.name.isEmpty ? inv.email : inv.name, primary: "Annuler l’invitation",
+                         busy: cancelBusy, destructive: true, onPrimary: { Task { await cancelInvite(inv) } }) {
+                Text("Le lien envoyé à \(inv.email) ne fonctionnera plus.")
                     .font(.subheadline).foregroundStyle(EduTheme.ink)
             }
             .presentationDetents([.medium])
@@ -536,6 +546,7 @@ struct PlatformSchoolDetailView: View {
                                 PlatformButton(title: "Copier le lien", icon: "doc.on.doc", outline: true) {
                                     Task { UIPasteboard.general.string = "\(await Platform.inviteSite())/invitation?token=\(inv.token)"; notice = "Lien d’invitation copié : envoyez-le à la personne." }
                                 }
+                                PlatformButton(title: "Annuler", icon: "xmark.circle", outline: true, danger: true) { cancellingInvite = inv }
                             }
                         }
                         .padding(10)
@@ -715,6 +726,24 @@ struct PlatformSchoolDetailView: View {
     }
 
     private struct InviteResponse: Decodable { let error: String?; let inviteUrl: String?; let emailMessage: String?; let emailSent: Bool? }
+
+    private struct CancelResponse: Decodable { let error: String? }
+
+    /// The link stops working at once: accepter-invitation refuses a cancelled invitation.
+    private func cancelInvite(_ inv: InviteRow) async {
+        cancelBusy = true
+        defer { cancelBusy = false }
+        do {
+            let res: CancelResponse = try await SupabaseManager.client.functions.invoke("support-user-action", options: FunctionInvokeOptions(body: ["action": "cancel_invite", "inviteId": inv.id]))
+            if let e = res.error { throw NSError(domain: "invite", code: 0, userInfo: [NSLocalizedDescriptionKey: e]) }
+            cancellingInvite = nil
+            notice = "Invitation annulée."
+            await load()
+        } catch {
+            cancellingInvite = nil
+            notice = "Annulation impossible : \(error.localizedDescription)"
+        }
+    }
 
     private func invite(first: String, last: String, email: String) async {
         sendingInvite = true
