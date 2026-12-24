@@ -2,17 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Check, Minus, Plus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { AcademicYear, ClassSection, Subject } from "@/lib/types";
 import { SetupGuideBar } from "@/components/SetupGuideBar";
 import { Modal } from "@/components/Modal";
-import { ClassColorDot } from "@/components/ClassColor";
-import {
-  CLASS_COLOR_SOFT,
-  CLASS_COLOR_SURFACE,
-  classColorVars,
-} from "@/lib/classColors";
 import { cn } from "@/lib/utils";
 import {
   SUBJECT_CATEGORIES,
@@ -43,52 +38,53 @@ function SubjectRow({
   onToggle: () => void;
   onCoefChange: (value: string) => void;
 }) {
+  const n = Number(coef) || 1;
+  const step = (d: number) => onCoefChange(String(Math.max(0.5, Math.round((n + d) * 2) / 2)));
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition",
-        checked ? "bg-brand-50" : "hover:bg-slate-100 dark:hover:bg-[var(--surface-2)]",
+        "flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm transition",
+        checked
+          ? "border-brand-600 bg-brand-50 dark:bg-emerald-950/30"
+          : "border-slate-200 bg-white hover:border-brand-600 dark:border-[var(--border)] dark:bg-[var(--surface)]",
       )}
     >
-      <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
-        <input
-          type="checkbox"
-          className="h-4 w-4 shrink-0 rounded border-slate-300 text-brand-700 focus:ring-brand-500"
-          checked={checked}
-          onChange={onToggle}
-        />
-        <span className="min-w-0 flex-1 font-medium leading-snug">
-          {subject.name}
-          {subject.code ? (
-            <span className="ml-1 text-xs font-normal text-slate-400">
-              ({subject.code})
-            </span>
-          ) : null}
+      <button type="button" onClick={onToggle} aria-pressed={checked} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <span
+          className={cn(
+            "flex h-5 w-5 shrink-0 items-center justify-center rounded border",
+            checked ? "border-brand-700 bg-brand-700 text-white" : "border-slate-300",
+          )}
+        >
+          {checked ? <Check className="h-3.5 w-3.5" /> : null}
         </span>
-      </label>
-      <input
-        type="number"
-        min="0.5"
-        step="0.5"
-        title={`Coefficient ${subject.name}`}
-        aria-label={`Coefficient ${subject.name}`}
-        disabled={!checked}
-        value={checked ? coef : ""}
-        placeholder="Coef"
-        onChange={(e) => {
-          if (!checked) return;
-          onCoefChange(e.target.value);
-        }}
-        className={cn(
-          "h-8 w-14 shrink-0 rounded-lg border px-1.5 text-center text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100",
-          checked
-            ? "border-slate-300 bg-white"
-            : "border-slate-200 bg-slate-50 text-slate-300",
-        )}
-      />
+        <span className="min-w-0 flex-1 truncate font-medium text-slate-900 dark:text-slate-50">{subject.name}</span>
+      </button>
+      {checked ? (
+        <span className="flex shrink-0 items-center gap-1">
+          <span className="text-xs text-slate-500">Coef.</span>
+          <button type="button" onClick={() => step(-0.5)} className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-slate-700 hover:border-brand-600 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-200" aria-label={`Baisser le coefficient de ${subject.name}`}>
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+          <input
+            type="number"
+            min="0.5"
+            step="0.5"
+            aria-label={`Coefficient ${subject.name}`}
+            value={coef}
+            onChange={(e) => onCoefChange(e.target.value)}
+            className="h-7 w-11 rounded border border-slate-300 bg-white text-center text-sm font-semibold outline-none [appearance:textfield] focus:border-brand-600 dark:border-[var(--border)] dark:bg-[var(--surface)] [&::-webkit-inner-spin-button]:appearance-none"
+          />
+          <button type="button" onClick={() => step(0.5)} className="flex h-7 w-7 items-center justify-center rounded border border-slate-300 bg-white text-slate-700 hover:border-brand-600 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-200" aria-label={`Monter le coefficient de ${subject.name}`}>
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        </span>
+      ) : null}
     </div>
   );
 }
+
+const WIZARD_STEPS = ["Classes", "Matières", "Vérifier"] as const;
 
 export default function ProgrammeClasses() {
   const { schoolId } = useAuth();
@@ -108,6 +104,7 @@ export default function ProgrammeClasses() {
   const [showAllClasses, setShowAllClasses] = useState(false);
   const [showExtraSubjects, setShowExtraSubjects] = useState(false);
   const [adjustClassId, setAdjustClassId] = useState("");
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
 
   const { data: years = [] } = useQuery({
     queryKey: ["annees", schoolId],
@@ -253,6 +250,7 @@ export default function ProgrammeClasses() {
       setProgSubjects(new Set());
       setSubjectCoefs({});
       setProgClasses(new Set());
+      setWizardStep(1);
       setModalOpen(true);
       return;
     }
@@ -261,8 +259,11 @@ export default function ProgrammeClasses() {
     const coefs: Record<string, string> = {};
     for (const m of matched) coefs[m.subject.id] = String(m.coefficient);
     setSubjectCoefs(coefs);
-    // Classes are already filtered to the template — leave selection empty
-    setProgClasses(new Set());
+    // the template's classes that still have no programme, else all of them
+    const forTemplate = classesForYear.filter((c) => classMatchesTemplate(c, template));
+    const todo = forTemplate.filter((c) => !classesWithProg.has(c.id));
+    setProgClasses(new Set((todo.length ? todo : forTemplate).map((c) => c.id)));
+    setWizardStep(1);
     setModalOpen(true);
     if (matched.length === 0) {
       toast.message(
@@ -565,288 +566,243 @@ export default function ProgrammeClasses() {
         title={selectedTemplate ? selectedTemplate.label : "Programme"}
         size="lg"
       >
-        <p className="mb-4 text-sm text-slate-500">
-          {isCustom
-            ? "Choisissez librement les matières et les classes."
-            : `${classesToShow.length} classe(s) correspondent à ce modèle. Décochez les matières ou classes à exclure.`}
-        </p>
+        <ol className="mb-5 flex items-center gap-2">
+          {WIZARD_STEPS.map((label, i) => {
+            const n = (i + 1) as 1 | 2 | 3;
+            const done = n < wizardStep;
+            const current = n === wizardStep;
+            return (
+              <li key={label} className="flex flex-1 items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!done}
+                  onClick={() => setWizardStep(n)}
+                  className={cn("flex items-center gap-2 text-sm font-semibold", current ? "text-slate-900 dark:text-slate-50" : done ? "text-brand-700 hover:underline" : "text-slate-400")}
+                >
+                  <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold", current ? "bg-brand-700 text-white" : done ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-500 dark:bg-slate-800")}>
+                    {done ? <Check className="h-3.5 w-3.5" /> : n}
+                  </span>
+                  <span className={current ? "inline" : "hidden sm:inline"}>{label}</span>
+                </button>
+                {i < WIZARD_STEPS.length - 1 ? <span className={cn("h-px flex-1", done ? "bg-brand-600" : "bg-slate-200 dark:bg-slate-700")} /> : null}
+              </li>
+            );
+          })}
+        </ol>
 
-        <div className="space-y-6">
+        {wizardStep === 1 ? (
           <div>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <Label className="mb-0">Matières</Label>
-              {isCustom ? (
-                <div className="flex flex-wrap gap-2 text-xs">
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-base font-semibold text-slate-900 dark:text-slate-50">À quelles classes l’appliquer ?</p>
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <button type="button" className="font-semibold text-brand-700 hover:underline" onClick={() => setProgClasses(new Set(classesToShow.map((c) => c.id)))}>
+                  Toutes
+                </button>
+                <button type="button" className="font-semibold text-brand-700 hover:underline" onClick={() => setProgClasses(new Set(classesToShow.filter((c) => !classesWithProg.has(c.id)).map((c) => c.id)))}>
+                  Sans programme
+                </button>
+                {progClasses.size > 0 ? (
+                  <button type="button" className="font-semibold text-slate-500 hover:underline" onClick={() => setProgClasses(new Set())}>
+                    Aucune
+                  </button>
+                ) : null}
+              </div>
+            </div>
+            <p className="mb-4 text-sm text-slate-500">
+              {isCustom
+                ? "Touchez les classes qui recevront ces matières."
+                : suggestedClasses.length === 0
+                  ? "Aucune classe ne correspond d’elle-même à ce modèle : touchez les vôtres."
+                  : `Les classes du modèle sans programme sont déjà cochées. Touchez une classe pour l’ajouter ou la retirer.`}
+            </p>
+            <div className="grid max-h-[22rem] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+              {classesToShow.map((c) => {
+                  const on = progClasses.has(c.id);
+                  const count = programmeCounts[c.id] ?? 0;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleClass(c.id)}
+                      className={cn(
+                        "flex items-center gap-2 rounded-md border px-3 py-2 text-left transition",
+                        on
+                          ? "border-brand-700 bg-brand-700 text-white"
+                          : "border-slate-200 bg-white text-slate-800 hover:border-brand-600 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100",
+                      )}
+                    >
+                      <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded border", on ? "border-white bg-white text-brand-700" : "border-slate-300")}>
+                        {on ? <Check className="h-3.5 w-3.5" /> : null}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{c.name}</span>
+                        <span className={cn("block text-xs", on ? "text-white/80" : count ? "text-slate-500" : "text-amber-700")}>
+                          {count ? `${count} matière${count > 1 ? "s" : ""} déjà` : "Pas de programme"}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+            {!isCustom && suggestedClasses.length > 0 ? (
+              <button type="button" className="mt-3 text-xs font-semibold text-brand-700 hover:underline" onClick={() => setShowAllClasses((v) => !v)}>
+                {showAllClasses ? `Seulement les ${suggestedClasses.length} classes du modèle` : `Voir aussi les autres classes (${classesForYear.length - suggestedClasses.length})`}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {wizardStep === 2 ? (
+          <div>
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-base font-semibold text-slate-900 dark:text-slate-50">Quelles matières, avec quel coefficient ?</p>
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span className="text-slate-500">{progSubjects.size} cochée{progSubjects.size > 1 ? "s" : ""}</span>
+                {isCustom ? (
                   <button
                     type="button"
-                    className="font-medium text-brand-700 hover:underline"
+                    className="font-semibold text-brand-700 hover:underline"
                     onClick={() => {
                       setProgSubjects(new Set(subjects.map((s) => s.id)));
                       setSubjectCoefs((prev) => {
                         const next = { ...prev };
-                        for (const s of subjects) {
-                          if (!next[s.id]) next[s.id] = "1";
-                        }
+                        for (const s of subjects) if (!next[s.id]) next[s.id] = "1";
                         return next;
                       });
                     }}
                   >
                     Tout cocher
                   </button>
-                  {progSubjects.size > 0 ? (
-                    <button
-                      type="button"
-                      className="font-medium text-slate-500 hover:underline"
-                      onClick={() => {
-                        setProgSubjects(new Set());
-                        setSubjectCoefs({});
-                      }}
-                    >
-                      Tout décocher
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500">
-                  {progSubjects.size} cochée(s)
-                </p>
-              )}
+                ) : null}
+              </div>
             </div>
-            <p className="mb-2 text-xs text-slate-500">
+            <p className="mb-4 text-sm text-slate-500">
               {isCustom
-                ? "Catalogue de votre école — cochez celles à appliquer."
-                : "Matières du modèle déjà présentes dans votre école."}
+                ? "Touchez les matières de votre école à mettre dans ces classes, puis réglez leur coefficient."
+                : "Les matières du modèle déjà présentes dans votre école sont cochées, avec leur coefficient habituel."}
             </p>
 
-            <div className="max-h-52 space-y-4 overflow-y-auto rounded-xl border border-slate-200 p-3">
+            <div className="max-h-[22rem] space-y-4 overflow-y-auto pr-1">
               {isCustom ? (
                 subjectsByCategory.map(({ category, items }) => (
                   <div key={category}>
-                    <p className="mb-1.5 text-sm font-medium text-slate-700">
-                      {category}
-                    </p>
-                    <div className="grid gap-1 sm:grid-cols-2">
+                    <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">{category}</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
                       {items.map((s) => (
-                        <SubjectRow
-                          key={s.id}
-                          subject={s}
-                          checked={progSubjects.has(s.id)}
-                          coef={subjectCoefs[s.id] ?? "1"}
-                          onToggle={() => toggleSubject(s.id)}
-                          onCoefChange={(v) => setCoef(s.id, v)}
-                        />
+                        <SubjectRow key={s.id} subject={s} checked={progSubjects.has(s.id)} coef={subjectCoefs[s.id] ?? "1"} onToggle={() => toggleSubject(s.id)} onCoefChange={(v) => setCoef(s.id, v)} />
                       ))}
                     </div>
                   </div>
                 ))
-              ) : matchedSubjectIds.size === 0 &&
-                !extraSchoolSubjects.some((s) => progSubjects.has(s.id)) ? (
-                <p className="text-sm text-slate-500">
-                  Aucune matière du modèle dans votre école pour l’instant.
-                  Ajoutez-en via le bouton ci-dessous, ou dans{" "}
-                  <Link
-                    to="/matieres"
-                    className="font-medium text-brand-700 underline"
-                    onClick={() => setModalOpen(false)}
-                  >
-                    Matières
-                  </Link>
-                  .
-                </p>
               ) : (
-                <div className="grid gap-1 sm:grid-cols-2">
-                  {subjects
-                    .filter(
-                      (s) =>
-                        matchedSubjectIds.has(s.id) || progSubjects.has(s.id),
-                    )
-                    .map((s) => (
-                      <SubjectRow
-                        key={s.id}
-                        subject={s}
-                        checked={progSubjects.has(s.id)}
-                        coef={subjectCoefs[s.id] ?? "1"}
-                        onToggle={() => toggleSubject(s.id)}
-                        onCoefChange={(v) => setCoef(s.id, v)}
-                      />
-                    ))}
-                </div>
-              )}
-            </div>
-
-            {!isCustom ? (
-              <div className="mt-2">
-                {extraSchoolSubjects.some((s) => !progSubjects.has(s.id)) ? (
-                  <>
-                    <button
-                      type="button"
-                      className="text-xs font-medium text-brand-700 hover:underline"
-                      onClick={() => setShowExtraSubjects((v) => !v)}
-                    >
-                        {showExtraSubjects
-                          ? "Masquer le catalogue"
-                          : `Ajouter une autre matière du catalogue (${extraSchoolSubjects.filter((s) => !progSubjects.has(s.id)).length})`}
-                    </button>
-                    {showExtraSubjects ? (
-                      <div className="mt-2 max-h-40 overflow-y-auto rounded-xl border border-dashed border-slate-200 p-2">
-                        <div className="grid gap-1 sm:grid-cols-2">
+                <>
+                  {matchedSubjectIds.size === 0 && !extraSchoolSubjects.some((s) => progSubjects.has(s.id)) ? (
+                    <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                      Aucune matière de ce modèle n’existe encore dans votre école. Ajoutez-en une ci-dessous, ou créez-la dans{" "}
+                      <Link to="/matieres" className="font-medium underline" onClick={() => setModalOpen(false)}>
+                        Matières
+                      </Link>
+                      .
+                    </p>
+                  ) : (
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {subjects
+                        .filter((s) => matchedSubjectIds.has(s.id) || progSubjects.has(s.id))
+                        .map((s) => (
+                          <SubjectRow key={s.id} subject={s} checked={progSubjects.has(s.id)} coef={subjectCoefs[s.id] ?? "1"} onToggle={() => toggleSubject(s.id)} onCoefChange={(v) => setCoef(s.id, v)} />
+                        ))}
+                    </div>
+                  )}
+                  {extraSchoolSubjects.some((s) => !progSubjects.has(s.id)) ? (
+                    <div>
+                      <button type="button" className="text-sm font-semibold text-brand-700 hover:underline" onClick={() => setShowExtraSubjects((v) => !v)}>
+                        {showExtraSubjects ? "Masquer les autres matières" : `+ Une autre matière de l’école (${extraSchoolSubjects.filter((s) => !progSubjects.has(s.id)).length})`}
+                      </button>
+                      {showExtraSubjects ? (
+                        <div className="mt-2 grid gap-2 sm:grid-cols-2">
                           {extraSchoolSubjects
                             .filter((s) => !progSubjects.has(s.id))
                             .map((s) => (
-                              <SubjectRow
-                                key={s.id}
-                                subject={s}
-                                checked={false}
-                                coef={subjectCoefs[s.id] ?? "1"}
-                                onToggle={() => toggleSubject(s.id)}
-                                onCoefChange={(v) => setCoef(s.id, v)}
-                              />
+                              <SubjectRow key={s.id} subject={s} checked={false} coef={subjectCoefs[s.id] ?? "1"} onToggle={() => toggleSubject(s.id)} onCoefChange={(v) => setCoef(s.id, v)} />
                             ))}
                         </div>
-                      </div>
-                    ) : null}
-                  </>
-                ) : null}
-                <p className="mt-1.5 text-xs text-slate-400">
-                  Pas encore dans l’école ? Créez-la d’abord dans{" "}
-                  <Link
-                    to="/matieres"
-                    className="font-medium text-brand-700 underline"
-                    onClick={() => setModalOpen(false)}
-                  >
-                    Matières
-                  </Link>
-                  .
-                </p>
-              </div>
-            ) : null}
-          </div>
-
-          <div>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <Label className="mb-0">
-                Classes{" "}
-                <span className="font-normal text-slate-400">
-                  ({classesToShow.length})
-                </span>
-              </Label>
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {!isCustom && suggestedClasses.length > 0 ? (
-                  <button
-                    type="button"
-                    className="font-medium text-brand-700 hover:underline"
-                    onClick={() => setShowAllClasses((v) => !v)}
-                  >
-                    {showAllClasses
-                      ? `Voir seulement les ${suggestedClasses.length} classe(s) du modèle`
-                      : `Voir toutes les classes (${classesForYear.length})`}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="font-medium text-brand-700 hover:underline"
-                  onClick={() =>
-                    setProgClasses(
-                      new Set(
-                        classesToShow
-                          .filter((c) => !classesWithProg.has(c.id))
-                          .map((c) => c.id),
-                      ),
-                    )
-                  }
-                >
-                  Sans programme
-                </button>
-                <button
-                  type="button"
-                  className="font-medium text-brand-700 hover:underline"
-                  onClick={() =>
-                    setProgClasses(new Set(classesToShow.map((c) => c.id)))
-                  }
-                >
-                  Toutes
-                </button>
-                {progClasses.size > 0 ? (
-                  <button
-                    type="button"
-                    className="font-medium text-slate-500 hover:underline"
-                    onClick={() => setProgClasses(new Set())}
-                  >
-                    Aucune
-                  </button>
-                ) : null}
-              </div>
-            </div>
-            {!isCustom && suggestedClasses.length === 0 ? (
-              <p className="mb-2 text-xs text-amber-700">
-                Aucune classe ne correspond automatiquement à ce modèle —
-                toutes les classes sont affichées, sélectionnez les vôtres.
+                      ) : null}
+                    </div>
+                  ) : null}
+                </>
+              )}
+              <p className="text-xs text-slate-500">
+                Une matière manque ? Créez-la dans{" "}
+                <Link to="/matieres" className="font-medium text-brand-700 underline" onClick={() => setModalOpen(false)}>
+                  Matières
+                </Link>
+                .
               </p>
-            ) : null}
-            <div className="max-h-56 grid gap-1 overflow-y-auto rounded-xl border border-slate-200 p-2 sm:grid-cols-2">
-              {classesToShow.map((c) => {
-                const checked = progClasses.has(c.id);
-                const subjectCount = programmeCounts[c.id] ?? 0;
-                const hasProg = subjectCount > 0;
-                return (
-                  <label
-                    key={c.id}
-                    data-class-color
-                    style={classColorVars({ id: c.id, name: c.name })}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-2 text-sm transition",
-                      checked
-                        ? CLASS_COLOR_SURFACE
-                        : cn(
-                            CLASS_COLOR_SOFT,
-                            "hover:brightness-[0.98] dark:hover:brightness-110",
-                          ),
-                      !hasProg &&
-                        "ring-1 ring-amber-400/70 dark:ring-amber-500/50",
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-500"
-                      checked={checked}
-                      onChange={() => toggleClass(c.id)}
-                    />
-                    <ClassColorDot id={c.id} name={c.name} />
-                    <span className="min-w-0 flex-1 font-medium">{c.name}</span>
-                    {hasProg ? (
-                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">
-                        OK · {subjectCount}
-                      </span>
-                    ) : (
-                      <span className="shrink-0 rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm">
-                        À faire
-                      </span>
-                    )}
-                  </label>
-                );
-              })}
             </div>
           </div>
+        ) : null}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-            <p className="text-xs text-slate-500">
-              Ajoute ou met à jour les matières (sans effacer les autres déjà
-              présentes).
+        {wizardStep === 3 ? (
+          <div className="space-y-4">
+            <p className="text-base font-semibold text-slate-900 dark:text-slate-50">
+              {progSubjects.size} matière{progSubjects.size > 1 ? "s" : ""} → {progClasses.size} classe{progClasses.size > 1 ? "s" : ""}
             </p>
+            <div className="rounded-md border border-slate-200 p-3 dark:border-[var(--border)]">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Matières</p>
+              <div className="flex flex-wrap gap-1.5">
+                {subjects
+                  .filter((s) => progSubjects.has(s.id))
+                  .map((s) => (
+                    <span key={s.id} className="inline-flex items-center gap-1.5 rounded-md bg-brand-50 px-2.5 py-1 text-sm font-medium text-brand-900 dark:bg-emerald-950/40 dark:text-brand-100">
+                      {s.name}
+                      <span className="text-xs font-normal text-brand-700">coef. {subjectCoefs[s.id] ?? "1"}</span>
+                    </span>
+                  ))}
+              </div>
+              <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Classes</p>
+              <div className="flex flex-wrap gap-1.5">
+                {classesForYear
+                  .filter((c) => progClasses.has(c.id))
+                  .map((c) => (
+                    <span key={c.id} className="rounded-md bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+                      {c.name}
+                    </span>
+                  ))}
+              </div>
+            </div>
+            <p className="rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:bg-slate-900/40 dark:text-slate-300">
+              Les matières que ces classes ont déjà restent en place. Si une de ces matières y est déjà, son coefficient est remplacé par celui-ci.
+            </p>
+          </div>
+        ) : null}
+
+        <div className="sticky -bottom-5 -mx-5 -mb-5 mt-6 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-5 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <span className="mr-auto text-xs text-slate-500">
+            {progClasses.size} classe{progClasses.size > 1 ? "s" : ""} · {progSubjects.size} matière{progSubjects.size > 1 ? "s" : ""}
+          </span>
+          {wizardStep === 1 ? (
+            <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
+              Annuler
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" disabled={applying} onClick={() => setWizardStep((wizardStep - 1) as 1 | 2)}>
+              Retour
+            </Button>
+          )}
+          {wizardStep < 3 ? (
             <Button
               type="button"
-              disabled={
-                applying || progSubjects.size === 0 || progClasses.size === 0
-              }
-              onClick={() => void handleApply()}
+              disabled={wizardStep === 1 ? progClasses.size === 0 : progSubjects.size === 0}
+              onClick={() => setWizardStep((wizardStep + 1) as 2 | 3)}
             >
-              {applying
-                ? "Application…"
-                : progSubjects.size === 0 || progClasses.size === 0
-                  ? "Appliquer"
-                  : `Appliquer (${progSubjects.size} × ${progClasses.size})`}
+              Suivant
             </Button>
-          </div>
+          ) : (
+            <Button type="button" disabled={applying || progSubjects.size === 0 || progClasses.size === 0} onClick={() => void handleApply()}>
+              {applying ? "Application…" : "Appliquer"}
+            </Button>
+          )}
         </div>
       </Modal>
 
