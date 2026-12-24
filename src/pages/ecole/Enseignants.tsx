@@ -21,6 +21,7 @@ import { useRowSelection } from "@/hooks/useRowSelection";
 import { credentialsToCsv, downloadTextFile } from "@/lib/studentCsv";
 import { SetupGuideBar } from "@/components/SetupGuideBar";
 import { Modal } from "@/components/Modal";
+import { AssignClassesPicker, type AssignStep } from "@/components/AssignClassesPicker";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 import { SearchField } from "@/components/SearchField";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -81,6 +82,7 @@ export default function Enseignants() {
   const [assigning, setAssigning] = useState(false);
   const [teacherId, setTeacherId] = useState("");
   const [classIds, setClassIds] = useState<string[]>([]);
+  const [assignStep, setAssignStep] = useState<AssignStep>(1);
   const [subjectsByClassSelection, setSubjectsByClassSelection] = useState<
     Record<string, string[]>
   >({});
@@ -108,6 +110,7 @@ export default function Enseignants() {
     null,
   );
   const openAssign = (preselectTeacherId: string, name = "") => {
+    setAssignStep(1);
     setAssignName(name);
     setShowAssign(true);
     setShowForm(false);
@@ -122,6 +125,7 @@ export default function Enseignants() {
 
   const closeAssign = () => {
     setShowAssign(false);
+    setAssignStep(1);
     setTeacherId("");
     setClassIds([]);
     setSubjectsByClassSelection({});
@@ -368,28 +372,23 @@ export default function Enseignants() {
     data: subjectsByClass = {},
     isFetching: loadingClassSubjects,
   } = useQuery({
-    queryKey: [
-      "programme-classe-subjects-by-class",
-      schoolId,
-      classIds.slice().sort().join(","),
-    ],
-    enabled: !!schoolId && classIds.length > 0,
+    // every class's programme at once, so picking classes never waits
+    queryKey: ["programme-classe-subjects-by-class", schoolId],
+    enabled: !!schoolId && showAssign,
+    staleTime: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("classes")
         .select("id, programme_classe(subject_id, matieres(*))")
-        .eq("school_id", schoolId!)
-        .in("id", classIds);
+        .eq("school_id", schoolId!);
       if (error) throw error;
 
-      const selected = new Set(classIds);
       const map: Record<string, Subject[]> = {};
-      for (const id of classIds) map[id] = [];
 
       const seen = new Map<string, Set<string>>();
       for (const cls of data ?? []) {
         const classSectionId = cls.id as string;
-        if (!selected.has(classSectionId)) continue;
+        map[classSectionId] = map[classSectionId] ?? [];
         const rows = (
           cls as unknown as {
             programme_classe?: {
@@ -419,30 +418,10 @@ export default function Enseignants() {
     },
   });
 
-  const toggleClass = (id: string) => {
-    setClassIds((prev) => {
-      if (prev.includes(id)) {
-        setSubjectsByClassSelection((subjects) => {
-          const next = { ...subjects };
-          delete next[id];
-          return next;
-        });
-        return prev.filter((x) => x !== id);
-      }
-      return [...prev, id];
-    });
-  };
-
-  const toggleSubject = (classId: string, subjectId: string) => {
-    setSubjectsByClassSelection((prev) => {
-      const current = prev[classId] ?? [];
-      const next = current.includes(subjectId)
-        ? current.filter((id) => id !== subjectId)
-        : [...current, subjectId];
-      return { ...prev, [classId]: next };
-    });
-  };
-
+  const assignmentCount = classIds.reduce(
+    (n, id) => n + (subjectsByClassSelection[id] ?? []).length,
+    0,
+  );
   const allSubjectsChosen =
     classIds.length > 0 &&
     classIds.every((id) => (subjectsByClassSelection[id] ?? []).length > 0);
@@ -896,10 +875,22 @@ export default function Enseignants() {
         <Modal
           open={showAssign}
           title="Affecter un enseignant"
+          size="lg"
           onClose={closeAssign}
           closeDisabled={assigning}
         >
-            <form onSubmit={(e) => void handleAssign(e)} className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                if (assignStep < 3) {
+                  e.preventDefault();
+                  if (assignStep === 1 && classIds.length > 0) setAssignStep(2);
+                  else if (assignStep === 2 && assignmentCount > 0) setAssignStep(3);
+                  return;
+                }
+                void handleAssign(e);
+              }}
+              className="space-y-4"
+            >
               <div>
                 <Label>Enseignant</Label>
                 <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
@@ -911,117 +902,59 @@ export default function Enseignants() {
                     "Enseignant sélectionné"}
                 </p>
               </div>
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <Label>Classes</Label>
-                  <span className="text-xs text-slate-500">
-                    {classIds.length} sélectionnée
-                    {classIds.length > 1 ? "s" : ""}
-                  </span>
-                </div>
-                <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
-                  {classes.length === 0 ? (
-                    <p className="px-2 py-1.5 text-sm text-slate-400">
-                      Aucune classe
-                    </p>
-                  ) : (
-                    classes.map((c) => {
-                      const checked = classIds.includes(c.id);
-                      return (
-                        <label
-                          key={c.id}
-                          className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50"
-                        >
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
-                            checked={checked}
-                            onChange={() => toggleClass(c.id)}
-                          />
-                          <span className="text-slate-800">{c.name}</span>
-                        </label>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
+              <AssignClassesPicker
+                teacherName={
+                  fullName(
+                    teachers.find((t) => t.id === teacherId)?.first_name,
+                    teachers.find((t) => t.id === teacherId)?.last_name,
+                  ) || assignName
+                }
+                step={assignStep}
+                onStep={setAssignStep}
+                classes={classes}
+                classIds={classIds}
+                setClassIds={setClassIds}
+                subjectsByClass={subjectsByClass}
+                loadingSubjects={loadingClassSubjects}
+                selection={subjectsByClassSelection}
+                setSelection={setSubjectsByClassSelection}
+              />
 
-              {classIds.length > 0 ? (
-                <div className="space-y-3">
-                  <Label>Matières par classe</Label>
-                  <p className="text-xs text-slate-500">
-                    Cochez une ou plusieurs matières pour chaque classe.
-                  </p>
-                  {loadingClassSubjects ? (
-                    <p className="text-sm text-slate-500">Chargement…</p>
-                  ) : (
-                    classIds.map((id) => {
-                      const cls = classes.find((c) => c.id === id);
-                      const subjects = subjectsByClass[id] ?? [];
-                      const selected = subjectsByClassSelection[id] ?? [];
-                      return (
-                        <div
-                          key={id}
-                          className="rounded-xl border border-slate-200 p-3"
-                        >
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <p className="text-sm font-medium text-slate-800">
-                              {cls?.name ?? "Classe"}
-                            </p>
-                            <span className="text-xs text-slate-500">
-                              {selected.length} matière
-                              {selected.length > 1 ? "s" : ""}
-                            </span>
-                          </div>
-                          {subjects.length === 0 ? (
-                            <p className="text-xs text-amber-700">
-                              Définissez le programme de cette classe d’abord.
-                            </p>
-                          ) : (
-                            <div className="max-h-36 space-y-1 overflow-y-auto">
-                              {subjects.map((s) => {
-                                const checked = selected.includes(s.id);
-                                return (
-                                  <label
-                                    key={s.id}
-                                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50"
-                                  >
-                                    <input
-                                      type="checkbox"
-                                      className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-600"
-                                      checked={checked}
-                                      onChange={() => toggleSubject(id, s.id)}
-                                    />
-                                    <span className="text-slate-800">
-                                      {s.name}
-                                    </span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              ) : null}
-
-              <div className="flex flex-wrap gap-2 pt-1">
-                <Button
-                  type="submit"
-                  disabled={
-                    assigning ||
-                    !teacherId ||
-                    classIds.length === 0 ||
-                    !allSubjectsChosen
-                  }
-                >
-                  {assigning ? "Enregistrement…" : "Enregistrer l’affectation"}
-                </Button>
-                <Button type="button" variant="ghost" onClick={closeAssign}>
-                  Annuler
-                </Button>
+              <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center gap-2 border-t border-slate-200 bg-white px-5 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+                <span className="mr-auto text-xs text-slate-500">
+                  {classIds.length === 0
+                    ? "Aucune classe choisie"
+                    : `${classIds.length} classe${classIds.length > 1 ? "s" : ""} · ${assignmentCount} affectation${assignmentCount > 1 ? "s" : ""}`}
+                </span>
+                {assignStep === 1 ? (
+                  <Button type="button" variant="ghost" onClick={closeAssign}>
+                    Annuler
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={assigning}
+                    onClick={() => setAssignStep((assignStep - 1) as AssignStep)}
+                  >
+                    Retour
+                  </Button>
+                )}
+                {assignStep < 3 ? (
+                  <Button
+                    type="submit"
+                    disabled={assignStep === 1 ? classIds.length === 0 : assignmentCount === 0}
+                  >
+                    Suivant
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    disabled={assigning || !teacherId || classIds.length === 0 || !allSubjectsChosen}
+                  >
+                    {assigning ? "Enregistrement…" : "Enregistrer l’affectation"}
+                  </Button>
+                )}
               </div>
             </form>
         </Modal>
