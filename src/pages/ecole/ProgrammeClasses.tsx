@@ -22,7 +22,7 @@ import {
   matchTemplateToSchoolSubjects,
   type ProgrammeTemplateId,
 } from "@/lib/programmeTemplates";
-import { Button, Card, EmptyState, Label, Select } from "@/components/ui";
+import { Button, Card, EmptyState, Select } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
 
 function SubjectRow({
@@ -103,7 +103,6 @@ export default function ProgrammeClasses() {
   const [modalOpen, setModalOpen] = useState(false);
   const [showAllClasses, setShowAllClasses] = useState(false);
   const [showExtraSubjects, setShowExtraSubjects] = useState(false);
-  const [adjustClassId, setAdjustClassId] = useState("");
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
 
   const { data: years = [] } = useQuery({
@@ -362,6 +361,16 @@ export default function ProgrammeClasses() {
   };
 
   const isLoading = loadingSubjects || loadingClasses;
+  /** the year's classes by level, in school order: [["CM2", [CM2 A, …]], …] */
+  const classLevels = useMemo(() => {
+    const map = new Map<string, ClassSection[]>();
+    for (const c of classesForYear) {
+      const parts = c.name.trim().split(/\s+/);
+      const level = c.grade_level?.trim() || (parts.length > 1 ? parts.slice(0, -1).join(" ") : c.name);
+      map.set(level, [...(map.get(level) ?? []), c]);
+    }
+    return [...map.entries()];
+  }, [classesForYear]);
   const doneCount = classesForYear.filter((c) =>
     classesWithProg.has(c.id),
   ).length;
@@ -372,52 +381,41 @@ export default function ProgrammeClasses() {
       <SetupGuideBar />
       <PageBanner
         title="Programme par classe"
-        subtitle="Appliquez un modèle à plusieurs classes, ou ajustez une classe en particulier"
+        subtitle="Les matières et coefficients de chaque classe — un modèle pour plusieurs classes d’un coup, ou une classe à la fois"
+        actions={
+          years.length > 0 ? (
+            <Select
+              id="prog-annee"
+              aria-label="Année scolaire"
+              value={yearId}
+              onChange={(e) => {
+                setYearId(e.target.value);
+                setProgClasses(new Set());
+              }}
+              className="h-10 min-w-44 bg-white text-slate-900"
+            >
+              {years.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {y.label}
+                  {y.is_current ? " (courante)" : ""}
+                </option>
+              ))}
+            </Select>
+          ) : null
+        }
       />
 
-      <Card className="mb-6 border-brand-200 bg-brand-50">
-        <p className="font-semibold text-brand-950">Comment ça marche</p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-brand-900">
-          <li>
-            <strong>Appliquer un modèle</strong> — Primaire, Collège, Série
-            A/C/D… pour plusieurs classes d’un coup.
-          </li>
-          <li>
-            <strong>Ajuster une classe</strong> — en bas de la page, pour
-            peaufiner une seule classe.
-          </li>
-        </ol>
-      </Card>
-
-      <Card className="mb-6">
-        <Label htmlFor="prog-annee">Année scolaire</Label>
-        {years.length === 0 ? (
-          <p className="mt-1 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      {years.length === 0 ? (
+        <Card className="mb-6">
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
             Créez d’abord une année dans{" "}
             <Link to="/annees" className="font-medium underline">
               Années scolaires
             </Link>
             .
           </p>
-        ) : (
-          <Select
-            id="prog-annee"
-            value={yearId}
-            onChange={(e) => {
-              setYearId(e.target.value);
-              setProgClasses(new Set());
-              setAdjustClassId("");
-            }}
-          >
-            {years.map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.label}
-                {y.is_current ? " (courante)" : ""}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Card>
+        </Card>
+      ) : null}
 
       {isLoading ? (
         <p className="text-slate-500">Chargement…</p>
@@ -427,136 +425,117 @@ export default function ProgrammeClasses() {
         <EmptyState message="Créez d’abord des classes pour cette année." />
       ) : (
         <>
-          <Card className="mb-6">
-            <p className="mb-5 text-sm text-slate-500">
-              Progression : {doneCount}/{classesForYear.length} classe(s) avec
-              programme
-              {todoCount > 0 ? ` — ${todoCount} encore à faire` : ""}
-            </p>
+          {/* Progress */}
+          <div className="mb-6 rounded-md border border-slate-200 bg-white p-4 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-sm text-slate-900 dark:text-slate-50">
+                <span className="text-2xl font-bold">{doneCount}</span>
+                <span className="text-slate-500"> / {classesForYear.length}</span> classes ont un programme
+              </p>
+              <p className={cn("text-sm font-semibold", todoCount ? "text-amber-700" : "text-brand-700")}>
+                {todoCount ? `${todoCount} à faire` : "Tout est prêt"}
+              </p>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+              <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${classesForYear.length ? (doneCount / classesForYear.length) * 100 : 0}%` }} />
+            </div>
+            {todoCount > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-xs text-slate-500">Sans programme :</span>
+                {classesForYear
+                  .filter((c) => !classesWithProg.has(c.id))
+                  .slice(0, 12)
+                  .map((c) => (
+                    <Link
+                      key={c.id}
+                      to={`/classes/${c.id}?tab=programme`}
+                      className="inline-flex h-8 items-center rounded-md border border-amber-300 bg-amber-50 px-2.5 text-xs font-semibold text-amber-900 hover:border-amber-500 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+                    >
+                      {c.name}
+                    </Link>
+                  ))}
+                {todoCount > 12 ? <span className="text-xs text-slate-500">+ {todoCount - 12}</span> : null}
+              </div>
+            ) : null}
             {programmeCountsError ? (
-              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+              <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
                 Impossible de charger les programmes enregistrés.{" "}
-                <button
-                  type="button"
-                  className="font-medium underline"
-                  onClick={() => void refetchProgrammeCounts()}
-                >
+                <button type="button" className="font-medium underline" onClick={() => void refetchProgrammeCounts()}>
                   Réessayer
                 </button>
               </div>
             ) : null}
+          </div>
 
-            <div>
-              <Label className="mb-2">Appliquer un modèle</Label>
-              <p className="mb-3 text-xs text-slate-500">
-                Choisissez un modèle : une fenêtre s’ouvre avec uniquement les
-                matières et les classes qui lui correspondent.
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {PROGRAMME_TEMPLATES.map((t) => {
-                  const active = templateId === t.id;
-                  const matching =
-                    t.id === "custom"
-                      ? []
-                      : classesForYear.filter((c) =>
-                          classMatchesTemplate(c, t),
-                        );
-                  const sansProg = matching.filter(
-                    (c) => !classesWithProg.has(c.id),
-                  ).length;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => applyTemplateSelection(t.id)}
-                      className={cn(
-                        "rounded-xl border px-3 py-3 text-left transition",
-                        active
-                          ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200"
-                          : "border-slate-200 hover:border-brand-300 hover:bg-slate-100 dark:hover:bg-[var(--surface-2)]",
-                      )}
-                    >
-                      <p className="font-semibold text-slate-900">{t.label}</p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {t.description}
-                      </p>
-                      {t.id !== "custom" && matching.length > 0 ? (
-                        <p className="mt-2 text-xs font-medium text-brand-700">
-                          {matching.length} classe(s) typique(s)
-                        </p>
+          {/* Templates */}
+          <section className="mb-6">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">Appliquer un modèle</h3>
+            <p className="mb-3 mt-0.5 text-sm text-slate-500">Pour donner les mêmes matières à plusieurs classes d’un coup.</p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {PROGRAMME_TEMPLATES.map((t) => {
+                const custom = t.id === "custom";
+                const matching = custom ? [] : classesForYear.filter((c) => classMatchesTemplate(c, t));
+                const sansProg = matching.filter((c) => !classesWithProg.has(c.id)).length;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => applyTemplateSelection(t.id)}
+                    className={cn(
+                      "flex flex-col rounded-md border bg-white p-3 text-left transition hover:border-brand-600 hover:shadow-sm dark:bg-[var(--surface)]",
+                      custom ? "border-dashed border-slate-300 dark:border-[var(--border)]" : "border-slate-200 dark:border-[var(--border)]",
+                    )}
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-slate-900 dark:text-slate-50">{t.label}</span>
+                      {custom ? null : sansProg > 0 ? (
+                        <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">{sansProg} à faire</span>
+                      ) : matching.length ? (
+                        <Check className="h-4 w-4 shrink-0 text-brand-700" aria-label="Toutes ont un programme" />
                       ) : null}
-                      {t.id !== "custom" && sansProg > 0 ? (
-                        <p className="mt-1 text-xs font-medium text-amber-700">
-                          {sansProg} classe(s) sans programme
-                        </p>
-                      ) : t.id !== "custom" && matching.length > 0 ? (
-                        <p className="mt-1 text-xs font-medium text-emerald-700">
-                          Toutes ont un programme
-                        </p>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-              {templateId ? (
-                <button
-                  type="button"
-                  className="mt-3 text-xs font-medium text-brand-700 hover:underline"
-                  onClick={() => setModalOpen(true)}
-                >
-                  Rouvrir « {selectedTemplate?.label} »
-                </button>
-              ) : null}
+                    </span>
+                    <span className="mt-1 line-clamp-2 text-xs text-slate-500">{t.description}</span>
+                    <span className="mt-auto pt-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      {custom ? "Toutes les classes, au choix" : matching.length ? `${matching.length} classe${matching.length > 1 ? "s" : ""}` : "Aucune classe de ce type"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          </Card>
+          </section>
 
-          <Card className="mb-6">
-            <h3 className="font-semibold text-slate-900">Ajuster une classe</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Corrigez un coefficient, ajoutez une matière ou voyez qui enseigne
-              quoi.
-            </p>
-            <div className="mt-3 flex flex-wrap items-end gap-2">
-              <div className="min-w-[12rem] flex-1">
-                <Label htmlFor="adjust-classe">Classe</Label>
-                <Select
-                  id="adjust-classe"
-                  value={adjustClassId}
-                  onChange={(e) => setAdjustClassId(e.target.value)}
-                >
-                  <option value="">Choisir une classe…</option>
-                  {classesForYear.map((c) => {
-                    const count = programmeCounts[c.id] ?? 0;
-                    return (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                        {count > 0
-                          ? ` — ${count} matière(s)`
-                          : " — À faire"}
-                      </option>
-                    );
-                  })}
-                </Select>
-              </div>
-              {adjustClassId ? (
-                <Link
-                  to={`/classes/${adjustClassId}?tab=programme`}
-                  className="inline-flex h-11 items-center justify-center rounded-xl bg-brand-700 px-4 text-sm font-medium text-white transition hover:bg-brand-800"
-                >
-                  Ouvrir le programme
-                </Link>
-              ) : (
-                <Button type="button" disabled>
-                  Ouvrir le programme
-                </Button>
-              )}
+          {/* One class */}
+          <section className="mb-6">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">Ajuster une classe</h3>
+            <p className="mb-3 mt-0.5 text-sm text-slate-500">Touchez une classe pour changer un coefficient, ajouter une matière ou voir qui enseigne quoi.</p>
+            <div className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white dark:divide-[var(--border)] dark:border-[var(--border)] dark:bg-[var(--surface)]">
+              {classLevels.map(([level, items]) => (
+                <div key={level} className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center">
+                  <span className="text-sm font-bold text-slate-900 sm:w-28 sm:shrink-0 dark:text-slate-50">{level}</span>
+                  <div className="flex flex-1 flex-wrap gap-1.5">
+                    {items.map((c) => {
+                      const count = programmeCounts[c.id] ?? 0;
+                      return (
+                        <Link
+                          key={c.id}
+                          to={`/classes/${c.id}?tab=programme`}
+                          className={cn(
+                            "inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition",
+                            count
+                              ? "border-slate-200 bg-white text-slate-800 hover:border-brand-600 hover:text-brand-800 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100"
+                              : "border-amber-300 bg-amber-50 text-amber-900 hover:border-amber-500 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200",
+                          )}
+                        >
+                          {c.name}
+                          <span className={cn("text-xs font-normal", count ? "text-slate-500" : "text-amber-700")}>{count ? `${count} mat.` : "à faire"}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
-            {todoCount > 0 ? (
-              <p className="mt-2 text-xs text-amber-700">
-                {todoCount} classe(s) sans programme encore.
-              </p>
-            ) : null}
-          </Card>
+          </section>
         </>
       )}
 
