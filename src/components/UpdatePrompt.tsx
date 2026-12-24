@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Download, RefreshCw, Sparkles } from "lucide-react";
 import { Modal } from "@/components/Modal";
@@ -48,9 +49,95 @@ function Notes({ text }: { text: string }) {
   );
 }
 
+/** Fetches the new service worker (so the reload gets the new files), then reloads. */
+async function reloadToNewVersion() {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) {
+      await reg.update();
+      const incoming = reg.installing ?? reg.waiting;
+      if (incoming) {
+        await new Promise<void>((resolve) => {
+          const done = () => resolve();
+          setTimeout(done, 8000);
+          incoming.addEventListener("statechange", () => {
+            if (incoming.state === "activated" || incoming.state === "redundant") done();
+          });
+        });
+      }
+    }
+  } catch {
+    /* reload anyway */
+  }
+  window.location.reload();
+}
+
+/** True while the person is typing or a dialog is open: reloading then would lose their work. */
+function busy() {
+  const el = document.activeElement as HTMLElement | null;
+  if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return true;
+  return !!document.querySelector('[role="dialog"], [aria-modal="true"]');
+}
+
+/**
+ * Web: a new deployment is applied by itself at a safe moment, with no button to press:
+ * when the tab is in the background, on the next page change, or after 30 s without
+ * typing or an open dialog.
+ */
+function useAutoReload(active: boolean) {
+  const location = useLocation();
+  const firstPath = useRef(location.pathname);
+  const started = useRef(false);
+
+  const go = () => {
+    if (started.current) return;
+    started.current = true;
+    void reloadToNewVersion();
+  };
+
+  // tab hidden or returning to it
+  useEffect(() => {
+    if (!active) return;
+    if (document.visibilityState === "hidden") go();
+    const onVis = () => {
+      if (document.visibilityState === "hidden") go();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+
+  // the person moves to another page
+  useEffect(() => {
+    if (!active) {
+      firstPath.current = location.pathname;
+      return;
+    }
+    if (location.pathname !== firstPath.current) go();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, location.pathname]);
+
+  // idle: nothing being typed, no dialog open, for 30 s
+  useEffect(() => {
+    if (!active) return;
+    let last = Date.now();
+    const touch = () => (last = Date.now());
+    const events = ["keydown", "pointerdown", "input"] as const;
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    const timer = window.setInterval(() => {
+      if (Date.now() - last >= 30_000 && !busy()) go();
+    }, 5_000);
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, touch));
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+}
+
 /**
  * New version of the app:
- *  - web: a banner « Nouvelle version — Recharger » (the site is already updated, the tab is not);
+ *  - web: applied by itself (useAutoReload); a slim note says it is coming;
  *  - Android / Windows / Mac apps: « Mise à jour disponible » with the download link
  *    (required, without « Plus tard », below the minimum version);
  *  - just updated: « Nouveautés » once.
@@ -88,6 +175,8 @@ export function UpdatePrompt() {
   const snoozed = read(SNOOZE_KEY) === `${latest?.version}|${new Date().toDateString()}`;
   const [closed, setClosed] = useState(false);
 
+  useAutoReload(platform === "web" && redeployed);
+
   // « Nouveautés »: this version's notes, once
   const [whatsNew, setWhatsNew] = useState<LatestRelease | null>(null);
   useEffect(() => {
@@ -100,19 +189,18 @@ export function UpdatePrompt() {
   if (platform === "web") {
     return (
       <>
-        {newer ? (
-          <div className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-3 bg-brand-700 px-4 py-2 text-sm text-white">
-            <Sparkles className="h-4 w-4" />
+        {redeployed ? (
+          <div className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-2 bg-brand-700 px-4 py-1.5 text-xs text-white">
+            <Sparkles className="h-3.5 w-3.5" />
             <span>
-              <strong>Nouvelle version d’EduFaso{deployed?.version ? ` (${deployed.version})` : latest ? ` (${latest.version})` : ""}</strong>
-              {latest && compareVersions(latest.version, current) > 0 ? ` · ${latest.title}` : ""}
+              Nouvelle version d’EduFaso{deployed?.version ? ` (${deployed.version})` : ""} : elle s’installe toute seule dans un instant.
             </span>
             <button
               type="button"
-              onClick={() => window.location.reload()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-white px-3 py-1 font-semibold text-brand-800 hover:bg-brand-50"
+              onClick={() => void reloadToNewVersion()}
+              className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold underline-offset-2 hover:underline"
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Recharger
+              <RefreshCw className="h-3 w-3" /> Maintenant
             </button>
           </div>
         ) : null}
