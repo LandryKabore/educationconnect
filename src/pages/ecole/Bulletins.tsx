@@ -3,7 +3,8 @@ import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { zipSync } from "fflate";
 import { useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Download, FolderDown } from "lucide-react";
+import { Download, Eye, FolderDown } from "lucide-react";
+import { Modal } from "@/components/Modal";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -163,8 +164,8 @@ export default function Bulletins() {
     (pickedStudent?.id === studentId ? pickedStudent : undefined);
 
   /** Official PDF for the selected pupil (registers its QR code). */
-  const buildSelectedPdf = async () => {
-    const student = selectedStudent;
+  const buildPdfFor = async (student: StudentRow | undefined) => {
+    const studentId = student?.id;
     if (!studentId || !school || !student) throw new Error("Sélectionnez un élève");
 
     const { data: enrollment } = await supabase
@@ -205,24 +206,33 @@ export default function Bulletins() {
     });
   };
 
+  const buildSelectedPdf = () => buildPdfFor(selectedStudent);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
   const filePeriod =
     period === ANNUAL_PERIOD_LABEL ? "annee" : period.replace(/\s+/g, "-");
 
-  const handleGenerate = async () => {
-    if (!studentId || !school || !selectedStudent) {
-      toast.error("Sélectionnez un élève");
-      return;
-    }
+  /** One click on a row: that student's PDF, no selection step. */
+  const downloadFor = async (student: StudentRow) => {
+    setDownloadingId(student.id);
     setGenerating(true);
     try {
-      const doc = await buildSelectedPdf();
-      doc.save(`bulletin-${selectedStudent.last_name}-${filePeriod}.pdf`);
-      toast.success("Bulletin téléchargé");
+      const doc = await buildPdfFor(student);
+      doc.save(`bulletin-${student.last_name}-${filePeriod}.pdf`);
+      toast.success(`Bulletin de ${fullName(student.first_name, student.last_name)} téléchargé`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Génération impossible");
     } finally {
       setGenerating(false);
+      setDownloadingId(null);
     }
+  };
+
+  const openPreview = (student: StudentRow) => {
+    setStudentId(student.id);
+    setPickedStudent(student);
+    setPreviewOpen(true);
   };
 
   /** Whole class in one click: one PDF per student, delivered as a single .zip. */
@@ -333,27 +343,39 @@ export default function Bulletins() {
     {
       key: "action",
       header: <span className="sr-only">Action</span>,
-      className: "w-36 text-right",
+      className: "w-52 text-right",
       cell: (s) => pickButton(s),
     },
   ];
 
   const pickButton = (s: StudentRow) => {
-    const active = s.id === studentId;
+    const noClass = !s.classSectionId;
     return (
-      <Button
-        type="button"
-        size="sm"
-        variant={active ? "primary" : "outline"}
-        disabled={!s.classSectionId}
-        title={s.classSectionId ? undefined : "Cet élève n’est pas inscrit dans une classe"}
-        onClick={() => {
-          setStudentId(s.id);
-          setPickedStudent(s);
-        }}
-      >
-        {active ? "Sélectionné" : "Sélectionner"}
-      </Button>
+      <span className="inline-flex items-center gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={noClass}
+          title={noClass ? "Cet élève n’est pas inscrit dans une classe" : "Voir le bulletin à l’écran"}
+          onClick={() => openPreview(s)}
+        >
+          <Eye className="h-4 w-4" />
+          Aperçu
+        </Button>
+        {readOnly ? null : (
+          <Button
+            type="button"
+            size="sm"
+            disabled={noClass || generating}
+            title={noClass ? "Cet élève n’est pas inscrit dans une classe" : `Télécharger le PDF (${period})`}
+            onClick={() => void downloadFor(s)}
+          >
+            <Download className="h-4 w-4" />
+            {downloadingId === s.id ? "…" : "PDF"}
+          </Button>
+        )}
+      </span>
     );
   };
 
@@ -376,7 +398,7 @@ export default function Bulletins() {
     <div>
       <PageBanner
         title="Bulletins"
-        subtitle="Recherchez un élève (toutes classes, ou filtrez par classe), puis téléchargez le PDF"
+        subtitle="Bulletin A4 officiel : moyennes, rang, mention et appréciations. Aperçu ou PDF en un clic, ou toute une classe d’un coup."
       />
       {readOnly ? (
         <ReadOnlyBanner
@@ -436,70 +458,52 @@ export default function Bulletins() {
                 </Select>
               </div>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              Bulletin A4 officiel : moyenne, total, rang et appréciation automatique par
-              matière ; mention et appréciation du conseil selon la moyenne générale.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-700">
-              {selectedStudent ? (
-                <p className="mr-auto text-sm">
-                  Élève sélectionné :{" "}
-                  <span className="font-medium text-slate-900 dark:text-slate-100">
-                    {fullName(selectedStudent.first_name, selectedStudent.last_name)}
-                  </span>
+            {selectedClass ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-md border border-brand-200 bg-brand-50 px-3 py-2.5 dark:border-emerald-900 dark:bg-emerald-950/40">
+                <p className="mr-auto text-sm text-brand-900 dark:text-brand-100">
+                  <span className="font-semibold">{selectedClass.name}</span> · {classCounts[selectedClass.id] ?? 0} élève
+                  {(classCounts[selectedClass.id] ?? 0) > 1 ? "s" : ""} · {period}
                 </p>
-              ) : (
-                <p className="mr-auto text-sm text-slate-500">
-                  Sélectionnez un élève dans la liste ci-dessous.
-                </p>
-              )}
-              <Button
-                onClick={() => void handleGenerate()}
-                disabled={readOnly || generating || !studentId}
-              >
-                <Download className="h-4 w-4" />
-                {generating ? "Génération…" : "Télécharger le bulletin PDF"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void handleGenerateClass()}
-                disabled={readOnly || !!classProgress || generating || !selectedClass}
-                title={selectedClass ? undefined : "Choisissez une classe pour télécharger toute la classe"}
-              >
-                <FolderDown className="h-4 w-4" />
-                {classProgress
-                  ? `Génération… ${classProgress.done}/${classProgress.total || "…"}`
-                  : "Toute la classe (ZIP)"}
-              </Button>
-            </div>
+                <Button
+                  type="button"
+                  onClick={() => void handleGenerateClass()}
+                  disabled={readOnly || !!classProgress || generating}
+                >
+                  <FolderDown className="h-4 w-4" />
+                  {classProgress
+                    ? `Génération… ${classProgress.done}/${classProgress.total || "…"}`
+                    : "Tous les bulletins de la classe (ZIP)"}
+                </Button>
+              </div>
+            ) : (
+              <p className="text-sm text-slate-500">
+                « PDF » sur une ligne télécharge le bulletin de cet élève. Choisissez une classe pour tous les télécharger d’un coup.
+              </p>
+            )}
           </Card>
 
-          {selectedStudent?.classSectionId ? (
-            <Card className="space-y-3">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Aperçu — {fullName(selectedStudent.first_name, selectedStudent.last_name)}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  Ce que voient l’élève et ses parents. Le code QR n’est créé qu’au téléchargement du PDF.
-                </p>
-              </div>
-              <div className="max-w-2xl">
-                <BulletinView
-                  studentId={selectedStudent.id}
-                  classSectionId={selectedStudent.classSectionId}
-                  periods={BULLETIN_PERIODS}
-                  period={period}
-                  onPeriodChange={selectPeriod}
-                  closedPeriods={closedLabels}
-                  buildPdf={buildSelectedPdf}
-                  fileName={`bulletin-${selectedStudent.last_name}-${filePeriod}.pdf`}
-                  stickyActions={false}
-                />
-              </div>
-            </Card>
+          {previewOpen && selectedStudent?.classSectionId ? (
+            <Modal
+              open
+              size="xl"
+              title={`Bulletin — ${fullName(selectedStudent.first_name, selectedStudent.last_name)}`}
+              onClose={() => setPreviewOpen(false)}
+            >
+              <p className="mb-3 text-xs text-slate-600 dark:text-slate-300">
+                {selectedStudent.className ?? ""} · Ce que voient l’élève et ses parents. Le code QR n’est créé qu’au téléchargement du PDF.
+              </p>
+              <BulletinView
+                studentId={selectedStudent.id}
+                classSectionId={selectedStudent.classSectionId}
+                periods={BULLETIN_PERIODS}
+                period={period}
+                onPeriodChange={selectPeriod}
+                closedPeriods={closedLabels}
+                buildPdf={buildSelectedPdf}
+                fileName={`bulletin-${selectedStudent.last_name}-${filePeriod}.pdf`}
+                stickyActions={false}
+              />
+            </Modal>
           ) : null}
 
           {students.length === 0 ? (
