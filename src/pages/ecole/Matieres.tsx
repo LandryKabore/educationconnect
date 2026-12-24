@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Check, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { SetupGuideBar } from "@/components/SetupGuideBar";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 import { Modal } from "@/components/Modal";
-import { Button, Card, EmptyState, Input, Label } from "@/components/ui";
+import { Button, Card, Input, Label } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
 
 function isAlreadyAdded(item: CatalogSubject, existing: Subject[]): boolean {
@@ -26,6 +26,35 @@ function isAlreadyAdded(item: CatalogSubject, existing: Subject[]): boolean {
     (s) =>
       normalizeSubjectKey(s.name) === key ||
       (s.code && s.code.toUpperCase() === code),
+  );
+}
+
+const CHIP =
+  "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600";
+
+const CATEGORY_HINTS: Record<string, string> = {
+  Primaire: "CP–CM : Histoire et Géographie sont séparées au primaire",
+  "Sciences humaines (collège / lycée)": "Au collège et au lycée, prenez Histoire-Géographie (une seule matière)",
+};
+
+/** A subject the school has: solid chip, click to rename, × to delete. */
+function OwnChip({ subject, onEdit, onDelete }: { subject: Subject; onEdit: (s: Subject) => void; onDelete: (s: Subject) => void }) {
+  return (
+    <span className={cn(CHIP, "border-brand-700 bg-brand-700 pr-1 text-white")}>
+      <button type="button" onClick={() => onEdit(subject)} className="inline-flex items-center gap-1.5 hover:underline" title="Renommer">
+        <Check className="h-3.5 w-3.5" />
+        {subject.name}
+      </button>
+      <button
+        type="button"
+        onClick={() => onDelete(subject)}
+        className="ml-0.5 rounded p-1 text-white/70 hover:bg-white/15 hover:text-white"
+        aria-label={`Supprimer ${subject.name}`}
+        title="Supprimer"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </span>
   );
 }
 
@@ -74,12 +103,6 @@ export default function Matieres() {
     },
   });
 
-  const catalogCodes = useMemo(() => {
-    const codes = new Set<string>();
-    for (const item of SUBJECT_CATALOG) codes.add(item.code);
-    return codes;
-  }, []);
-
   const addedKeys = useMemo(() => {
     const keys = new Set<string>();
     for (const item of SUBJECT_CATALOG) {
@@ -88,9 +111,16 @@ export default function Matieres() {
     return keys;
   }, [subjects]);
 
-  const availableCount = [...catalogCodes].filter(
-    (code) => !addedKeys.has(code),
-  ).length;
+  /** the school's subject behind a catalogue entry, if it has it */
+  const subjectFor = (item: CatalogSubject) => {
+    const key = normalizeSubjectKey(item.name);
+    const code = item.code.toUpperCase();
+    return subjects.find((x) => normalizeSubjectKey(x.name) === key || (!!x.code && x.code.toUpperCase() === code));
+  };
+  const customSubjects = useMemo(
+    () => subjects.filter((x) => !SUBJECT_CATALOG.some((item) => isAlreadyAdded(item, [x]))),
+    [subjects],
+  );
 
   const resetCustomForm = () => {
     setName("");
@@ -385,190 +415,124 @@ export default function Matieres() {
         </Modal>
       )}
 
-      <Card className="mb-6">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h3 className="font-semibold text-slate-900">Matières courantes</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Cochez celles enseignées dans votre école
-              {availableCount < catalogCodes.size
-                ? ` · ${catalogCodes.size - availableCount} déjà ajoutée(s)`
-                : ""}
+      {isLoading ? (
+        <p className="text-slate-500">Chargement…</p>
+      ) : (
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+            <p className="text-sm text-slate-900 dark:text-slate-50">
+              <span className="text-2xl font-bold">{subjects.length}</span> matière{subjects.length > 1 ? "s" : ""} dans votre école
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {selected.size > 0 ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={clearSelection}
-              >
-                Tout décocher
-              </Button>
+            {subjects.length > 0 && classCount > 0 ? (
+              <Link to="/programmes" className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
+                Étape suivante : les programmes <ArrowRight className="h-4 w-4" />
+              </Link>
             ) : null}
-            <Button
-              type="button"
-              size="sm"
-              disabled={saving || selected.size === 0}
-              className={
-                selected.size === 0
-                  ? "dark:bg-slate-600 dark:text-slate-200 dark:opacity-100"
-                  : undefined
-              }
-              onClick={() => void handleAddSelected()}
-            >
-              {saving
-                ? "Ajout…"
-                : selected.size === 0
-                  ? "Ajouter au catalogue"
-                  : `Ajouter (${selected.size})`}
+          </div>
+
+          <Card className={cn("mb-6", selected.size > 0 && "mb-24")}>
+            <p className="mb-5 text-sm text-slate-500">
+              Touchez une matière grise pour la cocher. Une matière verte est déjà dans votre école : touchez-la pour la renommer, × pour la supprimer.
+            </p>
+            <div className="space-y-5">
+              {SUBJECT_CATEGORIES.map((category) => {
+                const items = SUBJECT_CATALOG.filter((item) => item.category === category);
+                if (items.length === 0) return null;
+                const missing = items.filter((item) => !addedKeys.has(item.code) && !selected.has(item.code));
+                const have = items.filter((item) => addedKeys.has(item.code)).length;
+                return (
+                  <section key={category}>
+                    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+                      <div>
+                        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                          {category}
+                          <span className="ml-2 text-xs font-normal text-slate-500">
+                            {have}/{items.length}
+                          </span>
+                        </h4>
+                        {CATEGORY_HINTS[category] ? <p className="text-xs text-slate-500">{CATEGORY_HINTS[category]}</p> : null}
+                      </div>
+                      {missing.length ? (
+                        <button type="button" className="text-xs font-semibold text-brand-700 hover:underline" onClick={() => selectCategory(category)}>
+                          Tout cocher
+                        </button>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {items.map((item) => {
+                        const own = subjectFor(item);
+                        if (own) return <OwnChip key={item.code} subject={own} onEdit={openEdit} onDelete={(x) => void requestDelete(x)} />;
+                        const on = selected.has(item.code);
+                        return (
+                          <button
+                            key={item.code}
+                            type="button"
+                            aria-pressed={on}
+                            title={item.code}
+                            disabled={saving}
+                            onClick={() => toggleCatalog(item)}
+                            className={cn(
+                              CHIP,
+                              on
+                                ? "border-dashed border-brand-600 bg-brand-50 text-brand-800 dark:bg-emerald-950/40 dark:text-brand-100"
+                                : "border-slate-200 bg-white text-slate-500 hover:border-brand-600 hover:text-brand-800 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-400",
+                            )}
+                          >
+                            {on ? <Plus className="h-3.5 w-3.5" /> : null}
+                            {item.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
+
+              <section>
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                    Vos autres matières
+                    {customSubjects.length ? <span className="ml-2 text-xs font-normal text-slate-500">{customSubjects.length}</span> : null}
+                  </h4>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {customSubjects.map((x) => (
+                    <OwnChip key={x.id} subject={x} onEdit={openEdit} onDelete={(y) => void requestDelete(y)} />
+                  ))}
+                  <button
+                    type="button"
+                    onClick={openCustomCreate}
+                    className="inline-flex h-9 items-center gap-1 rounded-md border border-dashed border-slate-300 px-3 text-sm font-semibold text-brand-700 hover:border-brand-600 dark:border-[var(--border)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Matière personnalisée
+                  </button>
+                </div>
+              </section>
+            </div>
+          </Card>
+        </>
+      )}
+
+      {selected.size > 0 ? (
+        <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-4xl rounded-md border border-slate-200 bg-white px-4 py-3 shadow-xl lg:left-[19.5rem] lg:right-6 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1 truncate text-sm text-slate-700 dark:text-slate-200">
+              <span className="font-semibold">
+                {selected.size} matière{selected.size > 1 ? "s" : ""} à ajouter
+              </span>{" "}
+              <span className="text-slate-500">
+                · {SUBJECT_CATALOG.filter((i, idx, arr) => selected.has(i.code) && arr.findIndex((j) => j.code === i.code) === idx).map((i) => i.name).join(", ")}
+              </span>
+            </p>
+            <Button type="button" variant="ghost" size="sm" onClick={clearSelection} disabled={saving}>
+              Tout décocher
+            </Button>
+            <Button type="button" onClick={() => void handleAddSelected()} disabled={saving}>
+              {saving ? "Ajout…" : selected.size === 1 ? "Ajouter la matière" : `Ajouter les ${selected.size} matières`}
             </Button>
           </div>
         </div>
-
-        <div className="space-y-6">
-          {SUBJECT_CATEGORIES.map((category) => {
-            const items = SUBJECT_CATALOG.filter(
-              (item) => item.category === category,
-            );
-            if (items.length === 0) return null;
-            const canSelectAny = items.some((item) => !addedKeys.has(item.code));
-            return (
-              <div key={category}>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h4 className="text-sm font-medium text-slate-700">
-                      {category}
-                    </h4>
-                    {category === "Primaire" ? (
-                      <p className="text-xs text-slate-500">
-                        Curriculum CP–CM — Histoire et Géographie sont séparées au
-                        primaire
-                      </p>
-                    ) : null}
-                    {category === "Sciences humaines (collège / lycée)" ? (
-                      <p className="text-xs text-slate-500">
-                        Au collège/lycée, prenez Histoire-Géographie (une seule
-                        matière), pas Histoire et Géographie séparées
-                      </p>
-                    ) : null}
-                  </div>
-                  {canSelectAny ? (
-                    <button
-                      type="button"
-                      className="text-xs font-medium text-brand-700 hover:underline"
-                      onClick={() => selectCategory(category)}
-                    >
-                      Tout cocher
-                    </button>
-                  ) : null}
-                </div>
-                <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((item) => {
-                    const already = addedKeys.has(item.code);
-                    const checked = already || selected.has(item.code);
-                    return (
-                      <label
-                        key={item.code}
-                        className={cn(
-                          "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition",
-                          already
-                            ? "cursor-default border border-slate-200 bg-slate-100"
-                            : checked
-                              ? "cursor-pointer border border-brand-200 bg-brand-50 text-slate-900"
-                              : "cursor-pointer border border-transparent hover:bg-slate-100 dark:hover:bg-[var(--surface-2)]",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-500 disabled:opacity-60"
-                          checked={checked}
-                          disabled={already}
-                          onChange={() => toggleCatalog(item)}
-                        />
-                        <span
-                          className={cn(
-                            "min-w-0 flex-1 font-medium",
-                            already && "text-emerald-600",
-                          )}
-                        >
-                          {item.name}
-                          <span
-                            className={cn(
-                              "ml-1.5 text-xs font-normal",
-                              already ? "text-emerald-600/70" : "text-slate-500",
-                            )}
-                          >
-                            {item.code}
-                          </span>
-                        </span>
-                        {already ? (
-                          <span className="inline-flex items-center gap-0.5 text-xs font-medium text-emerald-600">
-                            <Check className="h-3.5 w-3.5" />
-                            Ajoutée
-                          </span>
-                        ) : null}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      {subjects.length > 0 && classCount > 0 ? (
-        <p className="mb-6 rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-950">
-          Ensuite : dans{" "}
-          <Link to="/programmes" className="font-medium underline">
-            Programmes
-          </Link>
-          , appliquez ces matières à une ou plusieurs classes.
-        </p>
       ) : null}
-
-      <div className="mb-3">
-        <h3 className="font-semibold text-slate-900">
-          Catalogue de l’école
-          {subjects.length > 0 ? (
-            <span className="ml-2 text-sm font-normal text-slate-500">
-              ({subjects.length})
-            </span>
-          ) : null}
-        </h3>
-      </div>
-
-      {isLoading ? (
-        <p className="text-slate-500">Chargement…</p>
-      ) : subjects.length === 0 ? (
-        <EmptyState message="Aucune matière. Cochez la liste ci-dessus." />
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {subjects.map((s) => (
-            <Card key={s.id}>
-              <h3 className="font-semibold">{s.name}</h3>
-              {s.code ? <p className="text-sm text-slate-500">{s.code}</p> : null}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => openEdit(s)}>
-                  <Pencil className="h-3.5 w-3.5" />
-                  Modifier
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                  onClick={() => void requestDelete(s)}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Supprimer
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
