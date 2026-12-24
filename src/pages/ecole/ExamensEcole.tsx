@@ -217,9 +217,41 @@ export default function ExamensEcole() {
     },
   });
 
-  const counts = useMemo(() => {
-    const c: Record<StatusFilter, number> = { pending: 0, upcoming: 0, past: 0, all: examsRaw.length };
+  const [periodF, setPeriodF] = useState("");
+  const [subjectF, setSubjectF] = useState("");
+  const [teacherF, setTeacherF] = useState("");
+  const teacherOf = (e: ExamRow) => (e.teacher ? fullName(e.teacher.first_name, e.teacher.last_name) : "");
+
+  /** what the sub-filters can offer: what's actually in the list */
+  const subOptions = useMemo(() => {
+    const periods = new Set<string>();
+    const subjectsSet = new Set<string>();
+    const teachersSet = new Set<string>();
     for (const e of examsRaw) {
+      if (e.period_label) periods.add(e.period_label);
+      if (e.matieres?.name) subjectsSet.add(e.matieres.name);
+      const t = teacherOf(e);
+      if (t) teachersSet.add(t);
+    }
+    const sortFr = (a: string, b: string) => a.localeCompare(b, "fr", { numeric: true });
+    return { periods: [...periods].sort(sortFr), subjects: [...subjectsSet].sort(sortFr), teachers: [...teachersSet].sort(sortFr) };
+  }, [examsRaw]);
+
+  const narrowed = useMemo(
+    () =>
+      examsRaw.filter(
+        (e) =>
+          (!periodF || e.period_label === periodF) &&
+          (!subjectF || e.matieres?.name === subjectF) &&
+          (!teacherF || teacherOf(e) === teacherF),
+      ),
+    [examsRaw, periodF, subjectF, teacherF],
+  );
+  const subActive = !!(periodF || subjectF || teacherF);
+
+  const counts = useMemo(() => {
+    const c: Record<StatusFilter, number> = { pending: 0, upcoming: 0, past: 0, all: narrowed.length };
+    for (const e of narrowed) {
       if (isExamPast(e)) c.past += 1;
       else {
         c.upcoming += 1;
@@ -227,14 +259,14 @@ export default function ExamensEcole() {
       }
     }
     return c;
-  }, [examsRaw]);
+  }, [narrowed]);
 
   const exams = useMemo(() => {
-    if (filter === "pending") return examsRaw.filter((e) => !e.admin_confirmed && !isExamPast(e));
-    if (filter === "upcoming") return examsRaw.filter((e) => !isExamPast(e));
-    if (filter === "past") return examsRaw.filter((e) => isExamPast(e));
-    return examsRaw;
-  }, [examsRaw, filter]);
+    if (filter === "pending") return narrowed.filter((e) => !e.admin_confirmed && !isExamPast(e));
+    if (filter === "upcoming") return narrowed.filter((e) => !isExamPast(e));
+    if (filter === "past") return narrowed.filter((e) => isExamPast(e));
+    return narrowed;
+  }, [narrowed, filter]);
 
   // teachers' proposals waiting: open on « À confirmer » once
   const pickedTab = useRef(false);
@@ -500,6 +532,72 @@ export default function ExamensEcole() {
           ))}
         </Select>
       </div>
+
+      {examsRaw.length > 0 ? (
+        <div className="-mt-2 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-[var(--border)] dark:bg-slate-900/40">
+          {subOptions.periods.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="mr-1 text-xs font-semibold text-slate-500">Trimestre</span>
+              {["", ...subOptions.periods].map((p) => (
+                <button
+                  key={p || "_all"}
+                  type="button"
+                  onClick={() => setPeriodF(p)}
+                  className={cn(
+                    "rounded px-2.5 py-1 text-xs font-medium transition",
+                    periodF === p ? "bg-brand-700 text-white" : "bg-white text-slate-600 hover:text-brand-800 dark:bg-[var(--surface)] dark:text-slate-300",
+                  )}
+                >
+                  {p || "Tous"}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            Matière
+            <select
+              value={subjectF}
+              onChange={(e) => setSubjectF(e.target.value)}
+              className="h-8 rounded border border-slate-200 bg-white px-2 text-sm font-normal text-slate-800 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100"
+            >
+              <option value="">Toutes</option>
+              {subOptions.subjects.map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+            Enseignant
+            <select
+              value={teacherF}
+              onChange={(e) => setTeacherF(e.target.value)}
+              className="h-8 rounded border border-slate-200 bg-white px-2 text-sm font-normal text-slate-800 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100"
+            >
+              <option value="">Tous</option>
+              {subOptions.teachers.map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </label>
+          {subActive ? (
+            <button
+              type="button"
+              onClick={() => {
+                setPeriodF("");
+                setSubjectF("");
+                setTeacherF("");
+              }}
+              className="ml-auto text-xs font-semibold text-brand-700 hover:underline"
+            >
+              Effacer les filtres
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {filter === "pending" && counts.pending > 0 ? (
         <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">

@@ -274,16 +274,22 @@ export default function CompositionsEcole() {
   };
 
   const [when, setWhen] = useState<When>("avenir");
+  const [periodF, setPeriodF] = useState("");
+  const periods = useMemo(
+    () => [...new Set(sessions.map((x) => x.period_label).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true })),
+    [sessions],
+  );
+  const shown = useMemo(() => (periodF ? sessions.filter((x) => x.period_label === periodF) : sessions), [sessions, periodF]);
   const [openId, setOpenId] = useState<string | null>(null);
   const today = new Date().toISOString().slice(0, 10);
   const statusOf = (x: SessionRow): Exclude<When, "toutes"> => (x.ends_on < today ? "passees" : x.starts_on > today ? "avenir" : "encours");
 
   const counts = useMemo(() => {
-    const c: Record<When, number> = { avenir: 0, encours: 0, passees: 0, toutes: sessions.length };
-    for (const x of sessions) c[statusOf(x)] += 1;
+    const c: Record<When, number> = { avenir: 0, encours: 0, passees: 0, toutes: shown.length };
+    for (const x of shown) c[statusOf(x)] += 1;
     return c;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessions, today]);
+  }, [shown, today]);
 
   // open on the first tab that has something: En cours, then À venir, then Passées
   const pickedTab = useRef(false);
@@ -298,7 +304,7 @@ export default function CompositionsEcole() {
   const groups = useMemo(() => {
     const order = new Map(classes.map((c, i) => [c.id, i]));
     const map = new Map<string, { key: string; title: string; period: string; starts: string; ends: string; rows: SessionRow[] }>();
-    for (const x of sessions) {
+    for (const x of shown) {
       if (when !== "toutes" && statusOf(x) !== when) continue;
       const key = `${x.title.trim().toLowerCase()}|${x.period_label}`;
       const g = map.get(key) ?? { key, title: x.title, period: x.period_label, starts: x.starts_on, ends: x.ends_on, rows: [] };
@@ -313,7 +319,7 @@ export default function CompositionsEcole() {
     list.sort((a, b) => (when === "passees" ? b.starts.localeCompare(a.starts) : a.starts.localeCompare(b.starts)));
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessions, classes, when, today]);
+  }, [shown, classes, when, today]);
 
   return (
     <div>
@@ -375,6 +381,25 @@ export default function CompositionsEcole() {
           ))}
         </Select>
       </div>
+
+      {periods.length > 1 ? (
+        <div className="-mt-2 mb-5 flex flex-wrap items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-[var(--border)] dark:bg-slate-900/40">
+          <span className="mr-1 text-xs font-semibold text-slate-500">Trimestre</span>
+          {["", ...periods].map((p) => (
+            <button
+              key={p || "_all"}
+              type="button"
+              onClick={() => setPeriodF(p)}
+              className={cn(
+                "rounded px-2.5 py-1 text-xs font-medium transition",
+                periodF === p ? "bg-brand-700 text-white" : "bg-white text-slate-600 hover:text-brand-800 dark:bg-[var(--surface)] dark:text-slate-300",
+              )}
+            >
+              {p || "Tous"}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       {isLoading ? (
         <p className="text-slate-500">Chargement…</p>
