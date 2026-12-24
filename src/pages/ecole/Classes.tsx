@@ -1,29 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { AcademicYear, ClassSection } from "@/lib/types";
-import {
-  CLASS_CATALOG,
-  CLASS_CATEGORIES,
-  normalizeClassName,
-  sortClassesByProgression,
-  type CatalogClass,
-} from "@/lib/classCatalog";
-import { ClassColorDot } from "@/components/ClassColor";
+import { CLASS_CATALOG, normalizeClassName, sortClassesByProgression } from "@/lib/classCatalog";
+import { ClassBoard, type PendingClass } from "@/components/ClassBoard";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 import { SetupGuideBar } from "@/components/SetupGuideBar";
 import { Modal } from "@/components/Modal";
-import {
-  CLASS_COLOR_SOFT,
-  CLASS_COLOR_SURFACE,
-  classColorVars,
-} from "@/lib/classColors";
 import { cn } from "@/lib/utils";
-import { Button, Card, EmptyState, Input, Label, Select } from "@/components/ui";
+import { Button, Card, Input, Label, Select } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
 
 export default function Classes() {
@@ -31,7 +20,7 @@ export default function Classes() {
   const qc = useQueryClient();
 
   const [yearId, setYearId] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [selected, setSelected] = useState<Map<string, PendingClass>>(() => new Map());
   const [saving, setSaving] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<ClassSection | null>(null);
 
@@ -89,23 +78,18 @@ export default function Classes() {
     [classes, yearId],
   );
 
-  const addedIds = useMemo(() => {
-    const keys = new Set<string>();
-    if (!yearId) return keys;
-    const existingNames = new Set(
-      classes
-        .filter((c) => c.academic_year_id === yearId)
-        .map((c) => normalizeClassName(c.name)),
-    );
-    for (const item of CLASS_CATALOG) {
-      if (existingNames.has(normalizeClassName(item.name))) {
-        keys.add(item.id);
-      }
+  const yearLabel = years.find((y) => y.id === yearId)?.label ?? "";
+  const cycleCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of classesForYear) {
+      const cat =
+        CLASS_CATALOG.find((i) => normalizeClassName(i.gradeLevel) === normalizeClassName(c.grade_level ?? ""))?.category ??
+        CLASS_CATALOG.find((i) => normalizeClassName(c.name).startsWith(normalizeClassName(i.gradeLevel)))?.category ??
+        "Autres";
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
     }
-    return keys;
-  }, [classes, yearId]);
-
-  const availableCount = CLASS_CATALOG.filter((item) => !addedIds.has(item.id)).length;
+    return [...counts.entries()];
+  }, [classesForYear]);
 
   const resetCustomForm = () => {
     setName("");
@@ -129,15 +113,6 @@ export default function Classes() {
     void qc.invalidateQueries({ queryKey: ["school-setup", schoolId] });
   };
 
-  const findClassForCatalogItem = (item: CatalogClass) => {
-    if (!yearId) return undefined;
-    const key = normalizeClassName(item.name);
-    return classes.find(
-      (c) =>
-        c.academic_year_id === yearId && normalizeClassName(c.name) === key,
-    );
-  };
-
   const removeClass = async (cls: ClassSection) => {
     if (!schoolId) return;
 
@@ -158,59 +133,43 @@ export default function Classes() {
     invalidate();
   };
 
-  const toggleCatalog = (item: CatalogClass) => {
-    if (!yearId) return;
-
-    const existing = findClassForCatalogItem(item);
-    if (existing) {
-      setPendingRemove(existing);
-      return;
-    }
-
+  const togglePending = (c: PendingClass) =>
     setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(item.id)) next.delete(item.id);
-      else next.add(item.id);
+      const next = new Map(prev);
+      if (next.has(c.name)) next.delete(c.name);
+      else next.set(c.name, c);
       return next;
     });
-  };
 
-  const selectCategory = (category: string) => {
+  const addPending = (list: PendingClass[]) =>
     setSelected((prev) => {
-      const next = new Set(prev);
-      for (const item of CLASS_CATALOG) {
-        if (item.category !== category) continue;
-        if (addedIds.has(item.id)) continue;
-        next.add(item.id);
-      }
+      const next = new Map(prev);
+      for (const c of list) next.set(c.name, c);
       return next;
     });
-  };
 
-  const clearSelection = () => setSelected(new Set());
+  const clearSelection = () => setSelected(new Map());
 
   const handleAddSelected = async () => {
     if (!schoolId || !yearId) {
       toast.error("Choisissez d’abord une année scolaire.");
       return;
     }
-    if (selected.size === 0) return;
-
-    const toCreate = CLASS_CATALOG.filter(
-      (item) => selected.has(item.id) && !addedIds.has(item.id),
-    );
+    const existing = new Set(classesForYear.map((c) => normalizeClassName(c.name)));
+    const toCreate = [...selected.values()].filter((c) => !existing.has(normalizeClassName(c.name)));
     if (toCreate.length === 0) {
       toast.message("Ces classes existent déjà pour cette année.");
+      setSelected(new Map());
       return;
     }
 
     setSaving(true);
     const { error } = await supabase.from("classes").insert(
-      toCreate.map((item) => ({
+      toCreate.map((c) => ({
         school_id: schoolId,
         academic_year_id: yearId,
-        name: item.name,
-        grade_level: item.gradeLevel,
+        name: c.name,
+        grade_level: c.gradeLevel,
         capacity: null,
       })),
     );
@@ -221,12 +180,8 @@ export default function Classes() {
       return;
     }
 
-    toast.success(
-      toCreate.length === 1
-        ? "Classe ajoutée"
-        : `${toCreate.length} classes ajoutées`,
-    );
-    setSelected(new Set());
+    toast.success(toCreate.length === 1 ? "Classe créée" : `${toCreate.length} classes créées`);
+    setSelected(new Map());
     invalidate();
   };
 
@@ -289,48 +244,47 @@ export default function Classes() {
       />
       <PageBanner
         title="Classes"
-        subtitle="Créez les classes de l’année — le programme se fait à l’étape suivante"
+        subtitle="Les classes de l’année, niveau par niveau — le programme se fait à l’étape suivante"
         actions={
-          <Button
-            type="button"
-            onClick={openCustomCreate}
-          >
-            <Plus className="h-4 w-4" />
-            Classe personnalisée
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+          {years.length > 0 ? (
+            <Select
+              id="classe-annee"
+              aria-label="Année scolaire"
+              value={yearId}
+              onChange={(e) => {
+                setYearId(e.target.value);
+                setSelected(new Map());
+              }}
+              className="h-10 min-w-44 bg-white text-slate-900"
+            >
+              {years.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {y.label}
+                  {y.is_current ? " (courante)" : ""}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+            <Button type="button" onClick={openCustomCreate} disabled={!yearId}>
+              <Plus className="h-4 w-4" />
+              Classe personnalisée
+            </Button>
+          </div>
         }
       />
 
-      <Card className="mb-6 max-w-lg">
-        <Label htmlFor="classe-annee">Année scolaire</Label>
-        {years.length === 0 ? (
-          <p className="mt-1 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+      {years.length === 0 ? (
+        <Card className="mb-6">
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
             Créez d’abord une année dans{" "}
             <Link to="/annees" className="font-medium underline">
               Années scolaires
             </Link>
             .
           </p>
-        ) : (
-          <Select
-            id="classe-annee"
-            value={yearId}
-            onChange={(e) => {
-              setYearId(e.target.value);
-              setSelected(new Set());
-            }}
-            required
-          >
-            <option value="">Choisir…</option>
-            {years.map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.label}
-                {y.is_current ? " (courante)" : ""}
-              </option>
-            ))}
-          </Select>
-        )}
-      </Card>
+        </Card>
+      ) : null}
 
       {showCustom ? (
         <Modal
@@ -385,138 +339,64 @@ export default function Classes() {
         </Modal>
       ) : null}
 
-      <Card className="mb-6">
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h3 className="font-semibold text-slate-900">Classes courantes</h3>
-            <p className="mt-1 text-sm text-slate-500">
-              Cochez pour ajouter · décochez « Créée » + mot de passe pour retirer
-              {yearId && availableCount < CLASS_CATALOG.length
-                ? ` · ${CLASS_CATALOG.length - availableCount} déjà créée(s)`
-                : ""}
+      {yearId ? (
+        <>
+          <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+            <p className="text-sm text-slate-900 dark:text-slate-50">
+              <span className="text-2xl font-bold">{classesForYear.length}</span>{" "}
+              classe{classesForYear.length > 1 ? "s" : ""}
+              {yearLabel ? <span className="text-slate-500"> en {yearLabel}</span> : null}
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {selected.size > 0 ? (
-              <Button type="button" size="sm" variant="ghost" onClick={clearSelection}>
-                Tout décocher
-              </Button>
+            {cycleCounts.map(([cat, n]) => (
+              <p key={cat} className="text-sm text-slate-500">
+                {cat} <span className="font-semibold text-slate-900 dark:text-slate-50">{n}</span>
+              </p>
+            ))}
+            {classesForYear.length > 0 ? (
+              <Link to="/programmes" className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
+                Étape suivante : les programmes <ArrowRight className="h-4 w-4" />
+              </Link>
             ) : null}
-            <Button
-              type="button"
-              size="sm"
-              disabled={saving || selected.size === 0 || !yearId}
-              onClick={() => void handleAddSelected()}
-            >
-              {saving
-                ? "Ajout…"
-                : selected.size === 0
-                  ? "Ajouter la sélection"
-                  : `Ajouter (${selected.size})`}
+          </div>
+
+          <Card className={cn("mb-6", selected.size > 0 && "mb-24")}>
+            <p className="mb-4 text-sm text-slate-500">
+              Touchez une classe grise pour la cocher, « + Section » pour en ajouter une au niveau, une classe verte pour l’ouvrir, × pour la retirer.
+            </p>
+            {isLoading ? (
+              <p className="text-slate-500">Chargement…</p>
+            ) : (
+              <ClassBoard
+                created={classesForYear}
+                pending={selected}
+                togglePending={togglePending}
+                addPending={addPending}
+                onRemove={setPendingRemove}
+                disabled={saving}
+              />
+            )}
+          </Card>
+        </>
+      ) : null}
+
+      {selected.size > 0 ? (
+        <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-4xl rounded-md border border-slate-200 bg-white px-4 py-3 shadow-xl lg:left-[19.5rem] lg:right-6 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1 truncate text-sm text-slate-700 dark:text-slate-200">
+              <span className="font-semibold">
+                {selected.size} classe{selected.size > 1 ? "s" : ""} à créer
+              </span>{" "}
+              <span className="text-slate-500">· {[...selected.keys()].join(", ")}</span>
+            </p>
+            <Button type="button" variant="ghost" size="sm" onClick={clearSelection} disabled={saving}>
+              Tout décocher
+            </Button>
+            <Button type="button" onClick={() => void handleAddSelected()} disabled={saving}>
+              {saving ? "Création…" : selected.size === 1 ? "Créer la classe" : `Créer les ${selected.size} classes`}
             </Button>
           </div>
         </div>
-
-        <div className="space-y-6">
-          {CLASS_CATEGORIES.map((category) => {
-            const items = CLASS_CATALOG.filter((item) => item.category === category);
-            if (items.length === 0) return null;
-            const canSelectAny = items.some((item) => !addedIds.has(item.id));
-            return (
-              <div key={category}>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-sm font-medium text-slate-700">{category}</h4>
-                  {canSelectAny && yearId ? (
-                    <button
-                      type="button"
-                      className="text-xs font-medium text-brand-700 hover:underline"
-                      onClick={() => selectCategory(category)}
-                    >
-                      Tout cocher
-                    </button>
-                  ) : null}
-                </div>
-                <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
-                  {items.map((item) => {
-                    const already = addedIds.has(item.id);
-                    const checked = already || selected.has(item.id);
-                    return (
-                      <label
-                        key={item.id}
-                        data-class-color
-                        style={classColorVars({ name: item.name })}
-                        className={cn(
-                          "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition",
-                          already || checked
-                            ? CLASS_COLOR_SURFACE
-                            : cn(CLASS_COLOR_SOFT, "hover:brightness-[0.98] dark:hover:brightness-110"),
-                          !yearId ? "pointer-events-none opacity-50" : "",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-500"
-                          checked={checked}
-                          disabled={!yearId || saving}
-                          onChange={() => toggleCatalog(item)}
-                        />
-                        <span className="min-w-0 flex-1 font-medium">
-                          {item.name}
-                          <span className="ml-1.5 text-xs font-normal opacity-70">
-                            {item.gradeLevel}
-                          </span>
-                        </span>
-                        {already ? (
-                          <span className="inline-flex items-center gap-0.5 text-xs font-semibold opacity-90">
-                            <Check className="h-3.5 w-3.5" />
-                            Créée
-                          </span>
-                        ) : null}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </Card>
-
-      {isLoading ? (
-        <p className="text-slate-500">Chargement…</p>
-      ) : classesForYear.length === 0 ? (
-        <EmptyState message="Aucune classe pour cette année. Cochez la liste ci-dessus." />
-      ) : (
-        <Card>
-          <p className="mb-4 font-semibold text-slate-900">
-            {classesForYear.length} classe(s) pour cette année
-          </p>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {classesForYear.map((c) => (
-              <Link
-                key={c.id}
-                to={`/classes/${c.id}`}
-                data-class-color
-                style={classColorVars({ id: c.id, name: c.name })}
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition hover:brightness-[0.97] dark:hover:brightness-110",
-                  CLASS_COLOR_SURFACE,
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <ClassColorDot id={c.id} name={c.name} />
-                  <span className="min-w-0">
-                    <span className="block font-medium">{c.name}</span>
-                    {c.grade_level ? (
-                      <span className="text-xs opacity-70">{c.grade_level}</span>
-                    ) : null}
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </Card>
-      )}
+      ) : null}
     </div>
   );
 }
