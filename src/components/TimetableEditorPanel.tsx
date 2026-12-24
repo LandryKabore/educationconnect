@@ -18,6 +18,8 @@ type Props = {
   classes: Option[];
   classId: string;
   onClassId: (id: string) => void;
+  /** The class is the one chosen in the page filters: shown, not changeable. */
+  classLocked?: boolean;
   subjects: Option[];
   subjectId: string;
   onSubjectId: (id: string) => void;
@@ -114,6 +116,8 @@ export function TimetableEditorPanel(props: Props) {
               value={props.classId}
               onChange={(event) => props.onClassId(event.target.value)}
               required
+              disabled={props.classLocked}
+              title={props.classLocked ? "Classe choisie dans les filtres" : undefined}
             >
               <option value="">Choisir…</option>
               {props.classes.map((item) => (
