@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPast } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatExamSchedule } from "@/lib/assignmentKinds";
 import { TRIMESTER_PERIODS } from "@/lib/averages";
@@ -17,11 +17,11 @@ import { useResolvedGradingPeriod } from "@/hooks/useGradingPeriodState";
 import { supabase } from "@/lib/supabase";
 import type { ClassSection, Evaluation, Profile, Subject } from "@/lib/types";
 import { sortClassesByProgression } from "@/lib/classCatalog";
-import { fullName, joinProfile } from "@/lib/utils";
-import { Badge, Button, Card, EmptyState, Input, Label, Select, Textarea, TimeInput24 } from "@/components/ui";
+import { cn, fullName, joinProfile } from "@/lib/utils";
+import { Button, EmptyState, Input, Label, Select, Textarea, TimeInput24 } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
 
-type StatusFilter = "upcoming" | "past" | "pending" | "confirmed" | "all";
+type StatusFilter = "pending" | "upcoming" | "past" | "all";
 
 function isExamPast(exam: {
   eval_date: string | null;
@@ -54,6 +54,13 @@ type ExamRow = Evaluation & {
   matieres: { name: string } | null;
   teacher: { first_name: string; last_name: string } | null;
 };
+
+const TABS: [StatusFilter, string][] = [
+  ["pending", "À confirmer"],
+  ["upcoming", "À venir"],
+  ["past", "Passés"],
+  ["all", "Tous"],
+];
 
 export default function ExamensEcole() {
   const readOnly = useModuleReadOnly("devoirs");
@@ -192,7 +199,7 @@ export default function ExamensEcole() {
   }, [assignments, examTeacherId, examClassId, subjects, examSubjectId]);
 
   const { data: examsRaw = [], isLoading } = useQuery({
-    queryKey: ["ecole-examens", schoolId, filter, classId],
+    queryKey: ["ecole-examens", schoolId, classId],
     enabled: !!schoolId && classIds.length > 0,
     queryFn: async () => {
       let q = supabase
@@ -204,33 +211,38 @@ export default function ExamensEcole() {
         .in("class_section_id", classId ? [classId] : classIds)
         .order("eval_date", { ascending: true, nullsFirst: false });
 
-      if (filter === "pending") q = q.eq("admin_confirmed", false);
-      if (filter === "confirmed") q = q.eq("admin_confirmed", true);
-
       const { data, error } = await q;
       if (error) throw error;
       return (data ?? []) as unknown as ExamRow[];
     },
   });
 
+  const counts = useMemo(() => {
+    const c: Record<StatusFilter, number> = { pending: 0, upcoming: 0, past: 0, all: examsRaw.length };
+    for (const e of examsRaw) {
+      if (isExamPast(e)) c.past += 1;
+      else {
+        c.upcoming += 1;
+        if (!e.admin_confirmed) c.pending += 1;
+      }
+    }
+    return c;
+  }, [examsRaw]);
+
   const exams = useMemo(() => {
-    if (filter === "upcoming") {
-      return examsRaw.filter((e) => !isExamPast(e));
-    }
-    if (filter === "past") {
-      return examsRaw.filter((e) => isExamPast(e));
-    }
-    if (filter === "confirmed") {
-      // Confirmed = still relevant (not yet past).
-      return examsRaw.filter((e) => !isExamPast(e));
-    }
+    if (filter === "pending") return examsRaw.filter((e) => !e.admin_confirmed && !isExamPast(e));
+    if (filter === "upcoming") return examsRaw.filter((e) => !isExamPast(e));
+    if (filter === "past") return examsRaw.filter((e) => isExamPast(e));
     return examsRaw;
   }, [examsRaw, filter]);
 
-  const pastCount = useMemo(
-    () => examsRaw.filter((e) => isExamPast(e)).length,
-    [examsRaw],
-  );
+  // teachers' proposals waiting: open on « À confirmer » once
+  const pickedTab = useRef(false);
+  useEffect(() => {
+    if (pickedTab.current || isLoading) return;
+    pickedTab.current = true;
+    if (counts.pending > 0) setFilter("pending");
+  }, [isLoading, counts.pending]);
 
   const resetForm = () => {
     setShowForm(false);
@@ -411,44 +423,20 @@ export default function ExamensEcole() {
     void qc.invalidateQueries({ queryKey: ["ecole-home"] });
   };
 
-  const pendingCount = exams.filter((e) => !e.admin_confirmed).length;
-
-  const examGroups = useMemo(() => {
-    const sortKey = (e: ExamRow) => {
-      const date = e.eval_date ?? "9999-99-99";
-      const time = (e.start_time ?? "99:99").slice(0, 5);
-      // Passés: plus récents en premier.
-      return `${date}T${time}`;
-    };
-
-    const byClass = new Map<string, ExamRow[]>();
-    for (const exam of exams) {
-      const id = exam.class_section_id || exam.classes?.id || "_";
-      const list = byClass.get(id) ?? [];
-      list.push(exam);
-      byClass.set(id, list);
-    }
-    for (const list of byClass.values()) {
-      list.sort((a, b) => {
-        const cmp = sortKey(a).localeCompare(sortKey(b));
-        return filter === "past" ? -cmp : cmp;
-      });
-    }
-
-    const knownIds = classes.map((c) => c.id).filter((id) => byClass.has(id));
-    const orphanIds = [...byClass.keys()].filter((id) => !knownIds.includes(id));
-
-    return [...knownIds, ...orphanIds].map((id) => {
-      const rows = byClass.get(id)!;
-      return {
-        classId: id,
-        className:
-          rows[0]?.classes?.name ??
-          classes.find((c) => c.id === id)?.name ??
-          "Classe",
-        exams: rows,
-      };
+  /** exams by day (agenda), most recent first for « Passés » */
+  const days = useMemo(() => {
+    const key = (e: ExamRow) => `${e.eval_date ?? "9999-99-99"}T${(e.start_time ?? "99:99").slice(0, 5)}`;
+    const order = new Map(classes.map((c, i) => [c.id, i]));
+    const sorted = [...exams].sort((a, b) => {
+      const cmp = key(a).localeCompare(key(b)) || (order.get(a.class_section_id) ?? 999) - (order.get(b.class_section_id) ?? 999);
+      return filter === "past" ? -cmp : cmp;
     });
+    const map = new Map<string, ExamRow[]>();
+    for (const e of sorted) {
+      const d = e.eval_date ?? "_";
+      map.set(d, [...(map.get(d) ?? []), e]);
+    }
+    return [...map.entries()];
   }, [exams, classes, filter]);
 
   return (
@@ -479,55 +467,43 @@ export default function ExamensEcole() {
       />
       {readOnly ? <ReadOnlyBanner module="devoirs" /> : null}
 
-      <div className="mb-6 grid max-w-2xl gap-4 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="exam-filter">Statut</Label>
-          <Select
-            id="exam-filter"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value as StatusFilter)}
-          >
-            <option value="upcoming">À venir</option>
-            <option value="past">Passés</option>
-            <option value="pending">En attente de confirmation</option>
-            <option value="confirmed">Confirmés (à venir)</option>
-            <option value="all">Tous</option>
-          </Select>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={cn(
+                "rounded px-3 py-1.5 text-sm font-medium transition",
+                filter === key ? "bg-brand-700 text-white" : "text-slate-600 hover:text-brand-800 dark:text-slate-300",
+              )}
+            >
+              {label}
+              <span
+                className={cn(
+                  "ml-1.5 text-xs",
+                  filter === key ? "text-white/80" : key === "pending" && counts.pending > 0 ? "rounded bg-amber-500 px-1.5 py-0.5 font-bold text-white" : "text-slate-400",
+                )}
+              >
+                {counts[key]}
+              </span>
+            </button>
+          ))}
         </div>
-        <div>
-          <Label htmlFor="exam-classe">Classe</Label>
-          <Select
-            id="exam-classe"
-            value={classId}
-            onChange={(e) => setClassId(e.target.value)}
-          >
-            <option value="">Toutes les classes</option>
-            {classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <Select id="exam-classe" aria-label="Classe" value={classId} onChange={(e) => setClassId(e.target.value)} className="h-10 w-auto min-w-44">
+          <option value="">Toutes les classes</option>
+          {classes.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
       </div>
 
-      {filter === "upcoming" && pastCount > 0 && !isLoading ? (
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
-          {pastCount} devoir{pastCount > 1 ? "s" : ""} passé
-          {pastCount > 1 ? "s" : ""} —{" "}
-          <button
-            type="button"
-            className="font-medium text-brand-700 hover:underline"
-            onClick={() => setFilter("past")}
-          >
-            Voir les passés
-          </button>
-        </p>
-      ) : null}
-
-      {filter === "pending" && !isLoading ? (
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
-          {pendingCount} devoir{pendingCount > 1 ? "s" : ""} en attente.
+      {filter === "pending" && counts.pending > 0 ? (
+        <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          Proposés par les enseignants : les élèves ne les voient qu’une fois la date confirmée.
         </p>
       ) : null}
 
@@ -546,150 +522,78 @@ export default function ExamensEcole() {
           }
         />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
-          {examGroups.map((group) => (
-            <section
-              key={group.classId}
-              className="min-w-0 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-900/40"
-            >
-              <h2 className="mb-3 flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
-                <ClassColorDot id={group.classId} name={group.className} />
-                {group.className}
-                <span className="text-sm font-normal text-slate-500">
-                  {group.exams.length} devoir
-                  {group.exams.length > 1 ? "s" : ""}
+        <div className="space-y-4">
+          {days.map(([day, list]) => (
+            <section key={day} className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
+              <h3 className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold capitalize text-slate-700 dark:border-[var(--border)] dark:bg-slate-900/40 dark:text-slate-200">
+                {day === "_" ? "Date à fixer" : formatDateSafe(day, "EEEE d MMMM yyyy", { locale: fr })}
+                <span className="ml-2 text-xs font-normal normal-case text-slate-500">
+                  {list.length} devoir{list.length > 1 ? "s" : ""}
                 </span>
-              </h2>
-              <div className="space-y-3">
-                {group.exams.map((exam) => {
-                  const schedule = formatExamSchedule({
-                    due_date: exam.eval_date,
-                    start_time: exam.start_time,
-                    end_time: exam.end_time,
-                  });
-                  const teacherName = exam.teacher
-                    ? fullName(
-                        exam.teacher.first_name,
-                        exam.teacher.last_name,
-                      )
-                    : "Enseignant";
-                  const className =
-                    exam.classes?.name ?? group.className ?? "Classe";
-                  const subjectName = exam.matieres?.name ?? "Matière";
+              </h3>
+              <ul className="divide-y divide-slate-100 dark:divide-[var(--border)]">
+                {list.map((exam) => {
                   const past = isExamPast(exam);
+                  const teacherName = exam.teacher ? fullName(exam.teacher.first_name, exam.teacher.last_name) : "Enseignant";
+                  const time = exam.start_time ? `${exam.start_time.slice(0, 5)}${exam.end_time ? `–${exam.end_time.slice(0, 5)}` : ""}` : "—";
                   return (
-                    <Card
-                      key={exam.id}
-                      className={
-                        past
-                          ? "h-full opacity-80"
-                          : "h-full"
-                      }
-                    >
-                      <div className="flex h-full flex-col gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold text-slate-900 dark:text-slate-100">
-                              {className}
-                              <span className="font-normal text-slate-400">
-                                {" "}
-                                ·{" "}
-                              </span>
-                              {subjectName}
-                            </h3>
-                            {past ? (
-                              <Badge tone="info">Passé</Badge>
-                            ) : (
-                              <Badge
-                                tone={
-                                  exam.admin_confirmed ? "success" : "warning"
-                                }
-                              >
-                                {exam.admin_confirmed
-                                  ? "Confirmé"
-                                  : "À confirmer"}
-                              </Badge>
-                            )}
-                            {exam.period_label ? (
-                              <Badge tone="default">{exam.period_label}</Badge>
-                            ) : null}
-                          </div>
-                          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                            {exam.title}
-                            <span className="text-slate-400"> · </span>
-                            <span className="text-slate-500">{teacherName}</span>
-                          </p>
-                          {exam.description ? (
-                            <p className="mt-2 line-clamp-3 text-sm text-slate-600 dark:text-slate-300">
-                              {exam.description}
-                            </p>
-                          ) : null}
-                          <p className="mt-2 flex items-start gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
-                            <Clock className="mt-0.5 h-4 w-4 shrink-0 opacity-70" />
-                            <span>
-                              {exam.eval_date
-                                ? formatDateSafe(
-                                    exam.eval_date,
-                                    "EEE d MMM yyyy",
-                                    { locale: fr },
-                                  )
-                                : "Date non définie"}
-                              {schedule ? (
-                                <>
-                                  <br />
-                                  {schedule}
-                                </>
-                              ) : null}
-                            </span>
-                          </p>
-                        </div>
-                        <div className={`mt-auto space-y-2${readOnly ? " hidden" : ""}`}>
+                    <li key={exam.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3", past && "opacity-70")}>
+                      <span className="w-24 shrink-0 text-sm tabular-nums text-slate-500">{time}</span>
+                      <span className="flex w-28 shrink-0 items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        <ClassColorDot id={exam.class_section_id} name={exam.classes?.name ?? ""} />
+                        <span className="truncate">{exam.classes?.name ?? "Classe"}</span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-slate-900 dark:text-slate-50">
+                          {exam.matieres?.name ?? "Matière"}
+                          <span className="font-normal text-slate-500"> · {exam.title}</span>
+                        </span>
+                        <span className="block truncate text-xs text-slate-500">
+                          {teacherName}
+                          {exam.period_label ? ` · ${exam.period_label}` : ""}
+                          {exam.description ? ` · ${exam.description}` : ""}
+                        </span>
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded px-2 py-0.5 text-xs font-semibold",
+                          past
+                            ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                            : exam.admin_confirmed
+                              ? "bg-brand-50 text-brand-800 dark:bg-emerald-950/40 dark:text-brand-100"
+                              : "bg-amber-100 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200",
+                        )}
+                      >
+                        {past ? "Passé" : exam.admin_confirmed ? "Confirmé" : "À confirmer"}
+                      </span>
+                      {readOnly ? null : (
+                        <span className="flex shrink-0 items-center gap-1">
                           {!past && !exam.admin_confirmed ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              className="w-full"
-                              disabled={
-                                busyId === exam.id || !exam.eval_date
-                              }
-                              onClick={() => void setConfirmed(exam, true)}
-                            >
+                            <Button type="button" size="sm" disabled={busyId === exam.id || !exam.eval_date} onClick={() => void setConfirmed(exam, true)} title={!exam.eval_date ? "Fixez d’abord une date" : undefined}>
                               <CheckCircle2 className="h-4 w-4" />
-                              {busyId === exam.id
-                                ? "…"
-                                : "Confirmer la date"}
+                              {busyId === exam.id ? "…" : "Confirmer"}
                             </Button>
-                          ) : !past &&
-                            exam.admin_confirmed &&
-                            !wasCreatedConfirmed(exam) ? (
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="w-full"
-                              disabled={busyId === exam.id}
-                              onClick={() => void setConfirmed(exam, false)}
-                            >
+                          ) : !past && exam.admin_confirmed && !wasCreatedConfirmed(exam) ? (
+                            <Button type="button" size="sm" variant="ghost" disabled={busyId === exam.id} onClick={() => void setConfirmed(exam, false)}>
                               Retirer la confirmation
                             </Button>
                           ) : null}
-                          <Button
+                          <button
                             type="button"
-                            size="sm"
-                            variant="outline"
-                            className="w-full text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
                             disabled={busyId === exam.id}
                             onClick={() => setPendingDelete(exam)}
+                            className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 dark:hover:bg-rose-950/40"
+                            aria-label={`Supprimer ${exam.title}`}
+                            title="Supprimer"
                           >
                             <Trash2 className="h-4 w-4" />
-                            Supprimer
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
+                          </button>
+                        </span>
+                      )}
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </section>
           ))}
         </div>
