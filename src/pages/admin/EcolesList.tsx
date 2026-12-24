@@ -53,7 +53,7 @@ export default function EcolesList() {
   const [filter, setFilter] = useState<Filter>("toutes");
 
   const { data: schools = [], isLoading } = useQuery({
-    queryKey: ["ecoles"],
+    queryKey: ["ecoles", "liste-admin"],
     queryFn: async () => {
       const [
         { data, error },

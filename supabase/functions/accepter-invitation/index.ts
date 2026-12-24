@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
       id: string;
       email_confirmed_at?: string | null;
       last_sign_in_at?: string | null;
+      user_metadata?: { invite_token?: string | null } | null;
     } | null = null;
     for (let page = 1; page <= 50 && !existing; page++) {
       const { data: listed, error: listErr } = await admin.auth.admin.listUsers({
@@ -137,8 +138,14 @@ Deno.serve(async (req) => {
     // account that already exists for real must NEVER have its credentials or
     // profile changed from an invitation token (B-07): it only gets the new
     // role and keeps its current password.
+    // The account inviteUserByEmail created for THIS invitation also counts,
+    // even if the person first clicked Supabase's own email link (which
+    // confirms the e-mail and signs in once): its password was never chosen.
+    const createdByThisInvite =
+      !!existing && existing.user_metadata?.invite_token === token;
     const pendingInvite =
-      !!existing && !existing.email_confirmed_at && !existing.last_sign_in_at;
+      !!existing &&
+      ((!existing.email_confirmed_at && !existing.last_sign_in_at) || createdByThisInvite);
     const existingRealAccount = !!existing && !pendingInvite;
     let userId = existing?.id as string | undefined;
 

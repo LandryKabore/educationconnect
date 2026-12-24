@@ -201,6 +201,10 @@ Deno.serve(async (req) => {
         role,
         school_id: resolvedSchoolId,
         invite_token: inviteToken,
+        // Shown in the « Invite user » email template.
+        school_name: resolvedSchoolId ? schoolName : null,
+        role_label: roleLabel,
+        invite_url: inviteUrl,
       },
     });
     if (inviteErr) {
