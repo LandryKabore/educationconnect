@@ -3,7 +3,13 @@ import { Check, Search, X } from "lucide-react";
 import type { ClassSection, Subject } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+export type AssignStep = 1 | 2 | 3;
+export const ASSIGN_STEPS = ["Classes", "Matières", "Vérifier"] as const;
+
 type Props = {
+  step: AssignStep;
+  /** jump back to an earlier step from the header */
+  onStep: (step: AssignStep) => void;
   classes: ClassSection[];
   classIds: string[];
   setClassIds: (ids: string[]) => void;
@@ -33,6 +39,8 @@ const chipOff =
  * all the chosen classes, and a compact per-class view to adjust exceptions.
  */
 export function AssignClassesPicker({
+  step,
+  onStep,
   classes,
   classIds,
   setClassIds,
@@ -129,13 +137,45 @@ export function AssignClassesPicker({
 
   return (
     <div className="space-y-6">
+      <ol className="flex items-center gap-2">
+        {ASSIGN_STEPS.map((label, i) => {
+          const n = (i + 1) as AssignStep;
+          const done = n < step;
+          const current = n === step;
+          return (
+            <li key={label} className="flex flex-1 items-center gap-2">
+              <button
+                type="button"
+                disabled={!done}
+                onClick={() => onStep(n)}
+                className={cn(
+                  "flex items-center gap-2 text-sm font-semibold",
+                  current ? "text-slate-900 dark:text-slate-50" : done ? "text-brand-700 hover:underline" : "text-slate-400",
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+                    current ? "bg-brand-700 text-white" : done ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-500 dark:bg-slate-800",
+                  )}
+                >
+                  {done ? <Check className="h-3.5 w-3.5" /> : n}
+                </span>
+                <span className={current ? "inline" : "hidden sm:inline"}>{label}</span>
+              </button>
+              {i < ASSIGN_STEPS.length - 1 ? (
+                <span className={cn("h-px flex-1", done ? "bg-brand-600" : "bg-slate-200 dark:bg-slate-700")} />
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+
       {/* 1. Classes */}
+      {step === 1 ? (
       <section>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
-            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded bg-brand-100 text-xs font-bold text-brand-800">1</span>
-            Classes
-          </p>
+          <p className="text-base font-semibold text-slate-900 dark:text-slate-50">Choisissez les classes</p>
           <div className="flex items-center gap-3 text-xs">
             <span className="text-slate-500">
               {classIds.length} choisie{classIds.length > 1 ? "s" : ""}
@@ -170,7 +210,7 @@ export function AssignClassesPicker({
         ) : groups.length === 0 ? (
           <p className="text-sm text-slate-400">Aucune classe ne correspond.</p>
         ) : (
-          <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+          <div className="space-y-4">
             {groups.map(([level, items]) => {
               const allOn = items.every((c) => chosen.has(c.id));
               return (
@@ -200,25 +240,18 @@ export function AssignClassesPicker({
           </div>
         )}
       </section>
+      ) : null}
 
-      {/* 2. Subjects */}
-      {classIds.length > 0 ? (
+      {/* 2. Subjects for all the chosen classes */}
+      {step === 2 ? (
         <section>
-          <p className="mb-1 text-sm font-semibold text-slate-900 dark:text-slate-50">
-            <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded bg-brand-100 text-xs font-bold text-brand-800">2</span>
-            Matières
-          </p>
-          <p className="mb-3 text-xs text-slate-500">
-            {classIds.length > 1
-              ? `Touchez une matière pour l’ajouter aux ${classIds.length} classes d’un coup. Ajustez classe par classe en dessous.`
-              : "Touchez les matières que cet enseignant donne dans cette classe."}
-          </p>
-
+          <p className="text-base font-semibold text-slate-900 dark:text-slate-50">Choisissez les matières</p>
+          <p className="mb-4 mt-0.5 text-sm text-slate-500">{classIds.length > 1 ? `Touchez une matière : elle est ajoutée aux ${classIds.length} classes d’un coup. Vous pourrez ajuster classe par classe à l’étape suivante.` : "Touchez les matières enseignées dans cette classe."}</p>
           {loadingSubjects && union.length === 0 ? (
             <p className="text-sm text-slate-500">Chargement des matières…</p>
-          ) : (
+          ) : classIds.length > 1 ? (
             <>
-              {classIds.length > 1 && union.length > 0 ? (
+              {union.length > 0 ? (
                 <div className="mb-4 rounded-md border border-brand-200 bg-brand-50/60 p-3 dark:border-emerald-800 dark:bg-emerald-950/40">
                   <p className="mb-2 text-xs font-semibold text-brand-900 dark:text-brand-200">Pour toutes les classes choisies</p>
                   <div className="flex flex-wrap gap-2">
@@ -247,6 +280,66 @@ export function AssignClassesPicker({
                 </div>
               ) : null}
 
+            </>
+          ) : (
+            <>
+              <div className="divide-y divide-slate-100 rounded-md border border-slate-200 dark:divide-[var(--border)] dark:border-[var(--border)]">
+                {orderedChosen.map((c) => {
+                  const subjects = subjectsByClass[c.id] ?? [];
+                  const picked = selection[c.id] ?? [];
+                  return (
+                    <div key={c.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start">
+                      <div className="flex items-center justify-between gap-2 sm:w-36 sm:shrink-0 sm:flex-col sm:items-start sm:pt-1.5">
+                        <span className="text-sm font-semibold text-slate-900 dark:text-slate-50">{byId.get(c.id)?.name}</span>
+                        {subjects.length === 0 ? null : picked.length ? (
+                          <span className="text-xs text-brand-700">
+                            {picked.length} matière{picked.length > 1 ? "s" : ""}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-amber-700">À choisir</span>
+                        )}
+                      </div>
+                      {subjects.length === 0 ? (
+                        <p className="text-xs text-amber-700 sm:pt-2">
+                          {loadingSubjects ? "Chargement…" : "Définissez d’abord le programme de cette classe."}
+                        </p>
+                      ) : (
+                        <div className="flex flex-1 flex-wrap gap-1.5">
+                          {subjects.map((s) => {
+                            const on = picked.includes(s.id);
+                            return (
+                              <button
+                                key={s.id}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => toggleOne(c.id, s.id)}
+                                className={cn(chip, "min-h-8 px-2.5 text-xs", on ? chipOn : chipOff)}
+                              >
+                                {on ? <Check className="h-3 w-3" /> : null}
+                                {s.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {/* 3. Check and adjust class by class */}
+      {step === 3 ? (
+        <section>
+          <p className="text-base font-semibold text-slate-900 dark:text-slate-50">Vérifiez classe par classe</p>
+          <p className="mb-4 mt-0.5 text-sm text-slate-500">Retirez ou ajoutez une matière pour une classe précise, puis enregistrez.</p>
+          {loadingSubjects && union.length === 0 ? (
+            <p className="text-sm text-slate-500">Chargement des matières…</p>
+          ) : (
+            <>
               <div className="divide-y divide-slate-100 rounded-md border border-slate-200 dark:divide-[var(--border)] dark:border-[var(--border)]">
                 {orderedChosen.map((c) => {
                   const subjects = subjectsByClass[c.id] ?? [];

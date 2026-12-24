@@ -21,7 +21,7 @@ import { useRowSelection } from "@/hooks/useRowSelection";
 import { credentialsToCsv, downloadTextFile } from "@/lib/studentCsv";
 import { SetupGuideBar } from "@/components/SetupGuideBar";
 import { Modal } from "@/components/Modal";
-import { AssignClassesPicker } from "@/components/AssignClassesPicker";
+import { AssignClassesPicker, type AssignStep } from "@/components/AssignClassesPicker";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 import { SearchField } from "@/components/SearchField";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
@@ -82,6 +82,7 @@ export default function Enseignants() {
   const [assigning, setAssigning] = useState(false);
   const [teacherId, setTeacherId] = useState("");
   const [classIds, setClassIds] = useState<string[]>([]);
+  const [assignStep, setAssignStep] = useState<AssignStep>(1);
   const [subjectsByClassSelection, setSubjectsByClassSelection] = useState<
     Record<string, string[]>
   >({});
@@ -109,6 +110,7 @@ export default function Enseignants() {
     null,
   );
   const openAssign = (preselectTeacherId: string, name = "") => {
+    setAssignStep(1);
     setAssignName(name);
     setShowAssign(true);
     setShowForm(false);
@@ -123,6 +125,7 @@ export default function Enseignants() {
 
   const closeAssign = () => {
     setShowAssign(false);
+    setAssignStep(1);
     setTeacherId("");
     setClassIds([]);
     setSubjectsByClassSelection({});
@@ -876,7 +879,18 @@ export default function Enseignants() {
           onClose={closeAssign}
           closeDisabled={assigning}
         >
-            <form onSubmit={(e) => void handleAssign(e)} className="space-y-4">
+            <form
+              onSubmit={(e) => {
+                if (assignStep < 3) {
+                  e.preventDefault();
+                  if (assignStep === 1 && classIds.length > 0) setAssignStep(2);
+                  else if (assignStep === 2 && assignmentCount > 0) setAssignStep(3);
+                  return;
+                }
+                void handleAssign(e);
+              }}
+              className="space-y-4"
+            >
               <div>
                 <Label>Enseignant</Label>
                 <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
@@ -889,6 +903,8 @@ export default function Enseignants() {
                 </p>
               </div>
               <AssignClassesPicker
+                step={assignStep}
+                onStep={setAssignStep}
                 classes={classes}
                 classIds={classIds}
                 setClassIds={setClassIds}
@@ -904,20 +920,35 @@ export default function Enseignants() {
                     ? "Aucune classe choisie"
                     : `${classIds.length} classe${classIds.length > 1 ? "s" : ""} · ${assignmentCount} affectation${assignmentCount > 1 ? "s" : ""}`}
                 </span>
-                <Button type="button" variant="ghost" onClick={closeAssign}>
-                  Annuler
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={
-                    assigning ||
-                    !teacherId ||
-                    classIds.length === 0 ||
-                    !allSubjectsChosen
-                  }
-                >
-                  {assigning ? "Enregistrement…" : "Enregistrer l’affectation"}
-                </Button>
+                {assignStep === 1 ? (
+                  <Button type="button" variant="ghost" onClick={closeAssign}>
+                    Annuler
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={assigning}
+                    onClick={() => setAssignStep((assignStep - 1) as AssignStep)}
+                  >
+                    Retour
+                  </Button>
+                )}
+                {assignStep < 3 ? (
+                  <Button
+                    type="submit"
+                    disabled={assignStep === 1 ? classIds.length === 0 : assignmentCount === 0}
+                  >
+                    Suivant
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    disabled={assigning || !teacherId || classIds.length === 0 || !allSubjectsChosen}
+                  >
+                    {assigning ? "Enregistrement…" : "Enregistrer l’affectation"}
+                  </Button>
+                )}
               </div>
             </form>
         </Modal>
