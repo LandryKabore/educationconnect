@@ -23,20 +23,16 @@ import {
   downloadTextFile,
 } from "@/lib/studentCsv";
 import { SetupGuideBar } from "@/components/SetupGuideBar";
-import { StudentSearchPicker } from "@/components/StudentSearchPicker";
+import { NewParentForm, type NewParentPayload } from "@/components/NewParentForm";
+import { searchStudentsForPicker } from "@/lib/scaleApi";
 import { Modal } from "@/components/Modal";
 import { SearchField } from "@/components/SearchField";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Pagination } from "@/components/Pagination";
 import { RowMenu } from "@/components/RowMenu";
 import { BulkBar } from "@/components/BulkBar";
-import { Badge, Button, Card, EmptyState, Input, Label, Select } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Label } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
-
-interface CreateResult {
-  username: string;
-  tempPassword: string;
-}
 
 type ParentRow = ParentPageRow;
 
@@ -76,15 +72,7 @@ export default function Parents() {
   const { schoolId, schools } = useAuth();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [address, setAddress] = useState("");
-  const [relationship, setRelationship] = useState("pere");
-  const [studentId, setStudentId] = useState("");
   const [creating, setCreating] = useState(false);
-  const [result, setResult] = useState<CreateResult | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const { page, pageSize, setPage, setPageSize } = usePageParams();
   const search = searchParams.get("q") ?? "";
@@ -423,58 +411,27 @@ export default function Parents() {
     );
   };
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!schoolId) return;
-    setCreating(true);
-    setResult(null);
-
+  const createParent = async (p: NewParentPayload) => {
+    if (!schoolId) return { error: "École introuvable" };
     const { data, error } = await supabase.functions.invoke("creer-utilisateur", {
       body: {
         role: "parent",
         schoolId,
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-        studentId: studentId || undefined,
-        phone: phone.trim() || null,
-        contactEmail: contactEmail.trim() || null,
-        address: address.trim() || null,
-        relationship: relationship || "parent",
+        firstName: p.firstName,
+        lastName: p.lastName,
+        studentId: p.studentId,
+        phone: p.phone || null,
+        contactEmail: p.contactEmail,
+        address: p.address,
+        relationship: p.relationship || "parent",
       },
     });
-
-    if (error) {
-      toast.error("La création a échoué");
-      setCreating(false);
-      return;
-    }
-
-    const res = data as {
-      username?: string;
-      tempPassword?: string;
-      userId?: string;
-      error?: string;
-    };
-    if (res.error) {
-      toast.error(res.error);
-      setCreating(false);
-      return;
-    }
-    setResult({
-      username: res.username ?? "—",
-      tempPassword: res.tempPassword ?? "—",
-    });
+    if (error) return { error: "La création a échoué" };
+    const res = data as { username?: string; tempPassword?: string; error?: string };
+    if (res.error) return { error: res.error };
     toast.success("Parent créé et lié à l'élève");
     invalidateParentQueries();
-
-    setCreating(false);
-    setFirstName("");
-    setLastName("");
-    setPhone("");
-    setContactEmail("");
-    setAddress("");
-    setRelationship("pere");
-    setStudentId("");
+    return { username: res.username ?? "—", tempPassword: res.tempPassword ?? "—" };
   };
 
   return (
@@ -492,112 +449,23 @@ export default function Parents() {
         <Modal
           open={showForm}
           title="Nouveau parent"
+          size="lg"
           onClose={() => setShowForm(false)}
           closeDisabled={creating}
         >
-          <form onSubmit={(e) => void handleCreate(e)} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label>Prénom</Label>
-                <Input
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <Label>Nom</Label>
-                <Input
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  required
-                />
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label>Téléphone</Label>
-                <Input
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="ex. 70 12 34 56"
-                  required
-                />
-              </div>
-              <div>
-                <Label>E-mail de contact</Label>
-                <Input
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  placeholder="Optionnel"
-                />
-              </div>
-            </div>
-            <div>
-              <Label>Adresse / quartier</Label>
-              <Input
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Optionnel"
-              />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label>Lien avec l’élève</Label>
-                <Select
-                  value={relationship}
-                  onChange={(e) => setRelationship(e.target.value)}
-                  required
-                >
-                  <option value="pere">Père</option>
-                  <option value="mere">Mère</option>
-                  <option value="tuteur">Tuteur / Tutrice</option>
-                  <option value="autre">Autre</option>
-                </Select>
-              </div>
-              <div>
-                <Label>Élève à lier</Label>
-                <StudentSearchPicker
-                  schoolId={schoolId ?? undefined}
-                  value={studentId}
-                  onChange={setStudentId}
-                  required
-                />
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button
-                type="submit"
-                disabled={creating}
-              >
-                {creating ? "Création…" : "Créer"}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setShowForm(false)}
-              >
-                Annuler
-              </Button>
-            </div>
-          </form>
-
-          {result ? (
-            <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm">
-              <p className="font-medium text-brand-800">Identifiants créés</p>
-              <p className="mt-2">
-                Identifiant : <Badge>{result.username}</Badge>
-              </p>
-              <p className="mt-1">
-                Mot de passe temporaire :{" "}
-                <Badge tone="warning">{result.tempPassword}</Badge>
-              </p>
-              <p className="mt-2 text-xs text-brand-800">
-                Ces identifiants restent aussi visibles dans la liste ci-dessous.
-              </p>
-            </div>
-          ) : null}
+          <NewParentForm
+            onClose={() => setShowForm(false)}
+            onBusyChange={setCreating}
+            searchStudents={async (q) =>
+              (await searchStudentsForPicker(schoolId!, q, 30)).map((s) => ({
+                id: s.id,
+                first_name: s.first_name,
+                last_name: s.last_name,
+                className: s.className,
+              }))
+            }
+            createParent={createParent}
+          />
         </Modal>
       ) : null}
 
