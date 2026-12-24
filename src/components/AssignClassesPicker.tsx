@@ -7,6 +7,8 @@ export type AssignStep = 1 | 2 | 3;
 export const ASSIGN_STEPS = ["Classes", "Matières", "Vérifier"] as const;
 
 type Props = {
+  /** shown in the hints: « les matières qu’Aïcha Bationo enseigne » */
+  teacherName?: string;
   step: AssignStep;
   /** jump back to an earlier step from the header */
   onStep: (step: AssignStep) => void;
@@ -38,7 +40,13 @@ const chipOff =
  * Built for many classes: classes as chips grouped by level, subjects chosen once for
  * all the chosen classes, and a compact per-class view to adjust exceptions.
  */
+/** « que » + name, elided before a vowel: « qu’Aïcha », « que Moussa ». */
+function queName(name: string) {
+  return /^[aeiouyhàâäéèêëîïôöùûüÿæœ]/i.test(name) ? `qu’${name}` : `que ${name}`;
+}
+
 export function AssignClassesPicker({
+  teacherName,
   step,
   onStep,
   classes,
@@ -131,6 +139,7 @@ export function AssignClassesPicker({
     });
   };
 
+  const who = teacherName?.trim() ? queName(teacherName.trim()) : "que cette personne";
   const byId = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes]);
   const orderedChosen = classes.filter((c) => chosen.has(c.id));
   const missing = orderedChosen.filter((c) => (selection[c.id] ?? []).length === 0).length;
@@ -246,7 +255,9 @@ export function AssignClassesPicker({
       {step === 2 ? (
         <section>
           <p className="text-base font-semibold text-slate-900 dark:text-slate-50">Choisissez les matières</p>
-          <p className="mb-4 mt-0.5 text-sm text-slate-500">{classIds.length > 1 ? `Touchez une matière : elle est ajoutée aux ${classIds.length} classes d’un coup. Vous pourrez ajuster classe par classe à l’étape suivante.` : "Touchez les matières enseignées dans cette classe."}</p>
+          <p className="mb-4 mt-0.5 text-sm text-slate-500">{classIds.length > 1
+            ? `Touchez les matières ${who} enseigne : chacune est ajoutée aux ${classIds.length} classes d’un coup. Vous pourrez ajuster classe par classe à l’étape suivante.`
+            : `Touchez les matières ${who} enseigne dans cette classe.`}</p>
           {loadingSubjects && union.length === 0 ? (
             <p className="text-sm text-slate-500">Chargement des matières…</p>
           ) : classIds.length > 1 ? (

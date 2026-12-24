@@ -903,6 +903,12 @@ export default function Enseignants() {
                 </p>
               </div>
               <AssignClassesPicker
+                teacherName={
+                  fullName(
+                    teachers.find((t) => t.id === teacherId)?.first_name,
+                    teachers.find((t) => t.id === teacherId)?.last_name,
+                  ) || assignName
+                }
                 step={assignStep}
                 onStep={setAssignStep}
                 classes={classes}
