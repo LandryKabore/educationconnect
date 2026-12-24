@@ -49,14 +49,53 @@ function Notes({ text }: { text: string }) {
   );
 }
 
+const RELOAD_TARGET_KEY = "edufaso.reload.target";
+const HARD_RELOAD_KEY = "edufaso.reload.hard";
+
+function session(key: string, value?: string | null) {
+  try {
+    if (value === undefined) return sessionStorage.getItem(key);
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch {
+    /* private mode */
+  }
+  return null;
+}
+
+/**
+ * Last resort when a reload still opened the old version: the service worker kept serving
+ * its cached copy. Drop it and its caches, then reload once from the network.
+ */
+async function hardReloadToNewVersion(target: string) {
+  if (session(HARD_RELOAD_KEY) === target) {
+    window.location.reload(); // already cleared for this version: a plain reload
+    return;
+  }
+  session(HARD_RELOAD_KEY, target);
+  try {
+    const regs = (await navigator.serviceWorker?.getRegistrations()) ?? [];
+    await Promise.all(regs.map((r) => r.unregister()));
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {
+    /* reload anyway */
+  }
+  window.location.reload();
+}
+
 /** Fetches the new service worker (so the reload gets the new files), then reloads. */
-async function reloadToNewVersion() {
+async function reloadToNewVersion(target?: string) {
+  if (target) session(RELOAD_TARGET_KEY, target);
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {
       await reg.update();
       const incoming = reg.installing ?? reg.waiting;
       if (incoming) {
+        incoming.postMessage({ type: "SKIP_WAITING" });
         await new Promise<void>((resolve) => {
           const done = () => resolve();
           setTimeout(done, 8000);
@@ -84,7 +123,7 @@ function busy() {
  * when the tab is in the background, on the next page change, or after 30 s without
  * typing or an open dialog.
  */
-function useAutoReload(active: boolean) {
+function useAutoReload(active: boolean, target?: string) {
   const location = useLocation();
   const firstPath = useRef(location.pathname);
   const started = useRef(false);
@@ -92,8 +131,16 @@ function useAutoReload(active: boolean) {
   const go = () => {
     if (started.current) return;
     started.current = true;
-    void reloadToNewVersion();
+    // a reload to this version already happened and the old one came back: clear the cache
+    if (target && session(RELOAD_TARGET_KEY) === target) void hardReloadToNewVersion(target);
+    else void reloadToNewVersion(target);
   };
+
+  // just reloaded to this version and still on the old one: fix it right away
+  useEffect(() => {
+    if (active && target && session(RELOAD_TARGET_KEY) === target && session(HARD_RELOAD_KEY) !== target) go();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, target]);
 
   // tab hidden or returning to it
   useEffect(() => {
@@ -175,7 +222,14 @@ export function UpdatePrompt() {
   const snoozed = read(SNOOZE_KEY) === `${latest?.version}|${new Date().toDateString()}`;
   const [closed, setClosed] = useState(false);
 
-  useAutoReload(platform === "web" && redeployed);
+  useAutoReload(platform === "web" && redeployed, deployed?.build);
+
+  // on the version we reloaded to: forget the attempt
+  useEffect(() => {
+    if (platform !== "web" || !deployed?.build || redeployed) return;
+    session(RELOAD_TARGET_KEY, null);
+    session(HARD_RELOAD_KEY, null);
+  }, [platform, deployed?.build, redeployed]);
 
   // « Nouveautés »: this version's notes, once
   const [whatsNew, setWhatsNew] = useState<LatestRelease | null>(null);
@@ -197,7 +251,11 @@ export function UpdatePrompt() {
             </span>
             <button
               type="button"
-              onClick={() => void reloadToNewVersion()}
+              onClick={() =>
+                deployed?.build && session(RELOAD_TARGET_KEY) === deployed.build
+                  ? void hardReloadToNewVersion(deployed.build)
+                  : void reloadToNewVersion(deployed?.build)
+              }
               className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold underline-offset-2 hover:underline"
             >
               <RefreshCw className="h-3 w-3" /> Maintenant
