@@ -8,6 +8,19 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import App from "@/App";
 import { recordClientError } from "@/lib/errorBuffer";
 import "@/i18n";
+
+// A new version replaced the files this page was loaded with: reload once to
+// pick up the new version instead of staying stuck.
+window.addEventListener("vite:preloadError", (event) => {
+  const key = "edufaso-preload-reload";
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, "1");
+  event.preventDefault();
+  window.location.reload();
+});
+window.addEventListener("load", () => {
+  setTimeout(() => sessionStorage.removeItem("edufaso-preload-reload"), 10_000);
+});
 import "./index.css";
 
 const queryClient = new QueryClient({

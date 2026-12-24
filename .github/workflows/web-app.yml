@@ -44,8 +44,12 @@ jobs:
           if git clone --quiet --depth 1 --branch web-app "$url" out; then :; else
             git init --quiet out && git -C out checkout --quiet --orphan web-app && git -C out remote add origin "$url"
           fi
+          # Keep the previous version's assets next to the new ones, so a page
+          # still open on it (or cached by the service worker) can finish loading.
+          if [ -d out/assets ]; then mv out/assets previous-assets; fi
           find out -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
           cp -R dist/. out/
+          if [ -d previous-assets ]; then cp -Rn previous-assets/. out/assets/ || true; fi
           cd out
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

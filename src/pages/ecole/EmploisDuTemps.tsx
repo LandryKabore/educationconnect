@@ -965,6 +965,7 @@ export default function EmploisDuTemps() {
               saving={saving}
               classes={classes.map((item) => ({ id: item.id, name: item.name }))}
               classId={classId}
+              classLocked={viewMode === "classe" && !!filterClassId && classId === filterClassId}
               onClassId={(id) => {
                 setClassId(id);
                 setTeacherId("");

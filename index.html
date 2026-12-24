@@ -40,8 +40,24 @@
           style="border-radius: 1rem; max-width: 8rem; height: auto;"
         />
         <p style="margin: 0; font-size: 0.95rem;">Chargement d’EduFaso…</p>
+        <button
+          id="boot-reload"
+          type="button"
+          onclick="location.reload()"
+          style="display: none; margin-top: 0.5rem; padding: 0.7rem 1.4rem; border: 0; border-radius: 6px; background: #0f766e; color: #fff; font: 600 0.95rem system-ui, sans-serif; cursor: pointer;"
+        >
+          Recharger
+        </button>
       </div>
     </div>
+    <script>
+      // If the app has not started after 10 s (e.g. a file of an older version
+      // is gone), offer a reload instead of an endless loading screen.
+      setTimeout(function () {
+        var b = document.getElementById("boot-reload");
+        if (b && document.getElementById("boot-fallback")) b.style.display = "inline-block";
+      }, 10000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
