@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle, Lock, X } from "lucide-react";
 import { formatDay } from "@/lib/pdfBulletin";
 import { Button, Input, Label, Select } from "@/components/ui";
 import { cn } from "@/lib/utils";
@@ -112,20 +112,28 @@ export function TimetableEditorPanel(props: Props) {
         <form onSubmit={props.onSubmit} className="space-y-3">
           <div>
             <Label>Classe</Label>
-            <Select
-              value={props.classId}
-              onChange={(event) => props.onClassId(event.target.value)}
-              required
-              disabled={props.classLocked}
-              title={props.classLocked ? "Classe choisie dans les filtres" : undefined}
-            >
-              <option value="">Choisir…</option>
-              {props.classes.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
+            {props.classLocked ? (
+              <div className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-900 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+                <span className="truncate">
+                  {props.classes.find((c) => c.id === props.classId)?.name ?? "—"}
+                </span>
+                <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">Choisie dans les filtres</span>
+              </div>
+            ) : (
+              <Select
+                value={props.classId}
+                onChange={(event) => props.onClassId(event.target.value)}
+                required
+              >
+                <option value="">Choisir…</option>
+                {props.classes.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
 
           <div>

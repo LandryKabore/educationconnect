@@ -596,6 +596,22 @@ export default function EmploisDuTemps() {
     setShowForm(true);
   };
 
+  // The panel follows the class chosen in the filters (vue Classe): a new
+  // slot switches to it; an edited slot of another class closes the panel.
+  useEffect(() => {
+    if (!showForm || viewMode !== "classe" || !filterClassId) return;
+    if (classId === filterClassId) return;
+    if (editingId) {
+      setShowForm(false);
+      setEditingId(null);
+      return;
+    }
+    setClassId(filterClassId);
+    setSubjectId("");
+    setTeacherId("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterClassId, viewMode]);
+
   const openEdit = (id: string) => {
     if (readOnly) return;
     const slot = slots.find((item) => item.id === id);
@@ -965,7 +981,7 @@ export default function EmploisDuTemps() {
               saving={saving}
               classes={classes.map((item) => ({ id: item.id, name: item.name }))}
               classId={classId}
-              classLocked={viewMode === "classe" && !!filterClassId && classId === filterClassId}
+              classLocked={viewMode === "classe" && !!filterClassId}
               onClassId={(id) => {
                 setClassId(id);
                 setTeacherId("");
