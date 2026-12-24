@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fr } from "date-fns/locale";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
+import { DateRangeFilter, inDateRange, type DateRange } from "@/components/DateRangeFilter";
 import { CompositionSessionModal } from "@/components/CompositionSessionModal";
 import { ClassColorDot } from "@/components/ClassColor";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
@@ -275,12 +277,25 @@ export default function CompositionsEcole() {
 
   const [when, setWhen] = useState<When>("avenir");
   const [periodF, setPeriodF] = useState("");
+  const [dates, setDates] = useState<DateRange>({ from: "", to: "" });
   const periods = useMemo(
     () => [...new Set(sessions.map((x) => x.period_label).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true })),
     [sessions],
   );
-  const shown = useMemo(() => (periodF ? sessions.filter((x) => x.period_label === periodF) : sessions), [sessions, periodF]);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const shown = useMemo(
+    () => sessions.filter((x) => (!periodF || x.period_label === periodF) && inDateRange(dates, x.starts_on, x.ends_on)),
+    [sessions, periodF, dates],
+  );
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
+  const toggleOpen = (ids: string[], open: boolean) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (open) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   const today = new Date().toISOString().slice(0, 10);
   const statusOf = (x: SessionRow): Exclude<When, "toutes"> => (x.ends_on < today ? "passees" : x.starts_on > today ? "avenir" : "encours");
 
@@ -382,8 +397,11 @@ export default function CompositionsEcole() {
         </Select>
       </div>
 
-      {periods.length > 1 ? (
-        <div className="-mt-2 mb-5 flex flex-wrap items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-[var(--border)] dark:bg-slate-900/40">
+      {sessions.length > 0 ? (
+        <div className="-mt-2 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-[var(--border)] dark:bg-slate-900/40">
+          <DateRangeFilter value={dates} onChange={setDates} />
+          {periods.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-1">
           <span className="mr-1 text-xs font-semibold text-slate-500">Trimestre</span>
           {["", ...periods].map((p) => (
             <button
@@ -398,6 +416,20 @@ export default function CompositionsEcole() {
               {p || "Tous"}
             </button>
           ))}
+          </div>
+          ) : null}
+          {periodF || dates.from || dates.to ? (
+            <button
+              type="button"
+              onClick={() => {
+                setPeriodF("");
+                setDates({ from: "", to: "" });
+              }}
+              className="ml-auto text-xs font-semibold text-brand-700 hover:underline"
+            >
+              Effacer les filtres
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -415,23 +447,36 @@ export default function CompositionsEcole() {
         <div className="space-y-4">
           {groups.map((g) => (
             <section key={g.key} className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
-              <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-[var(--border)]">
+              <header className="border-b border-slate-100 dark:border-[var(--border)]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ids = g.rows.map((r) => r.id);
+                    toggleOpen(ids, !ids.every((id) => openIds.has(id)));
+                  }}
+                  className="flex w-full flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-900/40"
+                  title="Voir le calendrier de toutes les classes"
+                >
                 <div>
                   <h3 className="text-base font-semibold text-slate-900 dark:text-slate-50">{g.title}</h3>
                   <p className="text-sm text-slate-500">
                     {g.period} · {rangeLabel(g.starts, g.ends)} · {g.rows.length} classe{g.rows.length > 1 ? "s" : ""}
                   </p>
                 </div>
+                <span className="text-xs font-semibold text-brand-700">
+                  {g.rows.every((r) => openIds.has(r.id)) ? "Masquer le calendrier" : "Voir le calendrier"}
+                </span>
+                </button>
               </header>
               <ul className="divide-y divide-slate-100 dark:divide-[var(--border)]">
                 {g.rows.map((x) => {
                   const st = statusOf(x);
-                  const open = openId === x.id;
+                  const open = openIds.has(x.id);
                   const days = byDay(x.papers);
                   return (
                     <li key={x.id}>
                       <div className="flex items-center gap-3 px-4 py-2.5">
-                        <button type="button" onClick={() => setOpenId(open ? null : x.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open}>
+                        <button type="button" onClick={() => toggleOpen([x.id], !open)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open}>
                           <ChevronRight className={cn("h-4 w-4 shrink-0 text-slate-400 transition", open && "rotate-90")} />
                           <ClassColorDot id={x.class_section_id} name={x.classes?.name ?? ""} />
                           <span className="w-28 shrink-0 truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{x.classes?.name ?? classNameById.get(x.class_section_id) ?? "Classe"}</span>
@@ -471,7 +516,13 @@ export default function CompositionsEcole() {
                                         <span className="w-24 shrink-0 tabular-nums text-slate-500">
                                           {p.start_time ? `${p.start_time.slice(0, 5)}${p.end_time ? `–${p.end_time.slice(0, 5)}` : ""}` : "heure à fixer"}
                                         </span>
-                                        <span className="font-medium text-slate-900 dark:text-slate-50">{p.matieres?.name ?? "Matière"}</span>
+                                        <Link
+                                          to={`/classes/${x.class_section_id}/notes/${p.id}`}
+                                          className="font-medium text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50"
+                                          title="Voir / saisir les notes"
+                                        >
+                                          {p.matieres?.name ?? "Matière"}
+                                        </Link>
                                       </li>
                                     ))}
                                   </ul>

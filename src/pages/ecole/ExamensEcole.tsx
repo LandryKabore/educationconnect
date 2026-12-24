@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPast } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
-import { CheckCircle2, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, PenLine, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { DateRangeFilter, inDateRange, type DateRange } from "@/components/DateRangeFilter";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatExamSchedule } from "@/lib/assignmentKinds";
 import { TRIMESTER_PERIODS } from "@/lib/averages";
@@ -220,6 +222,8 @@ export default function ExamensEcole() {
   const [periodF, setPeriodF] = useState("");
   const [subjectF, setSubjectF] = useState("");
   const [teacherF, setTeacherF] = useState("");
+  const [dates, setDates] = useState<DateRange>({ from: "", to: "" });
+  const [openExam, setOpenExam] = useState<ExamRow | null>(null);
   const teacherOf = (e: ExamRow) => (e.teacher ? fullName(e.teacher.first_name, e.teacher.last_name) : "");
 
   /** what the sub-filters can offer: what's actually in the list */
@@ -243,11 +247,12 @@ export default function ExamensEcole() {
         (e) =>
           (!periodF || e.period_label === periodF) &&
           (!subjectF || e.matieres?.name === subjectF) &&
-          (!teacherF || teacherOf(e) === teacherF),
+          (!teacherF || teacherOf(e) === teacherF) &&
+          inDateRange(dates, e.eval_date),
       ),
-    [examsRaw, periodF, subjectF, teacherF],
+    [examsRaw, periodF, subjectF, teacherF, dates],
   );
-  const subActive = !!(periodF || subjectF || teacherF);
+  const subActive = !!(periodF || subjectF || teacherF || dates.from || dates.to);
 
   const counts = useMemo(() => {
     const c: Record<StatusFilter, number> = { pending: 0, upcoming: 0, past: 0, all: narrowed.length };
@@ -535,6 +540,7 @@ export default function ExamensEcole() {
 
       {examsRaw.length > 0 ? (
         <div className="-mt-2 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-[var(--border)] dark:bg-slate-900/40">
+          <DateRangeFilter value={dates} onChange={setDates} />
           {subOptions.periods.length > 1 ? (
             <div className="flex flex-wrap items-center gap-1">
               <span className="mr-1 text-xs font-semibold text-slate-500">Trimestre</span>
@@ -590,6 +596,7 @@ export default function ExamensEcole() {
                 setPeriodF("");
                 setSubjectF("");
                 setTeacherF("");
+                setDates({ from: "", to: "" });
               }}
               className="ml-auto text-xs font-semibold text-brand-700 hover:underline"
             >
@@ -635,7 +642,8 @@ export default function ExamensEcole() {
                   const teacherName = exam.teacher ? fullName(exam.teacher.first_name, exam.teacher.last_name) : "Enseignant";
                   const time = exam.start_time ? `${exam.start_time.slice(0, 5)}${exam.end_time ? `–${exam.end_time.slice(0, 5)}` : ""}` : "—";
                   return (
-                    <li key={exam.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3", past && "opacity-70")}>
+                    <li key={exam.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-900/40", past && "opacity-70")}>
+                      <button type="button" onClick={() => setOpenExam(exam)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-left" title="Ouvrir le devoir">
                       <span className="w-24 shrink-0 text-sm tabular-nums text-slate-500">{time}</span>
                       <span className="flex w-28 shrink-0 items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
                         <ClassColorDot id={exam.class_section_id} name={exam.classes?.name ?? ""} />
@@ -664,6 +672,7 @@ export default function ExamensEcole() {
                       >
                         {past ? "Passé" : exam.admin_confirmed ? "Confirmé" : "À confirmer"}
                       </span>
+                      </button>
                       {readOnly ? null : (
                         <span className="flex shrink-0 items-center gap-1">
                           {!past && !exam.admin_confirmed ? (
@@ -696,6 +705,79 @@ export default function ExamensEcole() {
           ))}
         </div>
       )}
+
+      {openExam ? (
+        <Modal open={!!openExam} title={`${openExam.matieres?.name ?? "Devoir"} · ${openExam.classes?.name ?? ""}`} onClose={() => setOpenExam(null)} size="lg">
+          {(() => {
+            const e = examsRaw.find((x) => x.id === openExam.id) ?? openExam;
+            const past = isExamPast(e);
+            const time = e.start_time ? `${e.start_time.slice(0, 5)}${e.end_time ? ` – ${e.end_time.slice(0, 5)}` : ""}` : "Heure à fixer";
+            return (
+              <div className="space-y-4">
+                <div>
+                  <p className="text-lg font-semibold text-slate-900 dark:text-slate-50">{e.title}</p>
+                  <span
+                    className={cn(
+                      "mt-1 inline-block rounded px-2 py-0.5 text-xs font-semibold",
+                      past ? "bg-slate-100 text-slate-600" : e.admin_confirmed ? "bg-brand-50 text-brand-800" : "bg-amber-100 text-amber-900",
+                    )}
+                  >
+                    {past ? "Passé" : e.admin_confirmed ? "Confirmé — visible pour les élèves" : "À confirmer — pas encore visible pour les élèves"}
+                  </span>
+                </div>
+                <dl className="grid gap-3 rounded-md border border-slate-200 p-4 text-sm sm:grid-cols-2 dark:border-[var(--border)]">
+                  {[
+                    ["Date", e.eval_date ? formatDateSafe(e.eval_date, "EEEE d MMMM yyyy", { locale: fr }) : "À fixer"],
+                    ["Heure", time],
+                    ["Classe", e.classes?.name ?? "—"],
+                    ["Matière", e.matieres?.name ?? "—"],
+                    ["Enseignant", teacherOf(e) || "—"],
+                    ["Trimestre", e.period_label || "—"],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="text-xs text-slate-500">{k}</dt>
+                      <dd className="font-medium first-letter:uppercase text-slate-900 dark:text-slate-50">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {e.description ? <p className="whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-sm text-slate-700 dark:bg-slate-900/40 dark:text-slate-200">{e.description}</p> : null}
+                <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4 dark:border-[var(--border)]">
+                  <Link
+                    to={`/classes/${e.class_section_id}/notes/${e.id}`}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-md bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
+                  >
+                    <PenLine className="h-4 w-4" /> {past ? "Voir / saisir les notes" : "Notes"}
+                  </Link>
+                  {readOnly ? null : (
+                    <>
+                      {!past && !e.admin_confirmed ? (
+                        <Button type="button" variant="outline" disabled={busyId === e.id || !e.eval_date} onClick={() => void setConfirmed(e, true)}>
+                          <CheckCircle2 className="h-4 w-4" /> Confirmer la date
+                        </Button>
+                      ) : !past && e.admin_confirmed && !wasCreatedConfirmed(e) ? (
+                        <Button type="button" variant="outline" disabled={busyId === e.id} onClick={() => void setConfirmed(e, false)}>
+                          Retirer la confirmation
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="ml-auto text-rose-700 hover:bg-rose-50"
+                        onClick={() => {
+                          setPendingDelete(e);
+                          setOpenExam(null);
+                        }}
+                      >
+                        <Trash2 className="h-4 w-4" /> Supprimer
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </Modal>
+      ) : null}
 
       {showForm ? (
         <Modal
