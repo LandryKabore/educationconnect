@@ -1,3 +1,4 @@
+import { useAppTitle } from "@/hooks/usePublicSettings";
 import { lazy, Suspense } from "react";
 import {
   createBrowserRouter,
@@ -104,6 +105,7 @@ function HomeRedirect() {
 }
 
 function AppRoutes() {
+  useAppTitle();
   return (
     <Routes>
       <Route path="/connexion" element={<Connexion />} />

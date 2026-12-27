@@ -1,3 +1,4 @@
+import { usePublicSettings } from "@/hooks/usePublicSettings";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -40,6 +41,7 @@ const TIPS: Record<AppRole, { q: string; a: string }[]> = {
 
 /** Help + « Signaler un problème » form. The page, role, version and online state are sent automatically. */
 export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { supportEmail } = usePublicSettings();
   const { role, user } = useAuth();
   const location = useLocation();
   const qc = useQueryClient();
@@ -119,6 +121,15 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
             <button type="button" className="font-medium text-brand-700 underline" onClick={() => setTab("signaler")}>
               Signaler un problème
             </button>
+            {supportEmail ? (
+              <>
+                {" "}ou écrire à{" "}
+                <a href={`mailto:${supportEmail}`} className="font-medium text-brand-700 underline">
+                  {supportEmail}
+                </a>
+              </>
+            ) : null}
+            .
           </p>
         </div>
       ) : (
