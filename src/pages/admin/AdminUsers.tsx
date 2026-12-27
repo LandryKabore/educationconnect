@@ -3,20 +3,19 @@ import { useNavigate } from "react-router-dom";
 import { PageBanner } from "@/components/PageBanner";
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Headphones, Loader2, Lock, RefreshCw, Unlock } from "lucide-react";
+import { Headphones, KeyRound, Loader2, Lock, MoreHorizontal, RefreshCw, RotateCcw, Unlock } from "lucide-react";
+import { Modal } from "@/components/Modal";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { ROLE_LABELS, type AppRole } from "@/lib/types";
-import { fullName } from "@/lib/utils";
+import { cn, fromAuthEmail, fullName } from "@/lib/utils";
 import {
   fetchAdminUsersFacets,
   fetchAdminUsersPage,
 } from "@/lib/scaleApi";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
-  Badge,
   Button,
-  Card,
   EmptyState,
   Input,
   Select,
@@ -65,6 +64,8 @@ export default function AdminUsers() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("school_admin");
   const [schoolFilter, setSchoolFilter] = useState("");
   const [classFilter, setClassFilter] = useState<ClassFilter>("");
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ id: string; name: string; action: "lock" | "reset_password" } | null>(null);
   const [busy, setBusy] = useState<{ userId: string; action: string } | null>(
     null,
   );
@@ -216,20 +217,24 @@ export default function AdminUsers() {
         }
       />
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="sm:w-64">
-          <Select
-            value={roleFilter}
-            onChange={(e) => setRole(e.target.value as RoleFilter)}
-            aria-label="Filtrer par rôle"
+      <div className="mb-3 flex flex-wrap gap-1 rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+        {ROLE_FILTER_ORDER.map((role) => (
+          <button
+            key={role}
+            type="button"
+            onClick={() => setRole(role)}
+            className={cn(
+              "rounded px-3 py-1.5 text-sm font-medium transition",
+              roleFilter === role ? "bg-brand-700 text-white" : "text-slate-600 hover:text-brand-800 dark:text-slate-300",
+            )}
           >
-            {ROLE_FILTER_ORDER.map((role) => (
-              <option key={role} value={role}>
-                {roleFilterLabel(role)} ({roleCount(role)})
-              </option>
-            ))}
-          </Select>
-        </div>
+            {roleFilterLabel(role)}
+            <span className={cn("ml-1.5 text-xs", roleFilter === role ? "text-white/80" : "text-slate-400")}>{roleCount(role)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         {showSchoolFilter ? (
           <div className="sm:w-64">
             <Select
@@ -290,135 +295,108 @@ export default function AdminUsers() {
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-slate-500">
-            {total} utilisateur{total > 1 ? "s" : ""} —{" "}
-            {roleFilterLabel(roleFilter)}
+            {total} utilisateur{total > 1 ? "s" : ""} — {roleFilterLabel(roleFilter)}
             {selectedSchoolName ? ` · ${selectedSchoolName}` : ""}
             {selectedClassLabel ? ` · ${selectedClassLabel}` : ""}
           </p>
+          <ul className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white dark:divide-[var(--border)] dark:border-[var(--border)] dark:bg-[var(--surface)]">
           {filtered.map((u) => {
             const activeRoles = u.roles.filter((r) => r.active);
-            const schoolAdminRole = activeRoles.find(
-              (r) => r.role === "school_admin" && r.school_id,
-            );
+            const schoolAdminRole = activeRoles.find((r) => r.role === "school_admin" && r.school_id);
             const rowBusy = busy?.userId === u.id;
-            const actionBusy = (action: string) =>
-              rowBusy && busy?.action === action;
-
+            const name = fullName(u.first_name, u.last_name);
+            const initials = `${u.first_name?.[0] ?? ""}${u.last_name?.[0] ?? ""}`.toUpperCase() || "?";
+            const otherRoles = activeRoles.filter((r) => r.role !== roleFilter);
+            const where = [u.schoolNames.join(", "), roleFilter === "student" ? (u.className ?? "Sans classe") : ""].filter(Boolean).join(" · ");
             return (
-              <Card key={u.id}>
-                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-semibold text-slate-900">
-                        {fullName(u.first_name, u.last_name)}
-                      </h3>
-                      <Badge tone={u.active ? "success" : "danger"}>
-                        {u.active ? "Actif" : "Inactif"}
-                      </Badge>
-                      {u.must_change_password ? (
-                        <Badge tone="warning">MDP à changer</Badge>
-                      ) : null}
-                    </div>
-                    {u.email ? (
-                      <p className="mt-0.5 text-sm text-slate-500">{u.email}</p>
-                    ) : null}
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {activeRoles.length === 0 ? (
-                        <Badge tone="default">Aucun rôle actif</Badge>
-                      ) : (
-                        activeRoles.map((r) => (
-                          <Badge key={r.id} tone="info">
-                            {ROLE_LABELS[r.role as AppRole] ?? r.role}
-                          </Badge>
-                        ))
-                      )}
-                    </div>
-                    {u.schoolNames.length > 0 ? (
-                      <p className="mt-1 text-xs text-slate-500">
-                        École(s) : {u.schoolNames.join(", ")}
-                      </p>
-                    ) : null}
-                    {roleFilter === "student" ? (
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Classe : {u.className ?? "Sans classe"}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {schoolAdminRole?.school_id ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={rowBusy}
-                        onClick={() => enterSupport(schoolAdminRole.school_id!)}
-                      >
-                        <Headphones className="h-4 w-4" />
-                        Mode support
-                      </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={rowBusy || u.active}
-                      onClick={() => void runAction(u.id, "unlock")}
-                    >
-                      {actionBusy("unlock") ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Unlock className="h-4 w-4" />
-                      )}
-                      {actionBusy("unlock") ? "Déverrouillage…" : "Déverrouiller"}
+              <li key={u.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3", !u.active && "bg-rose-50/40 dark:bg-rose-950/20")}>
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-xs font-bold", u.active ? "bg-brand-50 text-brand-800 dark:bg-emerald-950/40 dark:text-brand-100" : "bg-slate-200 text-slate-500")}>
+                  {initials}
+                </span>
+                <span className="min-w-0 flex-1 basis-56">
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{name}</span>
+                    {!u.active ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800">Verrouillé</span> : null}
+                    {u.must_change_password ? <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">MDP à changer</span> : null}
+                    {activeRoles.length === 0 ? <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">Aucun rôle actif</span> : null}
+                    {otherRoles.map((r) => (
+                      <span key={r.id} className="rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-800">
+                        aussi {(ROLE_LABELS[r.role as AppRole] ?? r.role).toLowerCase()}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="block truncate text-xs text-slate-500">{u.email ? fromAuthEmail(u.email) : "—"}</span>
+                </span>
+                <span className="hidden min-w-0 basis-48 truncate text-sm text-slate-600 md:block dark:text-slate-300">{where || "—"}</span>
+                <span className="relative ml-auto flex shrink-0 items-center gap-1.5">
+                  {schoolAdminRole?.school_id ? (
+                    <Button type="button" variant="outline" size="sm" disabled={rowBusy} onClick={() => enterSupport(schoolAdminRole.school_id!)} title="Ouvrir l’école comme cet administrateur">
+                      <Headphones className="h-4 w-4" />
+                      Mode support
                     </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={rowBusy || !u.active}
-                      onClick={() => void runAction(u.id, "lock")}
-                    >
-                      {actionBusy("lock") ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Lock className="h-4 w-4" />
-                      )}
-                      {actionBusy("lock") ? "Verrouillage…" : "Verrouiller"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={rowBusy}
-                      onClick={() => void runAction(u.id, "force_password_change")}
-                    >
-                      {actionBusy("force_password_change") ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : null}
-                      {actionBusy("force_password_change")
-                        ? "Traitement…"
-                        : "Forcer MDP"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={rowBusy}
-                      onClick={() => void runAction(u.id, "reset_password")}
-                    >
-                      {actionBusy("reset_password") ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : null}
-                      {actionBusy("reset_password")
-                        ? "Réinitialisation…"
-                        : "Réinitialiser MDP"}
-                    </Button>
-                  </div>
-                </div>
-              </Card>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setMenuFor(menuFor === u.id ? null : u.id)}
+                    disabled={rowBusy}
+                    className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:border-brand-500 hover:text-brand-800 disabled:opacity-50 dark:border-[var(--border)]"
+                    aria-label={`Actions pour ${name}`}
+                    aria-expanded={menuFor === u.id}
+                  >
+                    {rowBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
+                  </button>
+                  {menuFor === u.id ? (
+                    <>
+                      <button type="button" className="fixed inset-0 z-30 cursor-default" aria-label="Fermer" onClick={() => setMenuFor(null)} />
+                      <div className="absolute right-0 top-10 z-40 w-64 overflow-hidden rounded-md border border-slate-200 bg-white py-1 text-sm shadow-lg dark:border-[var(--border)] dark:bg-[var(--surface)]">
+                        <MenuItem
+                          icon={KeyRound}
+                          label="Réinitialiser le mot de passe"
+                          hint="Donne un mot de passe temporaire"
+                          onClick={() => {
+                            setMenuFor(null);
+                            setConfirmAction({ id: u.id, name, action: "reset_password" });
+                          }}
+                        />
+                        <MenuItem
+                          icon={RotateCcw}
+                          label="Forcer le changement"
+                          hint="Nouveau mot de passe à la prochaine connexion"
+                          onClick={() => {
+                            setMenuFor(null);
+                            void runAction(u.id, "force_password_change");
+                          }}
+                        />
+                        <div className="my-1 border-t border-slate-100 dark:border-[var(--border)]" />
+                        {u.active ? (
+                          <MenuItem
+                            icon={Lock}
+                            danger
+                            label="Verrouiller le compte"
+                            hint="Bloque la connexion"
+                            onClick={() => {
+                              setMenuFor(null);
+                              setConfirmAction({ id: u.id, name, action: "lock" });
+                            }}
+                          />
+                        ) : (
+                          <MenuItem
+                            icon={Unlock}
+                            label="Déverrouiller le compte"
+                            onClick={() => {
+                              setMenuFor(null);
+                              void runAction(u.id, "unlock");
+                            }}
+                          />
+                        )}
+                      </div>
+                    </>
+                  ) : null}
+                </span>
+              </li>
             );
           })}
+          </ul>
           {hasNextPage ? (
             <div className="flex justify-center pt-2">
               <Button
@@ -435,6 +413,64 @@ export default function AdminUsers() {
           ) : null}
         </div>
       )}
+
+      {confirmAction ? (
+        <Modal
+          open
+          title={confirmAction.action === "lock" ? `Verrouiller le compte de ${confirmAction.name} ?` : `Réinitialiser le mot de passe de ${confirmAction.name} ?`}
+          onClose={() => setConfirmAction(null)}
+        >
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {confirmAction.action === "lock"
+              ? "Cette personne ne pourra plus se connecter tant que vous n’aurez pas déverrouillé son compte."
+              : "Son mot de passe actuel ne marchera plus. Un mot de passe temporaire s’affichera pour que vous le lui transmettiez ; elle devra le changer à la connexion."}
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setConfirmAction(null)}>
+              Annuler
+            </Button>
+            <Button
+              type="button"
+              className={confirmAction.action === "lock" ? "bg-rose-700 hover:bg-rose-800" : undefined}
+              onClick={() => {
+                const a = confirmAction;
+                setConfirmAction(null);
+                void runAction(a.id, a.action);
+              }}
+            >
+              {confirmAction.action === "lock" ? "Verrouiller" : "Réinitialiser"}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
+  );
+}
+
+function MenuItem({
+  icon: Icon,
+  label,
+  hint,
+  danger,
+  onClick,
+}: {
+  icon: typeof Lock;
+  label: string;
+  hint?: string;
+  danger?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn("flex w-full items-start gap-2.5 px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-900/40", danger ? "text-rose-700" : "text-slate-800 dark:text-slate-100")}
+    >
+      <Icon className="mt-0.5 h-4 w-4 shrink-0" />
+      <span>
+        <span className="block font-medium">{label}</span>
+        {hint ? <span className="block text-xs text-slate-500">{hint}</span> : null}
+      </span>
+    </button>
   );
 }
