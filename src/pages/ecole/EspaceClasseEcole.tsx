@@ -1,4 +1,3 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -68,7 +67,6 @@ export default function EspaceClasseEcole() {
           { label: "Messages cette semaine", value: String(classes.reduce((n, c) => n + c.postsWeek, 0)) },
         ]}
       />
-      <SectionTabs group="vie" />
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">

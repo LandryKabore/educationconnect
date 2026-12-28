@@ -1,4 +1,3 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { zipSync } from "fflate";
@@ -403,7 +402,6 @@ export default function Bulletins() {
         title="Bulletins"
         subtitle="Bulletin A4 officiel : moyennes, rang, mention et appréciations. Aperçu ou PDF en un clic, ou toute une classe d’un coup."
       />
-      <SectionTabs group="notes" />
       <p className="mb-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100">
         Avant d’imprimer, vérifiez quelles classes ont toutes leurs notes. <Link to="/suivi-notes" className="font-semibold underline">Voir le suivi des notes</Link>
       </p>

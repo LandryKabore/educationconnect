@@ -180,6 +180,17 @@ export function fetchSchoolHomeStats(schoolId: string, date: string, dow: number
   });
 }
 
+export type PresenceTodaySummary = {
+  recorded: { c: string; s: string | null; n: number }[];
+  repeated: { id: string; days: number; className: string; name: string }[];
+  repeatedTotal: number;
+};
+
+/** Today's roll calls per class and subject, and students absent 3+ days since `since` (top 50). */
+export function fetchPresenceToday(schoolId: string, date: string, since: string) {
+  return rpc<PresenceTodaySummary>("ef_presence_today", { p_school: schoolId, p_date: date, p_since: since });
+}
+
 export type StudentAttendanceCounts = AttendanceSummary & {
   bySubject: {
     subjectId: string | null;
