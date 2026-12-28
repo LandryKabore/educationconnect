@@ -265,6 +265,39 @@ export default function Eleves() {
     if (page > last) setPage(last);
   }, [studentsPage, studentsFetching, page, pageSize, setPage]);
 
+  // « Ajouter des élèves à cette classe » from a class page: ?ajouter=nouveau|import|deplacer&pour=<classId>
+  const [moveTarget, setMoveTarget] = useState("");
+  useEffect(() => {
+    const mode = searchParams.get("ajouter");
+    const target = searchParams.get("pour") ?? "";
+    if (!mode || !target) return;
+    if (mode === "nouveau") {
+      setClassId(target);
+      setShowImport(false);
+      setShowForm(true);
+    } else if (mode === "import") {
+      setDefaultClassId(target);
+      setPreviewRows([]);
+      setParseErrors([]);
+      setShowForm(false);
+      setShowImport(true);
+    } else if (mode === "deplacer") {
+      setBulkClassId(target);
+      setMoveTarget(target);
+    }
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("ajouter");
+        next.delete("pour");
+        return next;
+      },
+      { replace: true },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  const moveTargetName = classes.find((c) => c.id === moveTarget)?.name ?? "";
+
   // Class dropdown numbers and the "sans classe" count come from the database,
   // so they stay exact above 1,000 students.
   const { data: classCounts = {}, isLoading: countsLoading } = useQuery({
@@ -951,6 +984,21 @@ export default function Eleves() {
           </div>
         }
       />
+
+      {moveTarget && moveTargetName ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-950">
+          <div>
+            <p className="font-semibold">Ajouter des élèves en {moveTargetName}</p>
+            <p className="mt-0.5 text-sky-800">
+              Cochez les élèves (« Sans classe » ou d’une autre classe), puis « Affecter » ou « Changer de classe » en bas :
+              {" "}{moveTargetName} est déjà choisie.
+            </p>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={() => setMoveTarget("")}>
+            Fermer
+          </Button>
+        </div>
+      ) : null}
 
       {emptyClasses.length > 0 ? (
         <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
