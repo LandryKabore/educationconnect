@@ -25,6 +25,34 @@ function json(status: number, payload: unknown) {
   });
 }
 
+type AuthUserLite = {
+  id: string;
+  email_confirmed_at?: string | null;
+  last_sign_in_at?: string | null;
+  user_metadata?: { invite_token?: string | null } | null;
+};
+
+// deno-lint-ignore no-explicit-any
+async function findAuthUser(admin: any, email: string): Promise<AuthUserLite | null> {
+  // paginated: listUsers is capped per page
+  for (let page = 1; page <= 50; page++) {
+    const { data: listed, error: listErr } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (listErr) throw listErr;
+    const found = listed?.users?.find((u: { email?: string }) => u.email?.toLowerCase() === email) ?? null;
+    if (found) return found as AuthUserLite;
+    if ((listed?.users?.length ?? 0) < 1000) break;
+  }
+  return null;
+}
+
+/** An account someone really uses (not the placeholder created by this or an earlier unaccepted invite). */
+function isRealAccount(u: AuthUserLite | null, token: string) {
+  if (!u) return false;
+  const createdByThisInvite = u.user_metadata?.invite_token === token;
+  const pendingInvite = (!u.email_confirmed_at && !u.last_sign_in_at) || createdByThisInvite;
+  return !pendingInvite;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -32,23 +60,71 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
-    const token = String(body.token ?? "").trim();
+    const action = String(body.action ?? "accept");
+    let token = String(body.token ?? "").trim();
     const password = String(body.password ?? "");
-
-    if (!token) {
-      return json(400, { error: "token requis" });
-    }
-    if (!isStrongPassword(password)) {
-      return json(400, {
-        error:
-          "Mot de passe trop faible : 8 caractères minimum, avec une majuscule, un chiffre et un caractère spécial.",
-      });
-    }
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+
+    // ---- signed-in person: their own pending invitations (list / accept / decline) ----
+    let signedInAsInvitee = false;
+    if (action === "mine" || action === "accept_mine" || action === "decline") {
+      const authHeader = req.headers.get("Authorization") ?? "";
+      const caller = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: authHeader } },
+      });
+      const { data: { user: me } } = await caller.auth.getUser();
+      const myEmail = me?.email?.trim().toLowerCase();
+      if (!me || !myEmail) return json(401, { error: "Session invalide" });
+
+      if (action === "mine") {
+        const { data: mine, error: mineErr } = await admin
+          .from("invitations")
+          .select("id, role, school_id, created_at, expires_at, ecoles(name)")
+          .eq("email", myEmail)
+          .is("accepted_at", null)
+          .is("cancelled_at", null)
+          .gt("expires_at", new Date().toISOString())
+          .order("created_at", { ascending: false });
+        if (mineErr) throw mineErr;
+        return json(200, {
+          invitations: ((mine ?? []) as unknown as { id: string; role: string; school_id: string | null; created_at: string; expires_at: string; ecoles?: { name?: string } | null }[]).map((i) => ({
+            id: i.id,
+            role: i.role,
+            schoolId: i.school_id,
+            schoolName: i.ecoles?.name ?? null,
+            createdAt: i.created_at,
+            expiresAt: i.expires_at,
+          })),
+        });
+      }
+
+      const inviteId = String(body.inviteId ?? "").trim();
+      const { data: mineInv } = await admin
+        .from("invitations")
+        .select("id, email, token, accepted_at, cancelled_at")
+        .eq("id", inviteId)
+        .maybeSingle();
+      if (!mineInv || String(mineInv.email).trim().toLowerCase() !== myEmail) {
+        return json(403, { error: "Cette invitation n’est pas pour vous" });
+      }
+      if (mineInv.accepted_at || mineInv.cancelled_at) {
+        return json(400, { error: mineInv.accepted_at ? "Invitation déjà utilisée" : "Invitation annulée" });
+      }
+      if (action === "decline") {
+        await admin.from("invitations").update({ cancelled_at: new Date().toISOString() }).eq("id", mineInv.id);
+        return json(200, { success: true });
+      }
+      token = mineInv.token as string;
+      signedInAsInvitee = true;
+    }
+
+    if (!token) {
+      return json(400, { error: "token requis" });
+    }
 
     const { data: invitation, error } = await admin
       .from("invitations")
@@ -115,23 +191,7 @@ Deno.serve(async (req) => {
       return json(403, { error: "Invitation non valide" });
     }
 
-    // Find an existing auth user (paginated: listUsers is capped per page).
-    let existing: {
-      id: string;
-      email_confirmed_at?: string | null;
-      last_sign_in_at?: string | null;
-      user_metadata?: { invite_token?: string | null } | null;
-    } | null = null;
-    for (let page = 1; page <= 50 && !existing; page++) {
-      const { data: listed, error: listErr } = await admin.auth.admin.listUsers({
-        page,
-        perPage: 1000,
-      });
-      if (listErr) throw listErr;
-      existing =
-        listed?.users?.find((u) => u.email?.toLowerCase() === email) ?? null;
-      if ((listed?.users?.length ?? 0) < 1000) break;
-    }
+    const existing = await findAuthUser(admin, email);
 
     // A "pending invite" account (created by inviteUserByEmail, never confirmed
     // and never signed in) may have its password set from this link.  An
@@ -141,13 +201,22 @@ Deno.serve(async (req) => {
     // The account inviteUserByEmail created for THIS invitation also counts,
     // even if the person first clicked Supabase's own email link (which
     // confirms the e-mail and signs in once): its password was never chosen.
-    const createdByThisInvite =
-      !!existing && existing.user_metadata?.invite_token === token;
-    const pendingInvite =
-      !!existing &&
-      ((!existing.email_confirmed_at && !existing.last_sign_in_at) || createdByThisInvite);
-    const existingRealAccount = !!existing && !pendingInvite;
+    const existingRealAccount = isRealAccount(existing, token);
     let userId = existing?.id as string | undefined;
+
+    // The invite page asks this first, to show « Accepter » (no password) to people who already have an account.
+    if (action === "check") {
+      return json(200, { existingAccount: existingRealAccount });
+    }
+
+    // A new account needs a password; an existing one keeps its own (it is never changed from a token).
+    if (!existingRealAccount && !isStrongPassword(password)) {
+      if (signedInAsInvitee) return json(400, { error: "Invitation invalide" });
+      return json(400, {
+        error:
+          "Mot de passe trop faible : 8 caractères minimum, avec une majuscule, un chiffre et un caractère spécial.",
+      });
+    }
 
     if (existingRealAccount) {
       const { data: existingProfile } = await admin

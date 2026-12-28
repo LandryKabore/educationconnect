@@ -1,3 +1,4 @@
+import { ExistingAccountNote } from "@/components/admin/ExistingAccountNote";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -183,13 +184,16 @@ export default function EcoleDetail() {
         inviteUrl?: string;
         emailMessage?: string;
         emailSent?: boolean;
+        existingAccount?: unknown;
       };
       if (res.error) throw new Error(res.error);
       setInviteUrl(res.inviteUrl ?? null);
       setEmailMessage(res.emailMessage ?? null);
       toast.success(
-        res.emailSent
-          ? "Invitation renvoyée par e-mail"
+        res.existingAccount
+          ? "Invitation renvoyée dans son application EduFaso"
+          : res.emailSent
+            ? "Invitation renvoyée par e-mail"
           : "Invitation recréée — copiez le lien",
       );
       refreshLists();
@@ -286,6 +290,7 @@ export default function EcoleDetail() {
         inviteUrl?: string;
         emailMessage?: string;
         emailSent?: boolean;
+        existingAccount?: unknown;
       };
 
       if (res.error || !res.inviteUrl) {
@@ -295,9 +300,11 @@ export default function EcoleDetail() {
       setInviteUrl(res.inviteUrl);
       setEmailMessage(res.emailMessage ?? null);
       toast.success(
-        res.emailSent
-          ? "Invitation envoyée par e-mail"
-          : "Invitation créée — e-mail non envoyé, copiez le lien pour le partager",
+        res.existingAccount
+          ? "Invitation créée : cette personne la verra dans son application EduFaso"
+          : res.emailSent
+            ? "Invitation envoyée par e-mail"
+            : "Invitation créée — e-mail non envoyé, copiez le lien pour le partager",
       );
       setFirstName("");
       setLastName("");
@@ -609,6 +616,7 @@ export default function EcoleDetail() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
+              <ExistingAccountNote email={email} role="school_admin" schoolId={id ?? null} />
             </div>
             <Button type="submit" size="sm" disabled={creating}>
               {creating ? "Envoi…" : "Inviter un administrateur"}

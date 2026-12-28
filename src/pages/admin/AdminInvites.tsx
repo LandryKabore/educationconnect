@@ -157,14 +157,17 @@ export default function AdminInvites() {
         error?: string;
         emailMessage?: string;
         emailSent?: boolean;
+        existingAccount?: unknown;
       };
       if (res.error) throw new Error(res.error);
 
       // the message to pass on by hand only matters when the e-mail could not be sent
       setEmailMessage(res.emailSent ? null : (res.emailMessage ?? null));
       toast.success(
-        res.emailSent
-          ? "Invitation renvoyée par e-mail"
+        res.existingAccount
+          ? "Invitation renvoyée dans son application EduFaso"
+          : res.emailSent
+            ? "Invitation renvoyée par e-mail"
           : "Invitation recréée — copiez le message",
       );
       refresh();

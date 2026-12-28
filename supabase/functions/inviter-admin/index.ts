@@ -67,6 +67,34 @@ Deno.serve(async (req) => {
     const email = String(body.email ?? "")
       .trim()
       .toLowerCase();
+
+    // Invite forms ask this while the e-mail is typed: does this person already use EduFaso, and as what?
+    if (body.lookup === true) {
+      const reply = (payload: unknown) =>
+        new Response(JSON.stringify(payload), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ existing: false });
+      const { data: found } = await admin.from("profils").select("id, active, email, first_name, last_name").ilike("email", email).limit(5);
+      const p = (found ?? []).find((x: { email: string | null }) => (x.email ?? "").trim().toLowerCase() === email);
+      if (!p) return reply({ existing: false });
+      const { data: au } = await admin.auth.admin.getUserById(p.id as string);
+      if (!au?.user || (!au.user.email_confirmed_at && !au.user.last_sign_in_at)) return reply({ existing: false });
+      const { data: rs } = await admin
+        .from("roles_utilisateurs")
+        .select("role, school_id, ecoles(name)")
+        .eq("user_id", p.id)
+        .eq("active", true);
+      return reply({
+        existing: true,
+        locked: p.active === false,
+        firstName: p.first_name,
+        lastName: p.last_name,
+        roles: ((rs ?? []) as unknown as { role: string; school_id: string | null; ecoles?: { name?: string } | null }[]).map((r) => ({
+          role: r.role,
+          schoolId: r.school_id,
+          schoolName: r.ecoles?.name ?? null,
+        })),
+      });
+    }
     const schoolId = String(body.schoolId ?? body.school_id ?? "").trim();
     const firstName = String(body.firstName ?? body.first_name ?? "").trim();
     const lastName = String(body.lastName ?? body.last_name ?? "").trim();
@@ -135,7 +163,7 @@ Deno.serve(async (req) => {
             ? "enseignant"
             : "parent";
 
-    const emailMessage =
+    let emailMessage =
       role === "super_admin"
         ? `Bonjour ${firstName},\n\n` +
           `Vous avez été invité(e) à devenir super administrateur sur EduFaso ` +
@@ -151,6 +179,49 @@ Deno.serve(async (req) => {
           `${inviteUrl}\n\n` +
           `Ce lien expire dans 7 jours.\n\n` +
           `— L'équipe EduFaso`;
+
+    // ---- someone who already uses EduFaso (another school, teacher, parent…) ----
+    // Supabase cannot send its invite e-mail to an existing account; the invitation is shown in
+    // their EduFaso (and on their iPhone) instead, and they accept it without a new password.
+    type ExistingRole = { role: string; school_id: string | null; ecoles?: { name?: string } | null };
+    let existingAccount: { userId: string; roles: { role: string; schoolName: string | null }[] } | null = null;
+    {
+      const { data: profs } = await admin
+        .from("profils")
+        .select("id, active, email")
+        .ilike("email", email)
+        .limit(5);
+      const prof = (profs ?? []).find((x: { email: string | null }) => (x.email ?? "").trim().toLowerCase() === email) ?? null;
+      if (prof?.id) {
+        const { data: authUser } = await admin.auth.admin.getUserById(prof.id as string);
+        const u = authUser?.user;
+        const real = !!u && (!!u.email_confirmed_at || !!u.last_sign_in_at);
+        if (real) {
+          if (prof.active === false) {
+            return new Response(JSON.stringify({ error: "Ce compte est verrouillé : déverrouillez-le d’abord dans Utilisateurs." }), {
+              status: 200,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          const { data: theirRoles } = await admin
+            .from("roles_utilisateurs")
+            .select("role, school_id, ecoles(name)")
+            .eq("user_id", prof.id)
+            .eq("active", true);
+          const list = (theirRoles ?? []) as ExistingRole[];
+          if (list.some((r) => r.role === role && (r.school_id ?? null) === resolvedSchoolId)) {
+            return new Response(
+              JSON.stringify({ error: `${firstName} ${lastName} a déjà ce rôle${resolvedSchoolId ? ` à ${schoolName}` : ""}.` }),
+              { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+            );
+          }
+          existingAccount = {
+            userId: prof.id as string,
+            roles: list.map((r) => ({ role: r.role, schoolName: r.ecoles?.name ?? null })),
+          };
+        }
+      }
+    }
 
     // invalidate previous pending invites for same email+role(+school)
     let invalidate = admin
@@ -186,6 +257,40 @@ Deno.serve(async (req) => {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
+      );
+    }
+
+    if (existingAccount) {
+      emailMessage =
+        `Bonjour ${firstName},\n\n` +
+        `Vous êtes invité(e) sur EduFaso en tant que ${roleLabel}` +
+        (resolvedSchoolId ? ` pour « ${schoolName} »` : "") +
+        `.\n\nVous avez déjà un compte : connectez-vous à EduFaso avec votre mot de passe habituel, l’invitation vous attend. ` +
+        `Ou ouvrez ce lien et appuyez sur « Accepter » :\n${inviteUrl}\n\n` +
+        `Ce lien expire dans 7 jours.\n\n— L'équipe EduFaso`;
+      await admin.rpc("ef_push_enqueue", {
+        p_user: existingAccount.userId,
+        p_kind: "invitation",
+        p_title: "Nouvelle invitation",
+        p_body: `Vous êtes invité(e) comme ${roleLabel}${resolvedSchoolId ? ` à ${schoolName}` : ""}. Acceptez-la sur edufaso.lovable.app/app avec votre compte habituel.`,
+        p_screen: "dashboard",
+        p_ref: `invitation:${invitation.id}`,
+        p_delay: "0 seconds",
+      });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          invitationId: invitation.id,
+          inviteUrl,
+          emailMessage,
+          schoolName,
+          emailSent: false,
+          emailError: null,
+          existingAccount: { roles: existingAccount.roles },
+          message:
+            "Cette personne a déjà un compte EduFaso : l’invitation l’attend dans son application (et en notification sur iPhone). Vous pouvez aussi lui envoyer le lien.",
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 

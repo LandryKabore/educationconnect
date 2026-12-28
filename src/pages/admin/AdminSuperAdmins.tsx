@@ -1,3 +1,4 @@
+import { ExistingAccountNote } from "@/components/admin/ExistingAccountNote";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -76,12 +77,15 @@ export default function AdminSuperAdmins() {
         error?: string;
         emailMessage?: string;
         emailSent?: boolean;
+        existingAccount?: unknown;
       };
       if (res.error) throw new Error(res.error);
 
       setEmailMessage(res.emailMessage ?? null);
       toast.success(
-        res.emailSent
+        res.existingAccount
+          ? "Invitation créée : cette personne la verra dans son application EduFaso"
+          : res.emailSent
           ? "Invitation envoyée par e-mail"
           : "Invitation créée — copiez le message",
       );
@@ -178,6 +182,7 @@ export default function AdminSuperAdmins() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
+              <ExistingAccountNote email={email} role="super_admin" schoolId={null} />
             </div>
             <Button type="submit" size="sm" disabled={inviting}>
               {inviting ? "Envoi…" : "Envoyer l'invitation"}
