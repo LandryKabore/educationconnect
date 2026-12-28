@@ -1,3 +1,4 @@
+import { ClassAttendanceTab, ClassNotesTab, ClassTimetableTab } from "@/components/ecole/ClassAdminTabs";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 import { BackLink, Button, Card, EmptyState, Input } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
 
-type Tab = "overview" | "programme";
+type Tab = "overview" | "programme" | "edt" | "presences" | "notes";
 
 type AssignmentRow = {
   id: string;
@@ -30,6 +31,14 @@ function initialsOf(first?: string | null, last?: string | null) {
   return `${(first ?? "").trim()[0] ?? ""}${(last ?? "").trim()[0] ?? ""}`.toUpperCase() || "?";
 }
 
+const ADMIN_TABS: [Tab, string][] = [
+  ["overview", "Vue d’ensemble"],
+  ["programme", "Matières et enseignants"],
+  ["edt", "Emploi du temps"],
+  ["presences", "Présences"],
+  ["notes", "Notes"],
+];
+
 export default function ClassDetail() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -40,11 +49,9 @@ export default function ClassDetail() {
 
   const tabParam = searchParams.get("tab");
   const tab: Tab =
-    tabParam === "overview" || tabParam === "programme"
+    tabParam === "overview" || (isAdmin && (tabParam === "programme" || tabParam === "edt" || tabParam === "presences" || tabParam === "notes"))
       ? tabParam
-      : isAdmin
-        ? "programme"
-        : "overview";
+      : "overview";
 
   const setTab = (next: Tab) => {
     setSearchParams({ tab: next }, { replace: true });
@@ -81,14 +88,14 @@ export default function ClassDetail() {
       const { data, error } = await supabase
         .from("inscriptions")
         .select(
-          "id, profils:profils!inscriptions_student_id_fkey(first_name, last_name)",
+          "id, student_id, profils:profils!inscriptions_student_id_fkey(first_name, last_name)",
         )
         .eq("class_section_id", id!)
         .eq("status", "active");
       if (error) throw error;
       return (data ?? []).map((row) => {
-        const r = row as { id: string; profils: unknown };
-        return { id: r.id, profils: joinProfile(r.profils) };
+        const r = row as { id: string; student_id: string; profils: unknown };
+        return { id: r.id, studentId: r.student_id, profils: joinProfile(r.profils) };
       });
     },
   });
@@ -294,22 +301,12 @@ export default function ClassDetail() {
         actions={
           isAdmin ? (
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={tab === "overview" ? "primary" : "outline"}
-                onClick={() => setTab("overview")}
-              >
-                Vue d’ensemble
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={tab === "programme" ? "primary" : "outline"}
-                onClick={() => setTab("programme")}
-              >
-                Programme
-              </Button>
+              <Link to={`/classes/${id}/presences`}>
+                <Button type="button" size="sm">
+                  <Users className="h-4 w-4" />
+                  Faire l’appel
+                </Button>
+              </Link>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -330,7 +327,33 @@ export default function ClassDetail() {
         }
       />
 
-      {tab === "programme" && isAdmin ? (
+      {isAdmin ? (
+        <div className="mb-4 flex flex-wrap gap-2" role="tablist">
+          {ADMIN_TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={cn(
+                "rounded-md border px-3 py-1.5 text-sm font-medium",
+                tab === key
+                  ? "border-brand-700 bg-brand-700 text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-brand-500 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-200",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {isAdmin && id && tab === "edt" ? <ClassTimetableTab classId={id} /> : null}
+      {isAdmin && id && tab === "presences" ? <ClassAttendanceTab classId={id} /> : null}
+      {isAdmin && id && tab === "notes" ? <ClassNotesTab classId={id} /> : null}
+
+      {tab === "edt" || tab === "presences" || tab === "notes" ? null : tab === "programme" && isAdmin ? (
         <div className="space-y-6">
           <Card>
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -555,7 +578,13 @@ export default function ClassDetail() {
                         {initialsOf(row.profils?.first_name, row.profils?.last_name)}
                       </span>
                       <span className="min-w-0 truncate text-sm font-medium text-slate-900 dark:text-slate-100">
-                        <PersonName first={row.profils?.first_name} last={row.profils?.last_name} />
+                        {isAdmin ? (
+                          <Link to={`/eleves/${row.studentId}`} className="hover:text-brand-700 hover:underline">
+                            <PersonName first={row.profils?.first_name} last={row.profils?.last_name} />
+                          </Link>
+                        ) : (
+                          <PersonName first={row.profils?.first_name} last={row.profils?.last_name} />
+                        )}
                       </span>
                     </li>
                   ))}

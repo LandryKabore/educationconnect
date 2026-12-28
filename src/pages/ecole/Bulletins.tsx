@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { zipSync } from "fflate";
@@ -400,6 +401,7 @@ export default function Bulletins() {
         title="Bulletins"
         subtitle="Bulletin A4 officiel : moyennes, rang, mention et appréciations. Aperçu ou PDF en un clic, ou toute une classe d’un coup."
       />
+      <SectionTabs group="notes" />
       {readOnly ? (
         <ReadOnlyBanner
           module="bulletins"

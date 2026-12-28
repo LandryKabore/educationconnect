@@ -134,7 +134,7 @@ export function GlobalSearch({
               detail: r.children.length
                 ? `Enfant(s) : ${r.children.join(", ")}`
                 : "Aucun enfant lié",
-              to: `/parents?q=${encodeURIComponent(fullName(r.first_name, r.last_name))}`,
+              to: `/parents?fiche=${r.id}`,
             }))
           : [],
     });
@@ -152,7 +152,7 @@ export function GlobalSearch({
               key: `t-${r.id}`,
               group: "enseignants" as const,
               title: fullName(r.first_name, r.last_name),
-              to: `/enseignants?q=${encodeURIComponent(fullName(r.first_name, r.last_name))}`,
+              to: `/enseignants?fiche=${r.id}`,
             }))
           : [],
     });

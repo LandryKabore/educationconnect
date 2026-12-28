@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -760,6 +761,7 @@ export default function EmploisDuTemps() {
           </div>
         }
       />
+      <SectionTabs group="vie" />
       {readOnly ? <ReadOnlyBanner module="emplois_du_temps" /> : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">

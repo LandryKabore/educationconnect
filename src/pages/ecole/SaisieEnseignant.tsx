@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -136,6 +137,7 @@ export default function SaisieEnseignant() {
         title="Saisie pour un enseignant"
         subtitle="Quand un professeur n’a pas de connexion, l’administration peut saisir à sa place."
       />
+      <SectionTabs group="notes" />
 
       <Card className="space-y-3">
         <div className="flex items-start gap-3">
