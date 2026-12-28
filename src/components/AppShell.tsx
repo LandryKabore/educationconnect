@@ -426,6 +426,13 @@ const ACCOUNT_GROUP: NavGroup = {
   items: [{ to: "/profil", label: "Profil", icon: <User className="h-4 w-4" /> }],
 };
 
+const PlatformSearch = lazy(() =>
+  import("@/components/admin/PlatformSearch").then((m) => ({ default: m.PlatformSearch })),
+);
+const PersonPanel = lazy(() =>
+  import("@/components/admin/PersonPanel").then((m) => ({ default: m.PersonPanel })),
+);
+
 // loaded the first time the admin opens the search (keeps the main bundle small)
 const GlobalSearch = lazy(() =>
   import("@/components/GlobalSearch").then((m) => ({ default: m.GlobalSearch })),
@@ -447,7 +454,8 @@ export function AppShell() {
   const [open, setOpen] = useState(false);
   const [pageOpening, setPageOpening] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const canSearch = role === "school_admin" && !!schoolId;
+  const platformAdmin = role === "super_admin" && !supportSchoolId;
+  const canSearch = (role === "school_admin" && !!schoolId) || platformAdmin;
 
   // Ctrl/Cmd + K opens the school search
   useEffect(() => {
@@ -786,7 +794,16 @@ export function AppShell() {
         </main>
         {canSearch && searchOpen ? (
           <Suspense fallback={null}>
-            <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+            {platformAdmin ? (
+              <PlatformSearch onClose={() => setSearchOpen(false)} />
+            ) : (
+              <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+            )}
+          </Suspense>
+        ) : null}
+        {platformAdmin && new URLSearchParams(location.search).has("personne") ? (
+          <Suspense fallback={null}>
+            <PersonPanel />
           </Suspense>
         ) : null}
       </div>

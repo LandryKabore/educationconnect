@@ -1,6 +1,8 @@
+import { PeopleTabs } from "@/components/admin/PeopleTabs";
 import { useMemo, useState } from "react";
 import type { AdminUserRow } from "@/lib/scaleApi";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { usePersonPanel } from "@/components/admin/PersonPanel";
 import { PageBanner } from "@/components/PageBanner";
 import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -61,8 +63,10 @@ export default function AdminUsers() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const auth = useAuth();
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("school_admin");
+  const [urlParams] = useSearchParams();
+  const panel = usePersonPanel();
+  const [search, setSearch] = useState(() => urlParams.get("q") ?? "");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>(() => (urlParams.get("role") as RoleFilter | null) ?? "school_admin");
   const [schoolFilter, setSchoolFilter] = useState("");
   const [classFilter, setClassFilter] = useState<ClassFilter>("");
   const [menuFor, setMenuFor] = useState<string | null>(null);
@@ -254,6 +258,7 @@ export default function AdminUsers() {
           </Button>
         }
       />
+      <PeopleTabs />
 
       <div className="mb-3 flex flex-wrap gap-1 rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
         {ROLE_FILTER_ORDER.map((role) => (
@@ -380,7 +385,7 @@ export default function AdminUsers() {
                 </span>
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{name}</span>
+                    <button type="button" onClick={() => panel.open(u.id)} className="truncate text-left text-sm font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">{name}</button>
                     {!u.active ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800">Verrouillé</span> : null}
                     {u.must_change_password ? <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">MDP à changer</span> : null}
                     {isMe ? <span className="rounded bg-brand-700 px-1.5 py-0.5 text-[11px] font-semibold text-white">Vous</span> : null}

@@ -17,6 +17,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AdminCardHeader } from "@/components/admin/AdminKit";
+import { usePersonPanel } from "@/components/admin/PersonPanel";
 import { PageBanner } from "@/components/PageBanner";
 import { Modal } from "@/components/Modal";
 import { WEBSITE_URL } from "@/lib/config";
@@ -84,9 +85,15 @@ export default function EcoleDetail() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const auth = useAuth();
+  const panel = usePersonPanel();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.find(([k]) => k === params.get("tab"))?.[0] ?? "apercu") as Tab;
-  const setTab = (t: Tab) => setParams(t === "apercu" ? {} : { tab: t }, { replace: true });
+  const setTab = (t: Tab) => {
+    const next = new URLSearchParams(params);
+    if (t === "apercu") next.delete("tab");
+    else next.set("tab", t);
+    setParams(next, { replace: true });
+  };
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -588,7 +595,7 @@ export default function EcoleDetail() {
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-50 text-xs font-bold text-brand-800 dark:bg-emerald-950/40 dark:text-brand-100">{initials}</span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
-                            <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{name}</span>
+                            <button type="button" onClick={() => panel.open(a.user_id)} className="truncate text-left text-sm font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">{name}</button>
                             {a.profil && !a.profil.active ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800">Verrouillé</span> : null}
                           </span>
                           <span className="block truncate text-xs text-slate-500">{a.profil?.email ? fromAuthEmail(a.profil.email) : "—"}</span>
