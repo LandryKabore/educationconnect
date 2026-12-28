@@ -32,7 +32,7 @@ import ParametresEcole from "@/pages/ecole/ParametresEcole";
 import Annees from "@/pages/ecole/Annees";
 import Periodes from "@/pages/ecole/Periodes";
 import Classes from "@/pages/ecole/Classes";
-import ProgrammeClasses from "@/pages/ecole/ProgrammeClasses";
+import ProgrammeGrid from "@/pages/ecole/ProgrammeGrid";
 import Matieres from "@/pages/ecole/Matieres";
 import Eleves from "@/pages/ecole/Eleves";
 import EleveDetail from "@/pages/ecole/EleveDetail";
@@ -302,7 +302,7 @@ function AppRoutes() {
           path="/programmes"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <ProgrammeClasses />
+              <ProgrammeGrid />
             </RequireAuth>
           }
         />

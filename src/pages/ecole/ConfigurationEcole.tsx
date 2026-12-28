@@ -126,7 +126,12 @@ export default function ConfigurationEcole() {
                       {optional ? <Badge>Optionnel</Badge> : null}
                       {!done && !optional ? <Badge tone="warning">À faire</Badge> : null}
                     </div>
-                    <p className="mt-1 text-sm text-slate-600">{step.description}</p>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{step.description}</p>
+                    {step.detail ? (
+                      <p className={cn("mt-1.5 text-sm font-semibold", done ? "text-emerald-700" : optional ? "text-slate-500" : "text-amber-700")}>
+                        {step.detail}
+                      </p>
+                    ) : null}
                   </div>
                   <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-slate-300" />
                 </Card>
