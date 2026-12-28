@@ -1,4 +1,4 @@
-import { ExistingAccountNote } from "@/components/admin/ExistingAccountNote";
+import { ExistingAccountConfirm, ExistingAccountNote, lookupAccount, type Lookup } from "@/components/admin/ExistingAccountNote";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -263,10 +263,22 @@ export default function EcoleDetail() {
     void qc.invalidateQueries({ queryKey: ["ecoles"] });
   };
 
-  const handleInviteAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const [existingInfo, setExistingInfo] = useState<Lookup | null>(null);
+
+  const handleInviteAdmin = async (e?: React.FormEvent, confirmed = false) => {
+    e?.preventDefault();
     if (!id || !firstName.trim() || !lastName.trim() || !email.trim()) return;
 
+    if (!confirmed) {
+      setCreating(true);
+      const found = await lookupAccount(email);
+      setCreating(false);
+      if (found && !found.locked && !(found.roles ?? []).some((r) => r.role === "school_admin" && r.schoolId === id)) {
+        setExistingInfo(found);
+        return;
+      }
+    }
+    setExistingInfo(null);
     setCreating(true);
     setInviteUrl(null);
     setEmailMessage(null);
@@ -622,6 +634,16 @@ export default function EcoleDetail() {
               {creating ? "Envoi…" : "Inviter un administrateur"}
             </Button>
           </form>
+          {existingInfo ? (
+            <ExistingAccountConfirm
+              info={existingInfo}
+              email={email.trim().toLowerCase()}
+              inviting={`Administration · ${school?.name ?? "cette école"}`}
+              busy={creating}
+              onCancel={() => setExistingInfo(null)}
+              onConfirm={() => void handleInviteAdmin(undefined, true)}
+            />
+          ) : null}
 
           {inviteUrl ? (
             <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 p-4 text-sm text-emerald-950 dark:text-emerald-100">
