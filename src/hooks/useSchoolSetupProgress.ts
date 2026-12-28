@@ -2,85 +2,88 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { isSchoolFormComplete, schoolToForm } from "@/lib/schoolForm";
-import { fetchSchoolSetupCounts } from "@/lib/scaleApi";
+import { fetchClassStudentCounts, fetchStudentsWithoutClass } from "@/lib/scaleApi";
 import {
   type SetupCounts,
   setupProgress,
   SCHOOL_SETUP_STEPS,
   evaluateSetupStep,
+  setupStepDetail,
 } from "@/lib/schoolSetup";
+
+/** Every row of a large query, 1,000 at a time (the API's page size). */
+async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>) {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build(from, from + 999);
+    if (error) throw error;
+    out.push(...(data ?? []));
+    if (!data || data.length < 1000) return out;
+  }
+}
 
 export function useSchoolSetupProgress() {
   const { schoolId } = useAuth();
 
   const query = useQuery({
-    queryKey: ["school-setup", schoolId, "v4"],
+    queryKey: ["school-setup", schoolId, "v5"],
     enabled: !!schoolId,
     queryFn: async (): Promise<SetupCounts> => {
       const sid = schoolId!;
+      const role = (r: string) =>
+        supabase.from("roles_utilisateurs").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("role", r).eq("active", true);
 
-      const [
-        schoolRes,
-        yearsRes,
-        subjectsRes,
-        classesRes,
-        teachersRes,
-        studentsRes,
-        parentsRes,
-        setupCountsRes,
-      ] = await Promise.all([
-        supabase
-          .from("ecoles")
-          .select(
-            "name, code, school_type, region, city, address, phone, email",
-          )
-          .eq("id", sid)
-          .maybeSingle(),
+      const [schoolRes, yearsRes, teachersRes, studentsRes, parentsRes, withoutClass, perClass] = await Promise.all([
+        supabase.from("ecoles").select("name, code, school_type, region, city, address, phone, email").eq("id", sid).maybeSingle(),
         supabase.from("annees_scolaires").select("id, is_current").eq("school_id", sid),
-        supabase.from("matieres").select("id", { count: "exact", head: true }).eq("school_id", sid),
-        supabase.from("classes").select("id", { count: "exact", head: true }).eq("school_id", sid),
-        supabase
-          .from("roles_utilisateurs")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .eq("role", "teacher")
-          .eq("active", true),
-        supabase
-          .from("roles_utilisateurs")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .eq("role", "student")
-          .eq("active", true),
-        supabase
-          .from("roles_utilisateurs")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .eq("role", "parent")
-          .eq("active", true),
-        fetchSchoolSetupCounts(sid),
+        role("teacher"),
+        role("student"),
+        role("parent"),
+        fetchStudentsWithoutClass(sid).catch(() => ({ count: 0, sample: [] })),
+        fetchClassStudentCounts(sid).catch(() => ({}) as Record<string, number>),
       ]);
 
-      const { classesWithProgramme, enrollments, assignments, timetableSlots } =
-        setupCountsRes;
+      const years = (yearsRes.data ?? []) as { id: string; is_current: boolean }[];
+      const current = years.find((y) => y.is_current);
+      // everything below is about the current year's classes
+      const { data: cls } = current
+        ? await supabase.from("classes").select("id").eq("school_id", sid).eq("academic_year_id", current.id)
+        : { data: [] };
+      const classIds = ((cls ?? []) as { id: string }[]).map((c) => c.id);
 
-      const years = yearsRes.data ?? [];
-      const profileComplete = schoolRes.data
-        ? isSchoolFormComplete(schoolToForm(schoolRes.data))
-        : false;
+      const [prog, assign, slots] = classIds.length
+        ? await Promise.all([
+            fetchAll<{ class_section_id: string; subject_id: string }>((f, t) =>
+              supabase.from("programme_classe").select("class_section_id, subject_id").in("class_section_id", classIds).order("id").range(f, t),
+            ),
+            fetchAll<{ class_section_id: string; subject_id: string }>((f, t) =>
+              supabase.from("affectations_enseignement").select("class_section_id, subject_id").in("class_section_id", classIds).order("id").range(f, t),
+            ),
+            fetchAll<{ class_section_id: string }>((f, t) =>
+              supabase.from("creneaux_edt").select("class_section_id").in("class_section_id", classIds).order("id").range(f, t),
+            ),
+          ])
+        : [[], [], []];
+
+      const withProg = new Set(prog.map((p) => p.class_section_id));
+      const taught = new Set(assign.map((a) => `${a.class_section_id}|${a.subject_id}`));
+      const withSlots = new Set(slots.map((x) => x.class_section_id));
+      const counts = perClass as Record<string, number>;
 
       return {
-        profileComplete,
+        profileComplete: schoolRes.data ? isSchoolFormComplete(schoolToForm(schoolRes.data)) : false,
         years: years.length,
-        currentYear: years.some((y) => y.is_current),
-        subjects: subjectsRes.count ?? 0,
-        classes: classesRes.count ?? 0,
-        classesWithProgramme,
+        currentYear: !!current,
+        classes: classIds.length,
+        classesWithoutProgramme: classIds.filter((id) => !withProg.has(id)).length,
+        programmePairs: prog.length,
+        pairsWithoutTeacher: prog.filter((p) => !taught.has(`${p.class_section_id}|${p.subject_id}`)).length,
         teachers: teachersRes.count ?? 0,
-        assignments,
         students: studentsRes.count ?? 0,
-        enrollments,
+        classesWithoutStudents: classIds.filter((id) => !(counts[id] > 0)).length,
+        studentsWithoutClass: withoutClass.count ?? 0,
         parents: parentsRes.count ?? 0,
-        timetableSlots,
+        classesWithoutTimetable: classIds.filter((id) => !withSlots.has(id)).length,
       };
     },
   });
@@ -91,6 +94,7 @@ export function useSchoolSetupProgress() {
     ? SCHOOL_SETUP_STEPS.map((step) => ({
         ...step,
         status: evaluateSetupStep(step.id, counts),
+        detail: setupStepDetail(step.id, counts),
       }))
     : [];
 

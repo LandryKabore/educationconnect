@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { Link, useSearchParams } from "react-router-dom";
@@ -84,7 +85,7 @@ export default function PresencesEcole() {
     readIsoDate(searchParams.get("du"), format(subDays(new Date(), 29), "yyyy-MM-dd")),
   );
   const [to, setTo] = useState(() => readIsoDate(searchParams.get("au"), today));
-  const [classId, setClassId] = useState("");
+  const [classId, setClassId] = useState(() => searchParams.get("classe") ?? "");
   const [subjectId, setSubjectId] = useState("");
   const [studentId, setStudentId] = useState(() => searchParams.get("eleve") ?? "");
   const [status, setStatus] = useState<StatusFilter>(() => readStatus(searchParams.get("statut")));
@@ -369,6 +370,7 @@ export default function PresencesEcole() {
         title="Présences"
         subtitle="Passez en revue les absences et justifiez-les en lot"
       />
+      <SectionTabs group="vie" />
       {readOnly ? <ReadOnlyBanner module="presences" /> : null}
 
       <Card className="mb-4">

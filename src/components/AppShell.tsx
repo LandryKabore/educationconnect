@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Layers,
   LayoutDashboard,
+  AlertTriangle,
   ListChecks,
   Lock,
   LogOut,
@@ -110,6 +111,8 @@ interface NavItem {
     | "admin-todo";
   /** Only highlight on an exact path match. */
   exact?: boolean;
+  /** Other pages this entry stands for (they share its tab bar): highlight on them too. */
+  also?: string[];
 }
 
 interface NavGroup {
@@ -154,75 +157,44 @@ const NAV_GROUPS_BY_ROLE: Record<AppRole, NavGroup[]> = {
   school_admin: [
     {
       items: [
-        { to: "/ecole", label: "Mon école", icon: <School className="h-4 w-4" /> },
-        {
-          to: "/ecole/configuration",
-          label: "Configuration",
-          icon: <ListChecks className="h-4 w-4" />,
-        },
-      ],
-    },
-    {
-      label: "Vie scolaire",
-      items: [
-        {
-          to: "/emplois-du-temps",
-          label: "Emplois du temps",
-          icon: <CalendarDays className="h-4 w-4" />,
-        },
-        {
-          to: "/presences-ecole",
-          label: "Présences",
-          icon: <CheckCircle2 className="h-4 w-4" />,
-        },
-        {
-          to: "/devoirs-ecole",
-          label: "Examens",
-          icon: <FileText className="h-4 w-4" />,
-          badgeKey: "examens-en-attente",
-        },
-        {
-          to: "/compositions-ecole",
-          label: "Compositions",
-          icon: <BookMarked className="h-4 w-4" />,
-        },
-        {
-          to: "/saisie-enseignant",
-          label: "Saisie enseignant",
-          icon: <PencilLine className="h-4 w-4" />,
-        },
-        { to: "/bulletins", label: "Bulletins", icon: <ClipboardList className="h-4 w-4" /> },
-        { to: "/cahier-ecole", label: "Cahier de textes", icon: <BookOpenCheck className="h-4 w-4" /> },
-        { to: "/statistiques", label: "Statistiques", icon: <BarChart3 className="h-4 w-4" /> },
+        { to: "/ecole", label: "Aujourd’hui", icon: <LayoutDashboard className="h-4 w-4" />, exact: true },
       ],
     },
     {
       label: "Personnes",
       items: [
-        { to: "/enseignants", label: "Enseignants", icon: <UserCog className="h-4 w-4" /> },
         {
           to: "/eleves",
           label: "Élèves",
           icon: <GraduationCap className="h-4 w-4" />,
           badgeKey: "eleves-sans-classe",
         },
+        { to: "/enseignants", label: "Enseignants", icon: <UserCog className="h-4 w-4" /> },
         { to: "/parents", label: "Parents", icon: <UserPlus className="h-4 w-4" /> },
       ],
     },
     {
-      label: "Structure",
+      label: "Vie scolaire",
+      items: [
+        { to: "/presences-ecole", label: "Présences", icon: <CheckCircle2 className="h-4 w-4" /> },
+        { to: "/emplois-du-temps", label: "Emplois du temps", icon: <CalendarDays className="h-4 w-4" /> },
+        { to: "/cahier-ecole", label: "Cahier de textes", icon: <BookOpenCheck className="h-4 w-4" /> },
+        { to: "/espace-classe-ecole", label: "Espace classe", icon: <MessagesSquare className="h-4 w-4" /> },
+      ],
+    },
+    {
+      label: "Notes et examens",
       items: [
         {
-          to: "/ecole/parametres",
-          label: "Paramètres école",
-          icon: <Settings className="h-4 w-4" />,
+          to: "/devoirs-ecole",
+          label: "Examens",
+          icon: <FileText className="h-4 w-4" />,
+          badgeKey: "examens-en-attente",
         },
-        { to: "/annees", label: "Années scolaires", icon: <CalendarRange className="h-4 w-4" /> },
-        { to: "/periodes", label: "Périodes et clôture", icon: <Lock className="h-4 w-4" /> },
-        { to: "/signalements", label: "Signalements", icon: <MessageSquare className="h-4 w-4" /> },
-        { to: "/matieres", label: "Matières", icon: <BookOpen className="h-4 w-4" /> },
-        { to: "/classes", label: "Classes", icon: <Users className="h-4 w-4" /> },
-        { to: "/programmes", label: "Programmes", icon: <Layers className="h-4 w-4" /> },
+        { to: "/compositions-ecole", label: "Compositions", icon: <BookMarked className="h-4 w-4" /> },
+        { to: "/saisie-enseignant", label: "Saisie enseignant", icon: <PencilLine className="h-4 w-4" /> },
+        { to: "/bulletins", label: "Bulletins", icon: <ClipboardList className="h-4 w-4" /> },
+        { to: "/statistiques", label: "Statistiques", icon: <BarChart3 className="h-4 w-4" /> },
       ],
     },
     {
@@ -240,11 +212,16 @@ const NAV_GROUPS_BY_ROLE: Record<AppRole, NavGroup[]> = {
           icon: <Megaphone className="h-4 w-4" />,
           badgeKey: "annonces-unread",
         },
-        {
-          to: "/espace-classe-ecole",
-          label: "Espace classe",
-          icon: <MessagesSquare className="h-4 w-4" />,
-        },
+      ],
+    },
+    {
+      label: "École",
+      items: [
+        { to: "/ecole/configuration", label: "Mise en route", icon: <ListChecks className="h-4 w-4" /> },
+        { to: "/classes", label: "Classes et matières", icon: <Users className="h-4 w-4" />, also: ["/matieres", "/programmes"] },
+        { to: "/annees", label: "Année et trimestres", icon: <CalendarRange className="h-4 w-4" />, also: ["/periodes"] },
+        { to: "/ecole/parametres", label: "Paramètres", icon: <Settings className="h-4 w-4" /> },
+        { to: "/signalements", label: "Signalements", icon: <AlertTriangle className="h-4 w-4" /> },
       ],
     },
   ],
@@ -428,6 +405,9 @@ const ACCOUNT_GROUP: NavGroup = {
 
 const PlatformSearch = lazy(() =>
   import("@/components/admin/PlatformSearch").then((m) => ({ default: m.PlatformSearch })),
+);
+const SchoolPersonPanel = lazy(() =>
+  import("@/components/ecole/SchoolPersonPanel").then((m) => ({ default: m.SchoolPersonPanel })),
 );
 const PersonPanel = lazy(() =>
   import("@/components/admin/PersonPanel").then((m) => ({ default: m.PersonPanel })),
@@ -714,6 +694,7 @@ export function AppShell() {
         }
         roleLabel={role ? ROLE_LABELS[role] : ""}
         platform={role === "super_admin" && !supportSchoolId}
+        dark={role === "super_admin" || role === "school_admin"}
         onChildPage={openChildPage}
         groups={[...visibleRoleGroups, ACCOUNT_GROUP]}
         showDownload={!isDesktopApp()}
@@ -801,6 +782,11 @@ export function AppShell() {
             )}
           </Suspense>
         ) : null}
+        {(role === "school_admin" || (role === "super_admin" && !!supportSchoolId)) && new URLSearchParams(location.search).has("fiche") ? (
+          <Suspense fallback={null}>
+            <SchoolPersonPanel />
+          </Suspense>
+        ) : null}
         {platformAdmin && new URLSearchParams(location.search).has("personne") ? (
           <Suspense fallback={null}>
             <PersonPanel />
@@ -852,6 +838,7 @@ function StudentSidebar({
   onSearch,
   roleLabel,
   platform,
+  dark,
   onChildPage,
   groups,
   showDownload,
@@ -868,8 +855,10 @@ function StudentSidebar({
   /** admins: opens the school search (Ctrl K) */
   onSearch?: () => void;
   roleLabel: string;
-  /** super admin on the platform (not in Mode support): a darker card, so this space never looks like a school's */
+  /** super admin on the platform (not in Mode support): « Super administration » on the card */
   platform?: boolean;
+  /** administration spaces (platform and school): the darker green card */
+  dark?: boolean;
   /** parent items that first ask which child (see openChildPage) */
   onChildPage: (item: NavItem) => void;
   groups: NavGroup[];
@@ -921,7 +910,7 @@ function StudentSidebar({
         onClick={onClose}
         className={cn(
           "relative mx-3 mt-2 block shrink-0 overflow-hidden rounded-lg bg-gradient-to-br text-white shadow-md transition hover:shadow-lg",
-          platform
+          dark
             ? "from-slate-950 via-emerald-950 to-brand-900 shadow-slate-900/30"
             : "from-brand-800 via-brand-700 to-brand-600 shadow-brand-900/20",
         )}
@@ -990,7 +979,8 @@ function StudentSidebar({
                       item.to !== "/tableau-de-bord" &&
                       item.to !== "/ecole" &&
                       item.to !== "/admin" &&
-                      pathname.startsWith(item.to));
+                      pathname.startsWith(item.to)) ||
+                    (item.also ?? []).some((p) => pathname === p || pathname.startsWith(`${p}/`));
                 const badge = badgeFor(item);
                 const rowCls = cn("w-full text-left",
                       "group flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition",

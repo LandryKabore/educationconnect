@@ -1080,7 +1080,7 @@ function EleveFiche({
         </div>
       ) : null}
 
-      <section className="relative mb-6 rounded-lg bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 p-5 pb-6 shadow-lg shadow-brand-900/25 sm:p-6 lg:px-8">
+      <section className="relative mb-6 rounded-lg bg-gradient-to-br from-slate-950 via-emerald-950 to-brand-900 p-5 pb-6 shadow-lg shadow-slate-900/30 sm:p-6 lg:px-8">
         {/* decoration and flag stripe in their own clipped layer, so the action menus can overflow */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-lg" aria-hidden>
           <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-white/[0.06]" />

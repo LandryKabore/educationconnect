@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -362,6 +363,7 @@ export default function CompositionsEcole() {
           </Button>
         }
       />
+      <SectionTabs group="notes" />
       {readOnly ? <ReadOnlyBanner module="compositions" /> : null}
 
       <div className="mb-5 flex flex-wrap items-center gap-3">

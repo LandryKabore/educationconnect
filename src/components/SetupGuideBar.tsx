@@ -16,7 +16,7 @@ import {
 const PATH_TO_STEP: { prefix: string; stepId: SetupStepId }[] = [
   { prefix: "/ecole/parametres", stepId: "profil" },
   { prefix: "/annees", stepId: "annee" },
-  { prefix: "/matieres", stepId: "matieres" },
+  { prefix: "/matieres", stepId: "programmes" },
   { prefix: "/programmes", stepId: "programmes" },
   { prefix: "/classes", stepId: "classes" },
   { prefix: "/enseignants", stepId: "enseignants" },
