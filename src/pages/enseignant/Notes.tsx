@@ -137,33 +137,25 @@ export default function Notes() {
     void (async () => {
       const { data: evals } = await supabase
         .from("evaluations")
-        .select("id, subject_id, period_label, created_at")
+        .select("id, subject_id, period_label, created_at, notes(count)")
         .eq("class_section_id", id)
         .eq("teacher_id", actingTeacherId)
         .order("created_at", { ascending: true });
       if (cancelled) return;
 
-      const rows = (evals ?? []) as {
+      const rows = (evals ?? []) as unknown as {
         id: string;
         subject_id: string;
         period_label: string;
+        notes: { count: number }[] | null;
       }[];
       const knownSubjects = new Set(subjects.map((s) => s.id));
       const relevant = rows.filter((r) => knownSubjects.has(r.subject_id));
 
       let focus = relevant[0] ?? null;
       if (relevant.length > 0) {
-        const ids = relevant.map((r) => r.id);
-        const { data: notes } = await supabase
-          .from("notes")
-          .select("evaluation_id")
-          .in("evaluation_id", ids);
-        if (cancelled) return;
-        const graded = new Set(
-          (notes ?? [])
-            .map((n) => (n as { evaluation_id: string | null }).evaluation_id)
-            .filter(Boolean),
-        );
+        // the first evaluation without any grade (counted by the database)
+        const graded = new Set(relevant.filter((r) => (r.notes?.[0]?.count ?? 0) > 0).map((r) => r.id));
         focus = relevant.find((r) => !graded.has(r.id)) ?? relevant[0] ?? null;
       }
 

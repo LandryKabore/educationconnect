@@ -1,4 +1,3 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { Link, useSearchParams } from "react-router-dom";
@@ -28,6 +27,7 @@ import { PersonName } from "@/components/PersonName";
 import { StudentSearchPicker } from "@/components/StudentSearchPicker";
 import { Badge, Button, Card, EmptyState, Input, Label, Select } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
+import { DateRangeFilter } from "@/components/DateRangeFilter";
 import { PresenceToday } from "@/components/ecole/PresenceToday";
 
 type PresenceRow = {
@@ -371,7 +371,6 @@ export default function PresencesEcole() {
         title="Présences"
         subtitle="Passez en revue les absences et justifiez-les en lot"
       />
-      <SectionTabs group="vie" />
       {readOnly ? <ReadOnlyBanner module="presences" /> : null}
       {schoolId ? (
         <PresenceToday
@@ -381,20 +380,23 @@ export default function PresencesEcole() {
             setStatus("absent");
             setFrom(format(subDays(new Date(), 29), "yyyy-MM-dd"));
             setTo(today);
-            document.getElementById("pe-from")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("pe-filtres")?.scrollIntoView({ behavior: "smooth", block: "start" });
           }}
         />
       ) : null}
 
-      <Card className="mb-4">
+      <Card className="mb-4" id="pe-filtres">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          <div>
-            <Label htmlFor="pe-from">Du</Label>
-            <Input id="pe-from" type="date" max={to || undefined} value={from} onChange={(e) => onFilter(setFrom)(e.target.value)} />
-          </div>
-          <div>
-            <Label htmlFor="pe-to">Au</Label>
-            <Input id="pe-to" type="date" min={from || undefined} value={to} onChange={(e) => onFilter(setTo)(e.target.value)} />
+          <div className="col-span-2 lg:col-span-3">
+            <DateRangeFilter
+              large
+              presets={["last30", "today", "last7", "week", "month", "custom"]}
+              value={{ from, to }}
+              onChange={(r) => {
+                setFrom(r.from);
+                onFilter(setTo)(r.to);
+              }}
+            />
           </div>
           <div>
             <Label htmlFor="pe-class">Classe</Label>

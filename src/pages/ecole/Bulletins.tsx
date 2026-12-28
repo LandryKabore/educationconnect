@@ -1,10 +1,9 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { zipSync } from "fflate";
 import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Download, Eye, FolderDown } from "lucide-react";
+import { Download, Eye, FolderDown, ListOrdered } from "lucide-react";
 import { Modal } from "@/components/Modal";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -37,6 +36,7 @@ import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { Pagination } from "@/components/Pagination";
 import { Button, Card, EmptyState, Label, Select } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
+import { ClassResultsModal } from "@/components/ecole/ClassResultsModal";
 
 type StudentRow = StudentPageRow;
 
@@ -209,6 +209,7 @@ export default function Bulletins() {
 
   const buildSelectedPdf = () => buildPdfFor(selectedStudent);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [resultsOpen, setResultsOpen] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const filePeriod =
@@ -401,7 +402,6 @@ export default function Bulletins() {
         title="Bulletins"
         subtitle="Bulletin A4 officiel : moyennes, rang, mention et appréciations. Aperçu ou PDF en un clic, ou toute une classe d’un coup."
       />
-      <SectionTabs group="notes" />
       <p className="mb-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100">
         Avant d’imprimer, vérifiez quelles classes ont toutes leurs notes. <Link to="/suivi-notes" className="font-semibold underline">Voir le suivi des notes</Link>
       </p>
@@ -469,6 +469,10 @@ export default function Bulletins() {
                   <span className="font-semibold">{selectedClass.name}</span> · {classCounts[selectedClass.id] ?? 0} élève
                   {(classCounts[selectedClass.id] ?? 0) > 1 ? "s" : ""} · {period}
                 </p>
+                <Button type="button" variant="outline" onClick={() => setResultsOpen(true)}>
+                  <ListOrdered className="h-4 w-4" />
+                  Résultats de la classe
+                </Button>
                 <Button
                   type="button"
                   onClick={() => void handleGenerateClass()}
@@ -486,6 +490,20 @@ export default function Bulletins() {
               </p>
             )}
           </Card>
+
+          {resultsOpen && selectedClass && schoolId ? (
+            <ClassResultsModal
+              schoolId={schoolId}
+              classId={selectedClass.id}
+              className={selectedClass.name}
+              period={period}
+              onClose={() => setResultsOpen(false)}
+              onPreview={(s) => {
+                setResultsOpen(false);
+                openPreview({ ...s, classSectionId: selectedClass.id, className: selectedClass.name } as StudentRow);
+              }}
+            />
+          ) : null}
 
           {previewOpen && selectedStudent?.classSectionId ? (
             <Modal

@@ -94,7 +94,7 @@ export default function MesDevoirsProf() {
 
       const { data: evals, error: evalError } = await supabase
         .from("evaluations")
-        .select("id, class_section_id, subject_id, period_label, type, eval_date, title, description, max_score, admin_confirmed, matieres(name)")
+        .select("id, class_section_id, subject_id, period_label, type, eval_date, title, description, max_score, admin_confirmed, matieres(name), notes(count)")
         .eq("teacher_id", user!.id)
         .in("class_section_id", classIds)
         .order("eval_date", { ascending: false, nullsFirst: true });
@@ -111,17 +111,11 @@ export default function MesDevoirsProf() {
         max_score: number;
         admin_confirmed: boolean;
         matieres: { name: string } | null;
+        notes: { count: number }[] | null;
       }[];
 
-      const graded = new Map<string, number>();
-      const ids = rows.map((r) => r.id);
-      for (let from = 0; ids.length > 0; from += 1000) {
-        const { data: notes } = await supabase.from("notes").select("evaluation_id").in("evaluation_id", ids).range(from, from + 999);
-        for (const n of (notes ?? []) as { evaluation_id: string | null }[]) {
-          if (n.evaluation_id) graded.set(n.evaluation_id, (graded.get(n.evaluation_id) ?? 0) + 1);
-        }
-        if (!notes || notes.length < 1000) break;
-      }
+      // grades per evaluation are counted by the database
+      const graded = new Map<string, number>(rows.map((r) => [r.id, r.notes?.[0]?.count ?? 0]));
 
       const roster = new Map<string, number>();
       const { data: insc } = await supabase

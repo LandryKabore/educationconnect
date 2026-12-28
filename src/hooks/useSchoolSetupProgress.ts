@@ -47,11 +47,13 @@ export function useSchoolSetupProgress() {
       const current = years.find((y) => y.is_current);
       // everything below is about the current year's classes
       const { data: cls } = current
-        ? await supabase.from("classes").select("id").eq("school_id", sid).eq("academic_year_id", current.id)
+        ? await supabase.from("classes").select("id, creneaux_edt(count)").eq("school_id", sid).eq("academic_year_id", current.id)
         : { data: [] };
-      const classIds = ((cls ?? []) as { id: string }[]).map((c) => c.id);
+      // timetable slots per class are counted by the database, not downloaded
+      const classRows = (cls ?? []) as unknown as { id: string; creneaux_edt: { count: number }[] | null }[];
+      const classIds = classRows.map((c) => c.id);
 
-      const [prog, assign, slots] = classIds.length
+      const [prog, assign] = classIds.length
         ? await Promise.all([
             fetchAll<{ class_section_id: string; subject_id: string }>((f, t) =>
               supabase.from("programme_classe").select("class_section_id, subject_id").in("class_section_id", classIds).order("id").range(f, t),
@@ -59,15 +61,12 @@ export function useSchoolSetupProgress() {
             fetchAll<{ class_section_id: string; subject_id: string }>((f, t) =>
               supabase.from("affectations_enseignement").select("class_section_id, subject_id").in("class_section_id", classIds).order("id").range(f, t),
             ),
-            fetchAll<{ class_section_id: string }>((f, t) =>
-              supabase.from("creneaux_edt").select("class_section_id").in("class_section_id", classIds).order("id").range(f, t),
-            ),
           ])
-        : [[], [], []];
+        : [[], []];
 
       const withProg = new Set(prog.map((p) => p.class_section_id));
       const taught = new Set(assign.map((a) => `${a.class_section_id}|${a.subject_id}`));
-      const withSlots = new Set(slots.map((x) => x.class_section_id));
+      const withSlots = new Set(classRows.filter((c) => (c.creneaux_edt?.[0]?.count ?? 0) > 0).map((c) => c.id));
       const counts = perClass as Record<string, number>;
 
       return {

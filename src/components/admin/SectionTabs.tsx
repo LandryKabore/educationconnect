@@ -28,35 +28,8 @@ const GROUPS = {
       ["/admin/audit", "Journal d’audit"],
     ],
   },
-  // the school's administration (and a super admin in support mode)
-  gens: {
-    label: "Personnes",
-    tabs: [
-      ["/eleves", "Élèves"],
-      ["/enseignants", "Enseignants"],
-      ["/parents", "Parents"],
-    ],
-  },
-  vie: {
-    label: "Vie scolaire",
-    tabs: [
-      ["/presences-ecole", "Présences"],
-      ["/emplois-du-temps", "Emplois du temps"],
-      ["/cahier-ecole", "Cahier de textes"],
-      ["/espace-classe-ecole", "Espace classe"],
-    ],
-  },
-  notes: {
-    label: "Notes et examens",
-    tabs: [
-      ["/devoirs-ecole", "Examens"],
-      ["/compositions-ecole", "Compositions"],
-      ["/saisie-enseignant", "Saisie enseignant"],
-      ["/suivi-notes", "Suivi des notes"],
-      ["/bulletins", "Bulletins"],
-      ["/statistiques", "Statistiques"],
-    ],
-  },
+  // the school's administration (and a super admin in support mode): only the sections
+  // whose pages share one menu entry; the others are already listed in the menu
   structure: {
     label: "Classes et matières",
     tabs: [
@@ -75,7 +48,7 @@ const GROUPS = {
   },
 } as const;
 
-const SCHOOL_GROUPS = new Set(["gens", "vie", "notes", "structure", "calendrier"]);
+const SCHOOL_GROUPS = new Set(["structure", "calendrier"]);
 
 /** The pages of one menu group share this bar, so moving between them is one click. */
 export function SectionTabs({ group }: { group: keyof typeof GROUPS }) {

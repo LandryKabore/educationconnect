@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format, subDays } from "date-fns";
 import { Check, ClipboardCheck, UserX } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { fetchClassStudentCounts } from "@/lib/scaleApi";
+import { fetchClassStudentCounts, fetchPresenceToday } from "@/lib/scaleApi";
 import { appelStatus } from "@/lib/teacherNow";
 import { cn, fullName } from "@/lib/utils";
 import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
@@ -58,69 +58,23 @@ export function PresenceToday({ schoolId, onShowAbsences }: { schoolId: string; 
           .range(f, t),
       ),
   });
-  const { data: recorded = [] } = useQuery({
-    queryKey: ["presence-today-recorded", schoolId, today],
+  // today's roll calls and the repeated absences, added up by the database (≈50 small rows
+  // instead of every attendance row of the day)
+  const { data: summary } = useQuery({
+    queryKey: ["presence-today", schoolId, today, since],
     refetchInterval: 120_000,
-    queryFn: () =>
-      fetchAll<{ class_section_id: string; subject_id: string | null }>((f, t) =>
-        supabase
-          .from("presences")
-          .select("class_section_id, subject_id, classes!inner(school_id)")
-          .eq("classes.school_id", schoolId)
-          .eq("date", today)
-          .order("id")
-          .range(f, t),
-      ),
+    queryFn: () => fetchPresenceToday(schoolId, today, since),
   });
   const { data: counts = {} } = useQuery({
     queryKey: ["eleves-class-counts", schoolId],
     queryFn: () => fetchClassStudentCounts(schoolId),
   });
-
-  // students with 3 or more unjustified absences in 30 days
-  const { data: absences = [] } = useQuery({
-    queryKey: ["presence-repeated", schoolId, since],
-    queryFn: () =>
-      fetchAll<{ student_id: string; date: string; classes: { name: string } | null }>((f, t) =>
-        supabase
-          .from("presences")
-          .select("student_id, date, classes!inner(name, school_id)")
-          .eq("classes.school_id", schoolId)
-          .eq("status", "absent")
-          .gte("date", since)
-          .order("id")
-          .range(f, t),
-      ),
-  });
-  const repeated = useMemo(() => {
-    // one absent day counts once, even with several courses missed that day
-    const days = new Map<string, { days: Set<string>; className: string }>();
-    for (const a of absences) {
-      const e = days.get(a.student_id) ?? { days: new Set<string>(), className: a.classes?.name ?? "" };
-      e.days.add(a.date);
-      days.set(a.student_id, e);
-    }
-    return [...days]
-      .map(([id, e]) => ({ id, days: e.days.size, className: e.className }))
-      .filter((x) => x.days >= 3)
-      .sort((a, b) => b.days - a.days);
-  }, [absences]);
-  const ids = repeated.slice(0, 12).map((r) => r.id);
-  const { data: names = {} } = useQuery({
-    queryKey: ["presence-repeated-names", ids.join(",")],
-    enabled: ids.length > 0,
-    queryFn: async () => {
-      const { data } = await supabase.from("profils").select("id, first_name, last_name").in("id", ids);
-      return Object.fromEntries(((data ?? []) as { id: string; first_name: string | null; last_name: string | null }[]).map((p) => [p.id, fullName(p.first_name, p.last_name)]));
-    },
-  });
+  const repeated = summary?.repeated ?? [];
+  const repeatedTotal = summary?.repeatedTotal ?? 0;
 
   const roll = useMemo(() => {
     const per = new Map<string, number>();
-    for (const r of recorded) {
-      const k = `${r.class_section_id}|${r.subject_id ?? ""}`;
-      per.set(k, (per.get(k) ?? 0) + 1);
-    }
+    for (const r of summary?.recorded ?? []) per.set(`${r.c}|${r.s ?? ""}`, r.n);
     const c = counts as Record<string, number>;
     const started = slots.filter((s) => hhmm(s.start_time) <= nowHm);
     const rows = started.map((s) => ({
@@ -132,7 +86,7 @@ export function PresenceToday({ schoolId, onShowAbsences }: { schoolId: string; 
       done: rows.filter((r) => r.status === "done").length,
       upcoming: slots.length - started.length,
     };
-  }, [slots, recorded, counts, nowHm]);
+  }, [slots, summary, counts, nowHm]);
 
   return (
     <div className="mb-4 grid gap-3 lg:grid-cols-2">
@@ -190,13 +144,13 @@ export function PresenceToday({ schoolId, onShowAbsences }: { schoolId: string; 
         ) : (
           <>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-              {repeated.length} élève{repeated.length > 1 ? "s" : ""} avec 3 jours d’absence non justifiée ou plus. Touchez un nom pour voir ses parents.
+              {repeatedTotal} élève{repeatedTotal > 1 ? "s" : ""} avec 3 jours d’absence non justifiée ou plus. Touchez un nom pour voir ses parents.
             </p>
             <ul className="mt-2 max-h-52 divide-y divide-slate-100 overflow-y-auto text-sm dark:divide-[var(--border)]">
               {repeated.slice(0, 12).map((r) => (
                 <li key={r.id} className="flex items-center gap-2 py-1.5">
                   <button type="button" onClick={() => panel.open(r.id)} className="min-w-0 flex-1 truncate text-left hover:underline">
-                    <span className="font-semibold text-slate-900 dark:text-slate-50">{(names as Record<string, string>)[r.id] ?? "Élève"}</span>
+                    <span className="font-semibold text-slate-900 dark:text-slate-50">{r.name || "Élève"}</span>
                     <span className="text-slate-500"> · {r.className}</span>
                   </button>
                   <span className="shrink-0 rounded bg-rose-100 px-1.5 text-xs font-semibold text-rose-800">{r.days} jours</span>
@@ -206,7 +160,7 @@ export function PresenceToday({ schoolId, onShowAbsences }: { schoolId: string; 
                 </li>
               ))}
             </ul>
-            {repeated.length > 12 ? <p className="mt-1 text-xs text-slate-500">et {repeated.length - 12} autres</p> : null}
+            {repeatedTotal > 12 ? <p className="mt-1 text-xs text-slate-500">et {repeatedTotal - 12} autres</p> : null}
           </>
         )}
       </section>

@@ -161,24 +161,21 @@ export function AttendanceBoard({ studentId, keyRoot, audience, title, childFirs
             {isParent ? childFirstName || "votre enfant" : "toi"}.
           </p>
         </div>
-        <div className="inline-flex self-start rounded-md bg-slate-100 p-1 md:self-auto dark:bg-[var(--surface-2)]">
-          {periods.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-pressed={p.key === period?.key}
-              onClick={() => setPeriodKey(p.key)}
-              className={cn(
-                "rounded px-3.5 py-1.5 text-sm font-semibold transition",
-                p.key === period?.key
-                  ? "bg-white text-slate-900 shadow-sm dark:bg-[var(--surface)]"
-                  : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200",
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        {/* the same dropdown as every date filter of the app */}
+        <label className="flex items-center gap-2 self-start text-sm font-semibold text-slate-500 md:self-auto">
+          Période
+          <select
+            value={period?.key ?? ""}
+            onChange={(e) => setPeriodKey(e.target.value as typeof periodKey)}
+            className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100"
+          >
+            {periods.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
 
       {overview.subjects.length > 1 ? (
