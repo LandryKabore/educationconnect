@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -157,7 +158,7 @@ export default function AdminReports() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow="Écoles"
         title="Rapports"
         subtitle="Chaque école en un coup d’œil : administrateur, élèves, enseignants, abonnement"
         stats={[
@@ -173,6 +174,7 @@ export default function AdminReports() {
           </Button>
         }
       />
+      <SectionTabs group="ecoles" />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">

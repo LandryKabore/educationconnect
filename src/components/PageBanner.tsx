@@ -37,6 +37,7 @@ export function PageBanner({
   className?: string;
 }) {
   const { role, schools, schoolId, supportSchoolId } = useAuth();
+  const platform = role === "super_admin" && !supportSchoolId;
   // a super admin belongs to no school: the school shows only in Mode support
   const schoolName =
     role === "super_admin" && !supportSchoolId ? undefined : schools.find((s) => s.id === schoolId)?.name;
@@ -46,7 +47,11 @@ export function PageBanner({
   return (
     <section
       className={cn(
-        "relative mb-6 overflow-hidden rounded-lg bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 text-white shadow-lg shadow-brand-900/25",
+        "relative mb-6 overflow-hidden rounded-lg bg-gradient-to-br text-white shadow-lg",
+        // super admin on the platform: the darker « Super administration » colours, as in the sidebar
+        platform
+          ? "from-slate-950 via-emerald-950 to-brand-900 shadow-slate-900/30"
+          : "from-brand-800 via-brand-700 to-brand-600 shadow-brand-900/25",
         className,
       )}
     >
