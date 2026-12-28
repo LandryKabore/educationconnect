@@ -1,4 +1,3 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Building2, Check, CheckCircle2, CreditCard, MapPin, Phone } from "lucide-react";
@@ -159,7 +158,6 @@ export default function ParametresEcole() {
           </div>
         }
       />
-      <SectionTabs group="ecole" />
 
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* ── The school record, in three sections ── */}

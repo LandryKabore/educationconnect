@@ -1,4 +1,3 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { Link } from "react-router-dom";
 import { Check, ChevronRight, Circle, Sparkles } from "lucide-react";
 import { useSchoolSetupProgress } from "@/hooks/useSchoolSetupProgress";
@@ -29,7 +28,6 @@ export default function ConfigurationEcole() {
         title="Configuration de l’école"
         subtitle="Suivez ces étapes dans l’ordre pour préparer l’année scolaire."
       />
-      <SectionTabs group="ecole" />
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">

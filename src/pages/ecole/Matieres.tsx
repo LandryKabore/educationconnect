@@ -365,7 +365,7 @@ export default function Matieres() {
           </Button>
         }
       />
-      <SectionTabs group="ecole" />
+      <SectionTabs group="structure" />
 
       {(showCustom || editingId) && (
         <Modal

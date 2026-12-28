@@ -175,7 +175,7 @@ export default function Periodes() {
           </Button>
         }
       />
-      <SectionTabs group="ecole" />
+      <SectionTabs group="calendrier" />
 
       {yearsLoading ? (
         <p className="text-slate-500">Chargement…</p>

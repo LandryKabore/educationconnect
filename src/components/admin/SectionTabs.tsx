@@ -56,22 +56,24 @@ const GROUPS = {
       ["/statistiques", "Statistiques"],
     ],
   },
-  ecole: {
-    label: "École",
+  structure: {
+    label: "Classes et matières",
     tabs: [
-      ["/ecole/configuration", "Mise en route"],
       ["/classes", "Classes"],
       ["/matieres", "Matières"],
       ["/programmes", "Programmes"],
+    ],
+  },
+  calendrier: {
+    label: "Année et trimestres",
+    tabs: [
       ["/annees", "Années scolaires"],
       ["/periodes", "Périodes et clôture"],
-      ["/ecole/parametres", "Paramètres"],
-      ["/signalements", "Signalements"],
     ],
   },
 } as const;
 
-const SCHOOL_GROUPS = new Set(["gens", "vie", "notes", "ecole"]);
+const SCHOOL_GROUPS = new Set(["gens", "vie", "notes", "structure", "calendrier"]);
 
 /** The pages of one menu group share this bar, so moving between them is one click. */
 export function SectionTabs({ group }: { group: keyof typeof GROUPS }) {

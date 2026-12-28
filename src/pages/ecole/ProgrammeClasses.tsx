@@ -405,7 +405,7 @@ export default function ProgrammeClasses() {
           ) : null
         }
       />
-      <SectionTabs group="ecole" />
+      <SectionTabs group="structure" />
 
       {years.length === 0 ? (
         <Card className="mb-6">

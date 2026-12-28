@@ -200,7 +200,7 @@ export default function Annees() {
           <Button onClick={openCreate}>Nouvelle année</Button>
         }
       />
-      <SectionTabs group="ecole" />
+      <SectionTabs group="calendrier" />
 
       {showForm ? (
         <Modal

@@ -111,6 +111,8 @@ interface NavItem {
     | "admin-todo";
   /** Only highlight on an exact path match. */
   exact?: boolean;
+  /** Other pages this entry stands for (they share its tab bar): highlight on them too. */
+  also?: string[];
 }
 
 interface NavGroup {
@@ -216,11 +218,8 @@ const NAV_GROUPS_BY_ROLE: Record<AppRole, NavGroup[]> = {
       label: "École",
       items: [
         { to: "/ecole/configuration", label: "Mise en route", icon: <ListChecks className="h-4 w-4" /> },
-        { to: "/classes", label: "Classes", icon: <Users className="h-4 w-4" /> },
-        { to: "/matieres", label: "Matières", icon: <BookOpen className="h-4 w-4" /> },
-        { to: "/programmes", label: "Programmes", icon: <Layers className="h-4 w-4" /> },
-        { to: "/annees", label: "Années scolaires", icon: <CalendarRange className="h-4 w-4" /> },
-        { to: "/periodes", label: "Périodes et clôture", icon: <Lock className="h-4 w-4" /> },
+        { to: "/classes", label: "Classes et matières", icon: <Users className="h-4 w-4" />, also: ["/matieres", "/programmes"] },
+        { to: "/annees", label: "Année et trimestres", icon: <CalendarRange className="h-4 w-4" />, also: ["/periodes"] },
         { to: "/ecole/parametres", label: "Paramètres", icon: <Settings className="h-4 w-4" /> },
         { to: "/signalements", label: "Signalements", icon: <AlertTriangle className="h-4 w-4" /> },
       ],
@@ -980,7 +979,8 @@ function StudentSidebar({
                       item.to !== "/tableau-de-bord" &&
                       item.to !== "/ecole" &&
                       item.to !== "/admin" &&
-                      pathname.startsWith(item.to));
+                      pathname.startsWith(item.to)) ||
+                    (item.also ?? []).some((p) => pathname === p || pathname.startsWith(`${p}/`));
                 const badge = badgeFor(item);
                 const rowCls = cn("w-full text-left",
                       "group flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition",

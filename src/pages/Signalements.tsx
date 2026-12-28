@@ -132,7 +132,7 @@ export default function Signalements() {
           { label: "Résolus", value: String(rows.filter((r) => r.status === "resolu").length) },
         ]}
       />
-      {platform ? <SectionTabs group="plateforme" /> : <SectionTabs group="ecole" />}
+      {platform ? <SectionTabs group="plateforme" /> : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
