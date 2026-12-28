@@ -441,6 +441,68 @@ export default function ExamensEcole() {
     void qc.invalidateQueries({ queryKey: ["ecole-home"] });
   };
 
+  // Two devoirs for one class on one day: overlapping times are a conflict, otherwise a warning.
+  const clashes = useMemo(() => {
+    const toMin = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
+    const byDay = new Map<string, ExamRow[]>();
+    for (const e of examsRaw) {
+      if (!e.eval_date) continue;
+      const k = `${e.class_section_id}|${e.eval_date}`;
+      byDay.set(k, [...(byDay.get(k) ?? []), e]);
+    }
+    const out = new Map<string, { overlap: ExamRow | null; sameDay: number }>();
+    for (const list of byDay.values()) {
+      if (list.length < 2) continue;
+      for (const e of list) {
+        const others = list.filter((o) => o.id !== e.id);
+        const s1 = toMin(e.start_time);
+        const e1 = toMin(e.end_time) ?? (s1 != null ? s1 + 60 : null);
+        const overlap =
+          others.find((o) => {
+            const s2 = toMin(o.start_time);
+            const e2 = toMin(o.end_time) ?? (s2 != null ? s2 + 60 : null);
+            return s1 != null && e1 != null && s2 != null && e2 != null && s1 < e2 && s2 < e1;
+          }) ?? null;
+        out.set(e.id, { overlap, sameDay: list.length });
+      }
+    }
+    return out;
+  }, [examsRaw]);
+
+  const pendingReady = useMemo(
+    () => examsRaw.filter((e) => !e.admin_confirmed && !isExamPast(e) && !!e.eval_date && !clashes.get(e.id)?.overlap),
+    [examsRaw, clashes],
+  );
+  const pendingBlocked = useMemo(
+    () => examsRaw.filter((e) => !e.admin_confirmed && !isExamPast(e) && (!e.eval_date || !!clashes.get(e.id)?.overlap)).length,
+    [examsRaw, clashes],
+  );
+  const [confirmAll, setConfirmAll] = useState(false);
+  const [confirmingAll, setConfirmingAll] = useState(false);
+  const confirmReady = async () => {
+    if (!user || pendingReady.length === 0) return;
+    setConfirmingAll(true);
+    const now = new Date().toISOString();
+    const ids = pendingReady.map((e) => e.id);
+    let failed = false;
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await supabase
+        .from("evaluations")
+        .update({ admin_confirmed: true, confirmed_at: now, confirmed_by: user.id })
+        .in("id", ids.slice(i, i + 200));
+      if (error) {
+        failed = true;
+        toast.error(error.message || "Confirmation impossible");
+        break;
+      }
+    }
+    setConfirmingAll(false);
+    setConfirmAll(false);
+    if (!failed) toast.success(`${ids.length} devoir${ids.length > 1 ? "s" : ""} confirmé${ids.length > 1 ? "s" : ""} — visibles pour les élèves`);
+    for (const k of ["ecole-examens", "examens-en-attente", "evaluations", "mes-devoirs", "teacher-mes-devoirs", "student-home", "teacher-home", "ecole-home"])
+      void qc.invalidateQueries({ queryKey: [k] });
+  };
+
   const deleteExam = async (exam: ExamRow) => {
     setBusyId(exam.id);
     const { error } = await supabase.from("evaluations").delete().eq("id", exam.id);
@@ -609,9 +671,43 @@ export default function ExamensEcole() {
       ) : null}
 
       {filter === "pending" && counts.pending > 0 ? (
-        <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-          Proposés par les enseignants : les élèves ne les voient qu’une fois la date confirmée.
-        </p>
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+          <p className="min-w-0 flex-1">
+            Proposés par les enseignants : les élèves ne les voient qu’une fois la date confirmée.
+            {pendingBlocked ? ` ${pendingBlocked} à regarder d’abord (sans date ou à la même heure qu’un autre devoir de la classe).` : ""}
+          </p>
+          {!readOnly && pendingReady.length > 0 ? (
+            <Button type="button" size="sm" onClick={() => setConfirmAll(true)}>
+              <CheckCircle2 className="h-4 w-4" />
+              Confirmer les {pendingReady.length} sans conflit
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {confirmAll ? (
+        <Modal open title={`Confirmer ${pendingReady.length} devoir${pendingReady.length > 1 ? "s" : ""} ?`} onClose={() => setConfirmAll(false)}>
+          <p className="text-sm text-slate-700 dark:text-slate-200">
+            Ils deviennent visibles pour les élèves et leurs parents. Les devoirs sans date ou à la même heure qu’un autre devoir de la classe ne sont pas confirmés.
+          </p>
+          <ul className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 text-sm dark:divide-[var(--border)] dark:border-[var(--border)]">
+            {pendingReady.map((e) => (
+              <li key={e.id} className="px-3 py-1.5">
+                <span className="font-semibold">{e.classes?.name}</span> · {e.matieres?.name ?? "Matière"} ·{" "}
+                <span className="text-slate-500">{e.eval_date ? formatDateSafe(e.eval_date, "EEE d MMM", { locale: fr }) : ""}{e.start_time ? ` ${e.start_time.slice(0, 5)}` : ""}</span>
+                {(clashes.get(e.id)?.sameDay ?? 0) > 1 ? <span className="ml-1 text-xs text-amber-700">· {clashes.get(e.id)!.sameDay} devoirs ce jour</span> : null}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={confirmingAll} onClick={() => setConfirmAll(false)}>
+              Annuler
+            </Button>
+            <Button type="button" disabled={confirmingAll} onClick={() => void confirmReady()}>
+              {confirmingAll ? "Confirmation…" : "Confirmer"}
+            </Button>
+          </div>
+        </Modal>
       ) : null}
 
       {isLoading ? (
@@ -661,6 +757,15 @@ export default function ExamensEcole() {
                           {exam.period_label ? ` · ${exam.period_label}` : ""}
                           {exam.description ? ` · ${exam.description}` : ""}
                         </span>
+                        {!past && clashes.get(exam.id)?.overlap ? (
+                          <span className="mt-0.5 block text-xs font-semibold text-rose-700">
+                            Même heure que {clashes.get(exam.id)!.overlap!.matieres?.name ?? "un autre devoir"} dans cette classe
+                          </span>
+                        ) : !past && (clashes.get(exam.id)?.sameDay ?? 0) > 1 ? (
+                          <span className="mt-0.5 block text-xs font-semibold text-amber-700">
+                            {clashes.get(exam.id)!.sameDay} devoirs le même jour pour cette classe
+                          </span>
+                        ) : null}
                       </span>
                       <span
                         className={cn(
