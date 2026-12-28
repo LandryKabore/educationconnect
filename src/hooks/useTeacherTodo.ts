@@ -51,7 +51,7 @@ export function useTeacherTodo(now: Date, enabled = true) {
     queryFn: async () => {
       const { data: evals, error } = await supabase
         .from("evaluations")
-        .select("id, title, type, eval_date, admin_confirmed, class_section_id, subject_id, classes(name), matieres(name)")
+        .select("id, title, type, eval_date, admin_confirmed, class_section_id, subject_id, classes(name), matieres(name), notes(count)")
         .eq("teacher_id", user!.id)
         .in("type", ["interrogation", "examen"])
         .or(`eval_date.gte.${since},eval_date.is.null`)
@@ -67,6 +67,7 @@ export function useTeacherTodo(now: Date, enabled = true) {
         subject_id: string;
         classes: { name: string } | null;
         matieres: { name: string } | null;
+        notes: { count: number }[] | null;
       };
       const rows = (evals ?? []) as unknown as Row[];
       const pending: PendingExam[] = rows
@@ -87,30 +88,19 @@ export function useTeacherTodo(now: Date, enabled = true) {
       if (past.length === 0) return { ungraded: [] as UngradedEvaluation[], pending };
 
       const classIds = [...new Set(past.map((r) => r.class_section_id))];
-      const ids = past.map((r) => r.id);
-      const [{ data: enrol }, notes] = await Promise.all([
-        supabase.from("inscriptions").select("class_section_id").in("class_section_id", classIds).eq("status", "active").limit(5000),
-        (async () => {
-          const out: { evaluation_id: string }[] = [];
-          for (let from = 0; ; from += 1000) {
-            const { data, error: e } = await supabase
-              .from("notes")
-              .select("evaluation_id")
-              .in("evaluation_id", ids)
-              .range(from, from + 999);
-            if (e) throw e;
-            out.push(...((data ?? []) as { evaluation_id: string }[]));
-            if (!data || data.length < 1000) break;
-          }
-          return out;
-        })(),
-      ]);
+      // grades per evaluation are counted by the database (notes(count)), not downloaded
+      const { data: enrol } = await supabase
+        .from("inscriptions")
+        .select("class_section_id")
+        .in("class_section_id", classIds)
+        .eq("status", "active")
+        .limit(5000);
       const students: Record<string, number> = {};
       for (const e of (enrol ?? []) as { class_section_id: string }[]) {
         students[e.class_section_id] = (students[e.class_section_id] ?? 0) + 1;
       }
       const graded: Record<string, number> = {};
-      for (const n of notes) graded[n.evaluation_id] = (graded[n.evaluation_id] ?? 0) + 1;
+      for (const r of past) graded[r.id] = r.notes?.[0]?.count ?? 0;
       const ungraded = past
         .map((r) => {
           const studentCount = students[r.class_section_id] ?? 0;
