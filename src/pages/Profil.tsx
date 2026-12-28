@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AtSign, CheckCircle2, GraduationCap, School } from "lucide-react";
+import { AtSign, CheckCircle2, GraduationCap, KeyRound, School } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { PageBanner } from "@/components/PageBanner";
+import { ChangePasswordModal } from "@/components/ChangePasswordModal";
+import { ROLE_HOME, ROLE_LABELS } from "@/lib/types";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,11 +20,11 @@ import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { SaveButton } from "@/components/SaveButton";
 import { isFormDirty } from "@/lib/formDirty";
 import {
+  Button,
   Card,
   DateInputFr,
   Input,
   Label,
-  PageHeader,
   Select,
 } from "@/components/ui";
 import { cn, fromAuthEmail, fullName } from "@/lib/utils";
@@ -34,7 +39,10 @@ function formatFrDate(iso: string) {
 
 export default function Profil() {
   const { t } = useTranslation();
-  const { user, profile, role, realRole, refreshProfile, schools, schoolId } = useAuth();
+  const { user, profile, role, realRole, refreshProfile, schools, schoolId, spaces, activeSpaceKey, switchSpace, supportSchoolId } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [pwOpen, setPwOpen] = useState(false);
   const effectiveRole = role ?? realRole;
   const fieldDefs = useMemo(() => {
     if (effectiveRole && PROFILE_FIELDS_BY_ROLE[effectiveRole]) {
@@ -332,85 +340,116 @@ export default function Profil() {
     );
   }
 
+  const memberSince = user?.created_at ? formatFrDate(user.created_at.slice(0, 10)) : "—";
+  const lastSignIn = user?.last_sign_in_at
+    ? new Date(user.last_sign_in_at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+    : "—";
+  const spaceLabel = (sp: (typeof spaces)[number]) => {
+    const sch = sp.schoolId && (sp.role === "school_admin" || sp.role === "teacher") ? schools.find((x) => x.id === sp.schoolId)?.name : null;
+    const r = sp.role === "school_admin" ? "Administration" : ROLE_LABELS[sp.role];
+    return sch ? `${r} · ${sch}` : r;
+  };
+  const myName = profile ? fullName(profile.first_name, profile.last_name) : "";
+
   return (
     <div>
-      <PageHeader title={t("profile")} subtitle="Informations personnelles" />
+      <PageBanner
+        eyebrow="Mon profil"
+        title={myName || "Mon profil"}
+        subtitle={`${effectiveRole ? ROLE_LABELS[effectiveRole] : "Compte"} · ${fromAuthEmail(profile?.email)}`}
+        stats={[
+          { label: "Espaces", value: String(spaces.length || 1) },
+          { label: "Membre depuis", value: memberSince },
+          { label: "Dernière connexion", value: lastSignIn },
+        ]}
+      />
 
-      <Card className="mb-6 max-w-lg">
-        {profile ? (
-          <ProfileAvatar
-            userId={profile.id}
-            avatarUrl={profile.avatar_url}
-            name={fullName(profile.first_name, profile.last_name)}
-            editable
-            size="lg"
-            onChanged={() => void refreshProfile()}
-          />
-        ) : null}
-      </Card>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-8">
+          <Card>
+            <form onSubmit={(e) => void handleSave(e)}>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">Informations personnelles</h2>
+              <p className="mt-0.5 text-sm text-slate-500">Votre nom et votre téléphone, pour l’équipe EduFaso.</p>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">{fieldDefs.map(renderField)}</div>
+              <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-[var(--border)]">
+                <SaveButton saving={saving} dirty={dirty} />
+                {dirty ? (
+                  <span className="text-sm text-amber-700">Modifications non enregistrées</span>
+                ) : (
+                  <span className="text-sm text-slate-500">Aucune modification</span>
+                )}
+              </div>
+            </form>
+          </Card>
 
-      <Card className="max-w-lg">
-        <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
-          <div>
-            <Label>Identifiant</Label>
-            <Input
-              value={fromAuthEmail(profile?.email)}
-              disabled
-              className="bg-slate-50"
-            />
-          </div>
-          {fieldDefs.map((f) => (
-            <div key={f.key}>
-              <Label htmlFor={`profil-${f.key}`}>
-                {f.label}
-                {f.required ? <span className="text-red-600"> *</span> : null}
-              </Label>
-              {f.type === "date" ? (
-                <DateInputFr
-                  id={`profil-${f.key}`}
-                  value={values[f.key] ?? ""}
-                  onChange={(iso) => setField(f.key, iso)}
-                  required={f.required}
-                  minYear={new Date().getFullYear() - 100}
-                  maxYear={new Date().getFullYear()}
-                />
-              ) : f.type === "gender" ? (
-                <Select
-                  id={`profil-${f.key}`}
-                  value={values[f.key] ?? ""}
-                  onChange={(e) => setField(f.key, e.target.value)}
-                  required={f.required}
-                >
-                  <option value="">Choisir…</option>
-                  {GENDER_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <Input
-                  id={`profil-${f.key}`}
-                  type={f.type === "tel" ? "tel" : "text"}
-                  value={values[f.key] ?? ""}
-                  onChange={(e) => setField(f.key, e.target.value)}
-                  required={f.required}
-                />
-              )}
-            </div>
-          ))}
-          <div className="flex flex-wrap items-center gap-3">
-            <SaveButton saving={saving} dirty={dirty} />
-            {dirty ? (
-              <span className="text-sm text-amber-700">
-                Modifications non enregistrées
+          <Card>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">Sécurité</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-md border border-slate-200 px-4 py-3 dark:border-[var(--border)]">
+              <KeyRound className="h-5 w-5 shrink-0 text-brand-700" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">Mot de passe</span>
+                <span className="block text-xs text-slate-500">Au moins 8 caractères, avec une majuscule, un chiffre et un caractère spécial.</span>
               </span>
-            ) : (
-              <span className="text-sm text-slate-500">Aucune modification</span>
-            )}
-          </div>
-        </form>
-      </Card>
+              <Button type="button" variant="outline" size="sm" onClick={() => setPwOpen(true)}>
+                Changer le mot de passe
+              </Button>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">Personne chez EduFaso ne vous demandera votre mot de passe, ni par téléphone ni par message.</p>
+          </Card>
+        </div>
+
+        <div className="space-y-4 lg:col-span-4">
+          <Card>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">Photo de profil</h2>
+            <p className="mb-4 mt-0.5 text-sm text-slate-500">Elle s’affiche sur votre compte.</p>
+            {profile ? (
+              <ProfileAvatar
+                userId={profile.id}
+                avatarUrl={profile.avatar_url}
+                name={myName}
+                editable
+                size="md"
+                circleClassName="rounded-md"
+                onChanged={() => void refreshProfile()}
+              />
+            ) : null}
+          </Card>
+
+          <Card>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">Mes espaces</h2>
+            <p className="mt-0.5 text-sm text-slate-500">Chaque rôle de votre compte a son espace.</p>
+            <ul className="mt-3 divide-y divide-slate-100 text-sm dark:divide-[var(--border)]">
+              {(spaces.length ? spaces : []).map((sp) => {
+                const current = sp.key === activeSpaceKey || (spaces.length === 1);
+                return (
+                  <li key={sp.key} className="flex items-center gap-2 py-2.5">
+                    <span className="min-w-0 flex-1 truncate font-medium text-slate-900 dark:text-slate-100">{spaceLabel(sp)}</span>
+                    {current ? (
+                      <span className="rounded bg-brand-700 px-1.5 py-0.5 text-[11px] font-semibold text-white">Ouvert</span>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={!!supportSchoolId}
+                        onClick={() => {
+                          qc.clear();
+                          switchSpace(sp.key);
+                          navigate(ROLE_HOME[sp.role], { replace: true });
+                        }}
+                      >
+                        Ouvrir
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        </div>
+      </div>
+
+      {pwOpen ? <ChangePasswordModal onClose={() => setPwOpen(false)} /> : null}
     </div>
   );
 }
