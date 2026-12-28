@@ -84,7 +84,7 @@ export default function AdminToday() {
       title: "Abonnements impayés",
       hint: "Contactez l’école ou mettez à jour son abonnement.",
       more: { to: "/admin/abonnements", label: "Tous les abonnements" },
-      rows: todo.pastDue.map((x) => ({ id: x.id, title: x.name, detail: x.city ?? undefined, to: `/admin/ecoles/${x.id}`, action: "Ouvrir l’école" })),
+      rows: todo.pastDue.map((x) => ({ id: x.id, title: x.name, detail: x.city ?? undefined, to: `/admin/ecoles/${x.id}?tab=abonnement`, action: "Voir l’abonnement" })),
     },
     {
       key: "reports",
@@ -122,7 +122,7 @@ export default function AdminToday() {
       tone: "warning" as const,
       title: "Écoles sans administration",
       hint: "Personne ne peut gérer ces écoles : invitez leur administration.",
-      rows: todo.withoutAdmin.map((x) => ({ id: x.id, title: x.name, detail: x.city ?? undefined, to: `/admin/ecoles/${x.id}`, action: "Inviter" })),
+      rows: todo.withoutAdmin.map((x) => ({ id: x.id, title: x.name, detail: x.city ?? undefined, to: `/admin/ecoles/${x.id}?tab=administration`, action: "Inviter" })),
     },
     {
       key: "ending",
@@ -131,7 +131,7 @@ export default function AdminToday() {
       title: "Abonnements qui se terminent sous 30 jours",
       hint: "Prévenez l’école avant la fin.",
       more: { to: "/admin/abonnements", label: "Tous les abonnements" },
-      rows: todo.endingSoon.map((x) => ({ id: x.id, title: x.name, detail: `Fin le ${dateShort(x.subscription_ends_at)}`, to: `/admin/ecoles/${x.id}`, action: "Ouvrir l’école" })),
+      rows: todo.endingSoon.map((x) => ({ id: x.id, title: x.name, detail: `Fin le ${dateShort(x.subscription_ends_at)}`, to: `/admin/ecoles/${x.id}?tab=abonnement`, action: "Voir l’abonnement" })),
     },
   ].filter((g) => g.rows.length > 0);
 
