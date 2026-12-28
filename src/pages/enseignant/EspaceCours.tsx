@@ -273,30 +273,23 @@ function WorkTab({ classId, subjectId, studentCount }: { classId: string; subjec
     queryFn: async () => {
       const { data: evals, error } = await supabase
         .from("evaluations")
-        .select("id, title, type, eval_date, admin_confirmed, period_label")
+        .select("id, title, type, eval_date, admin_confirmed, period_label, notes(count)")
         .eq("class_section_id", classId)
         .eq("subject_id", subjectId)
         .order("eval_date", { ascending: false, nullsFirst: false })
         .limit(12);
       if (error) throw error;
-      const list = (evals ?? []) as {
+      // grades per evaluation counted by the database
+      const list = (evals ?? []) as unknown as {
         id: string;
         title: string;
         type: EvaluationType;
         eval_date: string | null;
         admin_confirmed: boolean | null;
         period_label: string;
+        notes: { count: number }[] | null;
       }[];
-      const counts: Record<string, number> = {};
-      if (list.length) {
-        const { data: notes } = await supabase
-          .from("notes")
-          .select("evaluation_id")
-          .in("evaluation_id", list.map((e) => e.id))
-          .limit(5000);
-        for (const n of (notes ?? []) as { evaluation_id: string }[]) counts[n.evaluation_id] = (counts[n.evaluation_id] ?? 0) + 1;
-      }
-      return list.map((e) => ({ ...e, graded: counts[e.id] ?? 0 }));
+      return list.map(({ notes, ...e }) => ({ ...e, graded: notes?.[0]?.count ?? 0 }));
     },
   });
 

@@ -139,12 +139,22 @@ export default function TeacherHome() {
       const byStatus = new Map<string, StatusCounts>();
       const recordedBySubject: Record<string, number> = {};
       if (uniqueClassIds.length > 0) {
-        const { data: pres } = await supabase
-          .from("presences")
-          .select("class_section_id, subject_id, status")
-          .in("class_section_id", uniqueClassIds)
-          .eq("date", today);
-        for (const row of pres ?? []) {
+        // one day in a few classes, but past 1,000 rows (6 classes × 50 students × 4 courses)
+        // the database stops answering: read it in pages
+        const pres: unknown[] = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await supabase
+            .from("presences")
+            .select("class_section_id, subject_id, status")
+            .in("class_section_id", uniqueClassIds)
+            .eq("date", today)
+            .order("id")
+            .range(from, from + 999);
+          if (error) throw error;
+          pres.push(...(data ?? []));
+          if (!data || data.length < 1000) break;
+        }
+        for (const row of pres) {
           const r = row as {
             class_section_id: string;
             subject_id: string | null;
