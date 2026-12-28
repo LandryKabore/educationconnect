@@ -1,3 +1,4 @@
+import { usePublicSettings } from "@/hooks/usePublicSettings";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -46,6 +47,7 @@ function signInErrorText(err: unknown, wrongCredentials: string): string {
 }
 
 export default function Connexion() {
+  const { supportEmail } = usePublicSettings();
   const { t } = useTranslation();
   const { signIn, session, profile, role, realRole, homePath, loading } =
     useAuth();
@@ -294,6 +296,14 @@ export default function Connexion() {
                   </>
                 ) : null}
               </p>
+              {supportEmail ? (
+                <p className="mt-2">
+                  Un souci pour vous connecter ?{" "}
+                  <a href={`mailto:${supportEmail}`} className={linkCls}>
+                    {supportEmail}
+                  </a>
+                </p>
+              ) : null}
               {WEBSITE_URL ? (
                 <p className="mt-2 text-xs">
                   <a href={WEBSITE_URL} className="text-slate-500 hover:text-brand-700 hover:underline">

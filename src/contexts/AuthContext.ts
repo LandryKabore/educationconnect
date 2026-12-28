@@ -10,6 +10,12 @@ export interface AuthState {
   /** Real role ignoring support mode */
   realRole: AppRole | null;
   roles: UserRoleRow[];
+  /** the person's « espaces »: one per role (per school for admins and teachers) */
+  spaces: { key: string; role: AppRole; schoolId: string | null }[];
+  activeSpaceKey: string | null;
+  switchSpace: (key: string) => void;
+  /** reload roles after accepting an invitation */
+  refreshRoles: () => Promise<void>;
   schoolId: string | null;
   schools: School[];
   loading: boolean;

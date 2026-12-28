@@ -1,3 +1,4 @@
+import { ExistingAccountConfirm, ExistingAccountNote, lookupAccount, type Lookup } from "@/components/admin/ExistingAccountNote";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -54,10 +55,22 @@ export default function AdminSuperAdmins() {
     },
   });
 
-  const handleInvite = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const [existingInfo, setExistingInfo] = useState<Lookup | null>(null);
+
+  const handleInvite = async (e?: React.FormEvent, confirmed = false) => {
+    e?.preventDefault();
     if (!firstName.trim() || !lastName.trim() || !email.trim()) return;
 
+    if (!confirmed) {
+      setInviting(true);
+      const found = await lookupAccount(email);
+      setInviting(false);
+      if (found && !found.locked && !(found.roles ?? []).some((r) => r.role === "super_admin")) {
+        setExistingInfo(found);
+        return;
+      }
+    }
+    setExistingInfo(null);
     setInviting(true);
     setEmailMessage(null);
 
@@ -76,12 +89,15 @@ export default function AdminSuperAdmins() {
         error?: string;
         emailMessage?: string;
         emailSent?: boolean;
+        existingAccount?: unknown;
       };
       if (res.error) throw new Error(res.error);
 
       setEmailMessage(res.emailMessage ?? null);
       toast.success(
-        res.emailSent
+        res.existingAccount
+          ? "Invitation créée : cette personne la verra dans son application EduFaso"
+          : res.emailSent
           ? "Invitation envoyée par e-mail"
           : "Invitation créée — copiez le message",
       );
@@ -178,11 +194,22 @@ export default function AdminSuperAdmins() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
+              <ExistingAccountNote email={email} role="super_admin" schoolId={null} />
             </div>
             <Button type="submit" size="sm" disabled={inviting}>
               {inviting ? "Envoi…" : "Envoyer l'invitation"}
             </Button>
           </form>
+          {existingInfo ? (
+            <ExistingAccountConfirm
+              info={existingInfo}
+              email={email.trim().toLowerCase()}
+              inviting={"Super administrateur"}
+              busy={inviting}
+              onCancel={() => setExistingInfo(null)}
+              onConfirm={() => void handleInvite(undefined, true)}
+            />
+          ) : null}
 
           {emailMessage ? (
             <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40 p-4 text-sm">

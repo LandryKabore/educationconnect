@@ -2,15 +2,14 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, Copy, Hourglass, Mail, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle2, Copy, Mail, RefreshCw, XCircle } from "lucide-react";
+import { Modal } from "@/components/Modal";
 import { PageBanner } from "@/components/PageBanner";
 import { SearchField } from "@/components/SearchField";
-import { AdminCardHeader } from "@/components/admin/AdminKit";
 import { supabase } from "@/lib/supabase";
 import { ROLE_LABELS, type AppRole, type InvitationRow } from "@/lib/types";
-import { fullName } from "@/lib/utils";
+import { cn, fullName } from "@/lib/utils";
 import {
-  Badge,
   Button,
   Card,
   EmptyState,
@@ -42,48 +41,83 @@ function filterInvites(list: InviteWithSchool[], search: string) {
   });
 }
 
+type Tab = "pending" | "accepted" | "expired" | "cancelled";
+const TABS: [Tab, string][] = [
+  ["pending", "En attente"],
+  ["accepted", "Acceptées"],
+  ["expired", "Expirées"],
+  ["cancelled", "Annulées"],
+];
+const EMPTY: Record<Tab, string> = {
+  pending: "Aucune invitation en attente.",
+  accepted: "Aucune invitation acceptée.",
+  expired: "Aucune invitation expirée.",
+  cancelled: "Aucune invitation annulée.",
+};
+
 export default function AdminInvites() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [emailMessage, setEmailMessage] = useState<string | null>(null);
 
-  const { data: pending = [], isLoading: loadingPending } = useQuery({
-    queryKey: ["admin-invites-pending"],
+  const [tab, setTab] = useState<Tab>("pending");
+  const [hideTests, setHideTestsState] = useState(() => localStorage.getItem("edufaso.admin.hideTests") !== "0");
+  const setHideTests = (v: boolean) => {
+    localStorage.setItem("edufaso.admin.hideTests", v ? "1" : "0");
+    setHideTestsState(v);
+  };
+  const [confirm, setConfirm] = useState<{ inv: InviteWithSchool; action: "resend" | "cancel" } | null>(null);
+
+  // One list (latest 300) sorted into tabs on the page, so every tab shows its count.
+  const { data: all = [], isLoading } = useQuery({
+    queryKey: ["admin-invites-all"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("invitations")
         .select("*, ecoles(name)")
-        .is("accepted_at", null)
-        .is("cancelled_at", null)
-        .gt("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(300);
       if (error) throw error;
       return (data ?? []) as InviteWithSchool[];
     },
   });
 
-  const { data: accepted = [], isLoading: loadingAccepted } = useQuery({
-    queryKey: ["admin-invites-accepted"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invitations")
-        .select("*, ecoles(name)")
-        .not("accepted_at", "is", null)
-        .is("cancelled_at", null)
-        .order("accepted_at", { ascending: false })
-        .limit(20);
-      if (error) throw error;
-      return (data ?? []) as InviteWithSchool[];
-    },
-  });
+  const isTest = (inv: InviteWithSchool) =>
+    /^test\b/i.test(inv.ecoles?.name ?? "") || /^test\b/i.test(inv.first_name ?? "") || /example\.invalid$/i.test(inv.email);
+  const testCount = useMemo(() => all.filter(isTest).length, [all]);
 
-  const pendingFiltered = useMemo(() => filterInvites(pending, search), [pending, search]);
-  const acceptedFiltered = useMemo(() => filterInvites(accepted, search), [accepted, search]);
+  const byTab = useMemo(() => {
+    const now = Date.now();
+    const out: Record<Tab, InviteWithSchool[]> = { pending: [], accepted: [], expired: [], cancelled: [] };
+    // only the latest invitation per e-mail + role + school counts as expired / cancelled
+    const seen = new Set<string>();
+    for (const inv of all) {
+      if (hideTests && isTest(inv)) continue;
+      if (inv.accepted_at) {
+        out.accepted.push(inv);
+        continue;
+      }
+      const key = `${inv.email.toLowerCase()}|${inv.role}|${inv.school_id ?? ""}`;
+      const latest = !seen.has(key);
+      seen.add(key);
+      if (inv.cancelled_at) {
+        if (latest) out.cancelled.push(inv);
+      } else if (new Date(inv.expires_at).getTime() <= now) {
+        if (latest) out.expired.push(inv);
+      } else out.pending.push(inv);
+    }
+    out.accepted.sort((x, y) => (y.accepted_at ?? "").localeCompare(x.accepted_at ?? ""));
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [all, hideTests]);
+
+  const pending = byTab.pending;
+  const shown = useMemo(() => filterInvites(byTab[tab], search), [byTab, tab, search]);
 
   const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["admin-invites-pending"] });
-    void qc.invalidateQueries({ queryKey: ["admin-invites-accepted"] });
+    void qc.invalidateQueries({ queryKey: ["admin-invites-all"] });
+    void qc.invalidateQueries({ queryKey: ["admin-dashboard-pending-invites"] });
   };
 
   const cancelInvite = async (inviteId: string) => {
@@ -123,13 +157,17 @@ export default function AdminInvites() {
         error?: string;
         emailMessage?: string;
         emailSent?: boolean;
+        existingAccount?: unknown;
       };
       if (res.error) throw new Error(res.error);
 
-      setEmailMessage(res.emailMessage ?? null);
+      // the message to pass on by hand only matters when the e-mail could not be sent
+      setEmailMessage(res.emailSent ? null : (res.emailMessage ?? null));
       toast.success(
-        res.emailSent
-          ? "Invitation renvoyée par e-mail"
+        res.existingAccount
+          ? "Invitation renvoyée dans son application EduFaso"
+          : res.emailSent
+            ? "Invitation renvoyée par e-mail"
           : "Invitation recréée — copiez le message",
       );
       refresh();
@@ -146,81 +184,27 @@ export default function AdminInvites() {
     toast.success("Message copié");
   };
 
-  const renderInvite = (inv: InviteWithSchool, pendingRow: boolean) => {
-    const schoolName = inv.ecoles?.name ?? (inv.role === "super_admin" ? "Plateforme" : "—");
-    const busy = busyId === inv.id;
-
-    return (
-      <li
-        key={inv.id}
-        className="flex flex-col gap-2 rounded-lg border border-slate-200 px-3 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <p className="font-medium">{fullName(inv.first_name, inv.last_name)}</p>
-          <p className="text-xs text-slate-600">{inv.email}</p>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            <Badge tone="info">{ROLE_LABELS[inv.role as AppRole] ?? inv.role}</Badge>
-            <Badge tone={pendingRow ? "warning" : "success"}>
-              {pendingRow ? "En attente" : "Acceptée"}
-            </Badge>
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {schoolName}
-            {pendingRow
-              ? ` · Expire le ${formatDate(inv.expires_at)}`
-              : inv.accepted_at
-                ? ` · Acceptée le ${formatDate(inv.accepted_at)}`
-                : ""}
-          </p>
-          {inv.school_id ? (
-            <Link
-              to={`/admin/ecoles/${inv.school_id}`}
-              className="mt-1 inline-block text-xs font-medium text-brand-700 hover:underline"
-            >
-              Voir l'école
-            </Link>
-          ) : null}
-        </div>
-        {pendingRow ? (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => void resendInvite(inv)}
-            >
-              <Mail className="h-4 w-4" />
-              Renvoyer
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() => void cancelInvite(inv.id)}
-            >
-              <XCircle className="h-4 w-4" />
-              Annuler
-            </Button>
-          </div>
-        ) : null}
-      </li>
-    );
+  const dateLine = (inv: InviteWithSchool) => {
+    if (inv.accepted_at) return `Acceptée le ${formatDate(inv.accepted_at)}`;
+    if (inv.cancelled_at) return `Annulée le ${formatDate(inv.cancelled_at)}`;
+    const left = new Date(inv.expires_at).getTime() - Date.now();
+    if (left <= 0) return `Expirée le ${formatDate(inv.expires_at)}`;
+    const days = Math.floor(left / 86_400_000);
+    return days >= 1 ? `Expire dans ${days} jour${days > 1 ? "s" : ""}` : `Expire dans ${Math.max(1, Math.round(left / 3_600_000))} h`;
   };
+
+  const expiringSoon = pending.filter((i) => new Date(i.expires_at).getTime() - Date.now() < 48 * 3600 * 1000).length;
 
   return (
     <div>
       <PageBanner
         title="Invitations"
-        subtitle="Invitations en attente et récemment acceptées"
+        subtitle="Suivez chaque invitation : en attente, acceptée, expirée ou annulée"
         stats={[
           { label: "En attente", value: String(pending.length) },
-          {
-            label: "Expirent sous 48 h",
-            value: String(pending.filter((i) => new Date(i.expires_at).getTime() - Date.now() < 48 * 3600 * 1000).length),
-          },
-          { label: "Acceptées", value: String(accepted.length), hint: "récemment" },
+          { label: "Expirent sous 48 h", value: String(expiringSoon) },
+          { label: "Acceptées", value: String(byTab.accepted.length) },
+          { label: "Expirées", value: String(byTab.expired.length), hint: "à renvoyer" },
         ]}
         actions={
           <Button type="button" variant="outline" size="sm" onClick={refresh}>
@@ -230,22 +214,36 @@ export default function AdminInvites() {
         }
       />
 
-      <div className="mb-4">
-        <SearchField
-          id="invites-search"
-          value={search}
-          onChange={setSearch}
-          placeholder="Rechercher par nom, e-mail ou école…"
-          className="w-full lg:max-w-md"
-        />
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={cn(
+                "rounded px-3 py-1.5 text-sm font-medium transition",
+                tab === key ? "bg-brand-700 text-white" : "text-slate-600 hover:text-brand-800 dark:text-slate-300",
+              )}
+            >
+              {label}
+              <span className={cn("ml-1.5 text-xs", tab === key ? "text-white/80" : "text-slate-400")}>{byTab[key].length}</span>
+            </button>
+          ))}
+        </div>
+        <SearchField id="invites-search" value={search} onChange={setSearch} placeholder="Nom, e-mail ou école…" className="min-w-56 flex-1 lg:max-w-sm" />
+        {testCount > 0 ? (
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <input type="checkbox" checked={hideTests} onChange={(e) => setHideTests(e.target.checked)} className="h-4 w-4" />
+            Masquer les tests ({testCount})
+          </label>
+        ) : null}
       </div>
 
       {emailMessage ? (
         <Card className="mb-4 border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40">
-          <p className="mb-2 text-sm font-semibold text-emerald-950 dark:text-emerald-200">Message d'invitation</p>
-          <pre className="whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800 dark:bg-slate-950/60 dark:text-slate-100">
-            {emailMessage}
-          </pre>
+          <p className="mb-2 text-sm font-semibold text-emerald-950 dark:text-emerald-200">E-mail non envoyé : transmettez ce message vous-même</p>
+          <pre className="whitespace-pre-wrap rounded-lg bg-white/70 p-3 text-xs text-slate-800 dark:bg-slate-950/60 dark:text-slate-100">{emailMessage}</pre>
           <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => void copyMessage()}>
             <Copy className="h-4 w-4" />
             Copier le message
@@ -253,29 +251,88 @@ export default function AdminInvites() {
         </Card>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <AdminCardHeader icon={Hourglass} title={`En attente · ${pendingFiltered.length}`} subtitle="Le lien reste valable jusqu’à sa date d’expiration." />
-          {loadingPending ? (
-            <p className="text-sm text-slate-500">Chargement…</p>
-          ) : pendingFiltered.length === 0 ? (
-            <EmptyState message="Aucune invitation en attente." />
-          ) : (
-            <ul className="space-y-2">{pendingFiltered.map((inv) => renderInvite(inv, true))}</ul>
-          )}
-        </Card>
+      {isLoading ? (
+        <p className="text-sm text-slate-500">Chargement…</p>
+      ) : shown.length === 0 ? (
+        <EmptyState message={search.trim() ? `Aucune invitation ne correspond à « ${search.trim()} ».` : EMPTY[tab]} />
+      ) : (
+        <ul className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-white dark:divide-[var(--border)] dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          {shown.map((inv) => {
+            const busy = busyId === inv.id;
+            const name = fullName(inv.first_name, inv.last_name);
+            const urgent = tab === "pending" && new Date(inv.expires_at).getTime() - Date.now() < 48 * 3600 * 1000;
+            return (
+              <li key={inv.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                <span className="min-w-0 flex-1 basis-56">
+                  <span className="block truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{name}</span>
+                  <span className="block truncate text-xs text-slate-500">{inv.email}</span>
+                </span>
+                <span className="min-w-0 basis-56 text-sm">
+                  <span className="block text-slate-700 dark:text-slate-200">{ROLE_LABELS[inv.role as AppRole] ?? inv.role}</span>
+                  {inv.school_id ? (
+                    <Link to={`/admin/ecoles/${inv.school_id}`} className="block truncate text-xs text-brand-700 hover:underline">
+                      {inv.ecoles?.name ?? "École"}
+                    </Link>
+                  ) : (
+                    <span className="block text-xs text-slate-500">Plateforme</span>
+                  )}
+                </span>
+                <span className={cn("w-40 shrink-0 text-xs", urgent ? "font-semibold text-amber-700" : "text-slate-500")}>{dateLine(inv)}</span>
+                <span className="ml-auto flex shrink-0 gap-1.5">
+                  {tab === "pending" || tab === "expired" || tab === "cancelled" ? (
+                    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setConfirm({ inv, action: "resend" })}>
+                      <Mail className="h-4 w-4" />
+                      {tab === "pending" ? "Renvoyer" : "Réinviter"}
+                    </Button>
+                  ) : null}
+                  {tab === "pending" ? (
+                    <Button type="button" variant="ghost" size="sm" className="text-rose-700 hover:bg-rose-50" disabled={busy} onClick={() => setConfirm({ inv, action: "cancel" })}>
+                      <XCircle className="h-4 w-4" />
+                      Annuler
+                    </Button>
+                  ) : null}
+                  {tab === "accepted" ? <CheckCircle2 className="h-4 w-4 text-brand-700" aria-label="Acceptée" /> : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-        <Card>
-          <AdminCardHeader icon={CheckCircle2} title={`Récemment acceptées · ${acceptedFiltered.length}`} subtitle="Comptes activés à partir d’une invitation." />
-          {loadingAccepted ? (
-            <p className="text-sm text-slate-500">Chargement…</p>
-          ) : acceptedFiltered.length === 0 ? (
-            <EmptyState message="Aucune invitation acceptée récemment." />
-          ) : (
-            <ul className="space-y-2">{acceptedFiltered.map((inv) => renderInvite(inv, false))}</ul>
-          )}
-        </Card>
-      </div>
+      {confirm ? (
+        <Modal
+          open
+          title={
+            confirm.action === "cancel"
+              ? `Annuler l’invitation de ${fullName(confirm.inv.first_name, confirm.inv.last_name)} ?`
+              : `Envoyer une nouvelle invitation à ${fullName(confirm.inv.first_name, confirm.inv.last_name)} ?`
+          }
+          onClose={() => setConfirm(null)}
+        >
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            {confirm.action === "cancel"
+              ? "Le lien déjà reçu ne marchera plus. Vous pourrez réinviter cette personne plus tard."
+              : `Un nouvel e-mail part à ${confirm.inv.email}, valable 7 jours. Tout lien envoyé avant ne marchera plus.`}
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setConfirm(null)}>
+              Retour
+            </Button>
+            <Button
+              type="button"
+              className={confirm.action === "cancel" ? "bg-rose-700 hover:bg-rose-800" : undefined}
+              onClick={() => {
+                const c = confirm;
+                setConfirm(null);
+                if (c.action === "cancel") void cancelInvite(c.inv.id);
+                else void resendInvite(c.inv);
+              }}
+            >
+              {confirm.action === "cancel" ? "Annuler l’invitation" : "Envoyer"}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

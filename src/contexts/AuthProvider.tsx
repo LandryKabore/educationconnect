@@ -19,6 +19,26 @@ import { isPasswordStrong } from "@/lib/passwordRules";
 import { AuthContext, type AuthState } from "@/contexts/AuthContext";
 
 const SUPPORT_KEY = "ef_support_school";
+const SPACE_KEY = "edufaso.activeSpace";
+
+const ROLE_ORDER: AppRole[] = ["super_admin", "school_admin", "teacher", "student", "parent"];
+
+/** One « espace » per role, and per school for school admins and teachers. */
+export function spacesFor(roles: UserRoleRow[]): { key: string; role: AppRole; schoolId: string | null }[] {
+  const out: { key: string; role: AppRole; schoolId: string | null }[] = [];
+  for (const r of ROLE_ORDER) {
+    const rows = roles.filter((x) => x.role === r);
+    if (!rows.length) continue;
+    if (r === "school_admin" || r === "teacher") {
+      for (const id of [...new Set(rows.map((x) => x.school_id ?? null))]) {
+        out.push({ key: `${r}:${id ?? ""}`, role: r, schoolId: id });
+      }
+    } else {
+      out.push({ key: r, role: r, schoolId: rows.find((x) => x.school_id)?.school_id ?? null });
+    }
+  }
+  return out;
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -26,6 +46,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roles, setRoles] = useState<UserRoleRow[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeSpaceKey, setActiveSpaceKey] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return localStorage.getItem(SPACE_KEY);
+  });
   const [supportSchoolId, setSupportSchoolId] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     return sessionStorage.getItem(SUPPORT_KEY);
@@ -141,19 +165,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadUserData]);
 
-  const primaryRole = useMemo<AppRole | null>(() => {
-    const order: AppRole[] = [
-      "super_admin",
-      "school_admin",
-      "teacher",
-      "student",
-      "parent",
-    ];
-    for (const r of order) {
-      if (roles.some((x) => x.role === r)) return r;
-    }
-    return null;
-  }, [roles]);
+  const spaces = useMemo(() => spacesFor(roles), [roles]);
+  const activeSpace = useMemo(
+    () => spaces.find((x) => x.key === activeSpaceKey) ?? spaces[0] ?? null,
+    [spaces, activeSpaceKey],
+  );
+  const primaryRole: AppRole | null = activeSpace?.role ?? null;
+
+  const switchSpace = useCallback((key: string) => {
+    localStorage.setItem(SPACE_KEY, key);
+    sessionStorage.removeItem(SUPPORT_KEY);
+    setSupportSchoolId(null);
+    setActiveSpaceKey(key);
+  }, []);
 
   const inSupport =
     primaryRole === "super_admin" && Boolean(supportSchoolId);
@@ -162,9 +186,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const schoolId = useMemo(() => {
     if (inSupport && supportSchoolId) return supportSchoolId;
+    if (activeSpace?.schoolId) return activeSpace.schoolId;
     const withSchool = roles.find((r) => r.school_id);
     return withSchool?.school_id ?? schools[0]?.id ?? null;
-  }, [roles, schools, inSupport, supportSchoolId]);
+  }, [roles, schools, inSupport, supportSchoolId, activeSpace]);
 
   const enterSupportMode = useCallback((id: string) => {
     sessionStorage.setItem(SUPPORT_KEY, id);
@@ -238,6 +263,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role,
       realRole: primaryRole,
       roles,
+      spaces,
+      activeSpaceKey: activeSpace?.key ?? null,
+      switchSpace,
+      refreshRoles: refreshProfile,
       schoolId,
       schools,
       loading,
@@ -256,6 +285,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role,
       primaryRole,
       roles,
+      spaces,
+      activeSpace,
+      switchSpace,
       schoolId,
       schools,
       loading,

@@ -85,6 +85,8 @@ import { useMyModules } from "@/hooks/useSchoolModules";
 import { moduleForPath } from "@/lib/modules";
 import { fetchSpaceContext } from "@/lib/espaceClasse";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
+import { SpaceSwitcher } from "@/components/SpaceSwitcher";
+import { InvitationsInbox } from "@/components/InvitationsInbox";
 
 interface NavItem {
   to: string;
@@ -740,6 +742,7 @@ export function AppShell() {
         </header>
 
         <UpdatePrompt />
+        <InvitationsInbox />
         <main className="flex-1 p-4 sm:p-6 lg:p-8 [&_.rounded-2xl]:rounded-lg [&_.rounded-3xl]:rounded-lg [&_.rounded-xl]:rounded-md">
           <ErrorBoundary
             scope="page"
@@ -883,6 +886,8 @@ function StudentSidebar({
           <span className="flex-1 bg-faso-green" />
         </span>
       </Link>
+
+      <SpaceSwitcher onDone={onClose} />
 
       <div className="mx-3 mt-2.5 shrink-0">
         <LiveClockWeather />

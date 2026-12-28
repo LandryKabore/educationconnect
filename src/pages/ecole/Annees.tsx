@@ -1,3 +1,4 @@
+import { usePublicSettings } from "@/hooks/usePublicSettings";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2 } from "lucide-react";
@@ -18,6 +19,7 @@ export default function Annees() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("");
+  const { defaultYearLabel } = usePublicSettings();
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [saving, setSaving] = useState(false);
@@ -47,7 +49,8 @@ export default function Annees() {
 
   const openCreate = () => {
     setEditingId(null);
-    setLabel("");
+    // the platform's default school year, unless this school already has it
+    setLabel(defaultYearLabel && !years.some((y) => y.label === defaultYearLabel) ? defaultYearLabel : "");
     setStartDate("");
     setEndDate("");
     setShowForm(true);
@@ -208,7 +211,7 @@ export default function Annees() {
             <div>
               <Label>Libellé</Label>
               <Input
-                placeholder="2025-2026"
+                placeholder={defaultYearLabel ?? "2025-2026"}
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 required
