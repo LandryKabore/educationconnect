@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -404,6 +405,7 @@ export default function ProgrammeClasses() {
           ) : null
         }
       />
+      <SectionTabs group="ecole" />
 
       {years.length === 0 ? (
         <Card className="mb-6">

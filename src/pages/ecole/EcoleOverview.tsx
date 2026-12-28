@@ -25,6 +25,7 @@ import { fetchDeparturesSummary, fetchSchoolHomeStats } from "@/lib/scaleApi";
 import { Badge, Button, EmptyState } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePendingExamsCount } from "@/hooks/usePendingExamsCount";
+import { useSchoolSetupProgress } from "@/hooks/useSchoolSetupProgress";
 import { useStudentsWithoutClassCount } from "@/hooks/useStudentsWithoutClassCount";
 import { useUnreadMessagesCount, EMPTY_UNREAD_INBOX } from "@/hooks/useUnreadMessagesCount";
 import { supabase } from "@/lib/supabase";
@@ -69,6 +70,7 @@ export default function EcoleOverview() {
   const { data: unreadInbox = EMPTY_UNREAD_INBOX } = useUnreadMessagesCount();
   const { data: sansClasse = 0 } = useStudentsWithoutClassCount();
   const { data: pendingExams = 0 } = usePendingExamsCount();
+  const setup = useSchoolSetupProgress();
   // pupils who left the school this year (kept in the database but not in the headcount)
   const { data: departures } = useQuery({
     queryKey: ["departs", schoolId],
@@ -303,21 +305,25 @@ export default function EcoleOverview() {
     data.presenceAbsent + data.presenceLate + data.presenceExcused;
 
   const activeStudents = Math.max(0, data.students - departed);
+  type Todo = { key: string; to: string; text: string; action: string };
+  const setupLeft = setup.steps.filter((x) => x.status === "todo").length;
+  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
   const todo = [
-    pendingExams > 0
-      ? { key: "exams", to: "/devoirs-ecole", text: `${pendingExams} examen${pendingExams > 1 ? "s" : ""} à confirmer` }
+    setup.nextStep && setupLeft > 0
+      ? { key: "setup", to: "/ecole/configuration", text: `Mise en route : ${plural(setupLeft, "étape")} restante${setupLeft > 1 ? "s" : ""} (${setup.nextStep.title})`, action: "Continuer" }
       : null,
-    sansClasse > 0
-      ? { key: "sans-classe", to: "/eleves", text: `${sansClasse} élève${sansClasse > 1 ? "s" : ""} sans classe` }
-      : null,
+    pendingExams > 0 ? { key: "exams", to: "/devoirs-ecole", text: `${plural(pendingExams, "examen")} à confirmer`, action: "Confirmer" } : null,
+    sansClasse > 0 ? { key: "sans-classe", to: "/eleves", text: `${plural(sansClasse, "élève")} sans classe`, action: "Affecter" } : null,
     data.classesWithoutEdt.length > 0
-      ? {
-          key: "edt",
-          to: "/emplois-du-temps",
-          text: `${data.classesWithoutEdt.length} classe${data.classesWithoutEdt.length > 1 ? "s" : ""} sans emploi du temps`,
-        }
+      ? { key: "edt", to: "/emplois-du-temps", text: `${plural(data.classesWithoutEdt.length, "classe")} sans emploi du temps`, action: "Compléter" }
       : null,
-  ].filter((t): t is { key: string; to: string; text: string } => t !== null);
+    unreadInbox.discussions > 0
+      ? { key: "messages", to: "/messages", text: `${plural(unreadInbox.discussions, "message")} non lu${unreadInbox.discussions > 1 ? "s" : ""}`, action: "Lire" }
+      : null,
+    data.presenceAbsent > 0
+      ? { key: "absences", to: "/presences-ecole", text: `${plural(data.presenceAbsent, "absence")} aujourd’hui`, action: "Voir" }
+      : null,
+  ].filter((t): t is Todo => t !== null);
 
   return (
     // squarer corners on this page only
@@ -386,7 +392,7 @@ export default function EcoleOverview() {
                       >
                         {t.text}
                         <span className="shrink-0 rounded-md bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white">
-                          Voir
+                          {t.action}
                         </span>
                       </Link>
                     </li>

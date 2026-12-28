@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
 import { useSearchParams } from "react-router-dom";
@@ -444,6 +445,7 @@ export default function Parents() {
           <Button onClick={() => setShowForm(true)}>Nouveau parent</Button>
         }
       />
+      <SectionTabs group="gens" />
 
       {showForm ? (
         <Modal

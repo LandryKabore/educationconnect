@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, Lock, LockOpen, Pencil } from "lucide-react";
@@ -174,6 +175,7 @@ export default function Periodes() {
           </Button>
         }
       />
+      <SectionTabs group="ecole" />
 
       {yearsLoading ? (
         <p className="text-slate-500">Chargement…</p>

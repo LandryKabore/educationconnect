@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Layers,
   LayoutDashboard,
+  AlertTriangle,
   ListChecks,
   Lock,
   LogOut,
@@ -154,75 +155,44 @@ const NAV_GROUPS_BY_ROLE: Record<AppRole, NavGroup[]> = {
   school_admin: [
     {
       items: [
-        { to: "/ecole", label: "Mon école", icon: <School className="h-4 w-4" /> },
-        {
-          to: "/ecole/configuration",
-          label: "Configuration",
-          icon: <ListChecks className="h-4 w-4" />,
-        },
-      ],
-    },
-    {
-      label: "Vie scolaire",
-      items: [
-        {
-          to: "/emplois-du-temps",
-          label: "Emplois du temps",
-          icon: <CalendarDays className="h-4 w-4" />,
-        },
-        {
-          to: "/presences-ecole",
-          label: "Présences",
-          icon: <CheckCircle2 className="h-4 w-4" />,
-        },
-        {
-          to: "/devoirs-ecole",
-          label: "Examens",
-          icon: <FileText className="h-4 w-4" />,
-          badgeKey: "examens-en-attente",
-        },
-        {
-          to: "/compositions-ecole",
-          label: "Compositions",
-          icon: <BookMarked className="h-4 w-4" />,
-        },
-        {
-          to: "/saisie-enseignant",
-          label: "Saisie enseignant",
-          icon: <PencilLine className="h-4 w-4" />,
-        },
-        { to: "/bulletins", label: "Bulletins", icon: <ClipboardList className="h-4 w-4" /> },
-        { to: "/cahier-ecole", label: "Cahier de textes", icon: <BookOpenCheck className="h-4 w-4" /> },
-        { to: "/statistiques", label: "Statistiques", icon: <BarChart3 className="h-4 w-4" /> },
+        { to: "/ecole", label: "Aujourd’hui", icon: <LayoutDashboard className="h-4 w-4" />, exact: true },
       ],
     },
     {
       label: "Personnes",
       items: [
-        { to: "/enseignants", label: "Enseignants", icon: <UserCog className="h-4 w-4" /> },
         {
           to: "/eleves",
           label: "Élèves",
           icon: <GraduationCap className="h-4 w-4" />,
           badgeKey: "eleves-sans-classe",
         },
+        { to: "/enseignants", label: "Enseignants", icon: <UserCog className="h-4 w-4" /> },
         { to: "/parents", label: "Parents", icon: <UserPlus className="h-4 w-4" /> },
       ],
     },
     {
-      label: "Structure",
+      label: "Vie scolaire",
+      items: [
+        { to: "/presences-ecole", label: "Présences", icon: <CheckCircle2 className="h-4 w-4" /> },
+        { to: "/emplois-du-temps", label: "Emplois du temps", icon: <CalendarDays className="h-4 w-4" /> },
+        { to: "/cahier-ecole", label: "Cahier de textes", icon: <BookOpenCheck className="h-4 w-4" /> },
+        { to: "/espace-classe-ecole", label: "Espace classe", icon: <MessagesSquare className="h-4 w-4" /> },
+      ],
+    },
+    {
+      label: "Notes et examens",
       items: [
         {
-          to: "/ecole/parametres",
-          label: "Paramètres école",
-          icon: <Settings className="h-4 w-4" />,
+          to: "/devoirs-ecole",
+          label: "Examens",
+          icon: <FileText className="h-4 w-4" />,
+          badgeKey: "examens-en-attente",
         },
-        { to: "/annees", label: "Années scolaires", icon: <CalendarRange className="h-4 w-4" /> },
-        { to: "/periodes", label: "Périodes et clôture", icon: <Lock className="h-4 w-4" /> },
-        { to: "/signalements", label: "Signalements", icon: <MessageSquare className="h-4 w-4" /> },
-        { to: "/matieres", label: "Matières", icon: <BookOpen className="h-4 w-4" /> },
-        { to: "/classes", label: "Classes", icon: <Users className="h-4 w-4" /> },
-        { to: "/programmes", label: "Programmes", icon: <Layers className="h-4 w-4" /> },
+        { to: "/compositions-ecole", label: "Compositions", icon: <BookMarked className="h-4 w-4" /> },
+        { to: "/saisie-enseignant", label: "Saisie enseignant", icon: <PencilLine className="h-4 w-4" /> },
+        { to: "/bulletins", label: "Bulletins", icon: <ClipboardList className="h-4 w-4" /> },
+        { to: "/statistiques", label: "Statistiques", icon: <BarChart3 className="h-4 w-4" /> },
       ],
     },
     {
@@ -240,11 +210,19 @@ const NAV_GROUPS_BY_ROLE: Record<AppRole, NavGroup[]> = {
           icon: <Megaphone className="h-4 w-4" />,
           badgeKey: "annonces-unread",
         },
-        {
-          to: "/espace-classe-ecole",
-          label: "Espace classe",
-          icon: <MessagesSquare className="h-4 w-4" />,
-        },
+      ],
+    },
+    {
+      label: "École",
+      items: [
+        { to: "/ecole/configuration", label: "Mise en route", icon: <ListChecks className="h-4 w-4" /> },
+        { to: "/classes", label: "Classes", icon: <Users className="h-4 w-4" /> },
+        { to: "/matieres", label: "Matières", icon: <BookOpen className="h-4 w-4" /> },
+        { to: "/programmes", label: "Programmes", icon: <Layers className="h-4 w-4" /> },
+        { to: "/annees", label: "Années scolaires", icon: <CalendarRange className="h-4 w-4" /> },
+        { to: "/periodes", label: "Périodes et clôture", icon: <Lock className="h-4 w-4" /> },
+        { to: "/ecole/parametres", label: "Paramètres", icon: <Settings className="h-4 w-4" /> },
+        { to: "/signalements", label: "Signalements", icon: <AlertTriangle className="h-4 w-4" /> },
       ],
     },
   ],

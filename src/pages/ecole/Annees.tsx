@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { usePublicSettings } from "@/hooks/usePublicSettings";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -199,6 +200,7 @@ export default function Annees() {
           <Button onClick={openCreate}>Nouvelle année</Button>
         }
       />
+      <SectionTabs group="ecole" />
 
       {showForm ? (
         <Modal

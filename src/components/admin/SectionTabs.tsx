@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 
 const GROUPS = {
@@ -27,10 +28,58 @@ const GROUPS = {
       ["/admin/audit", "Journal d’audit"],
     ],
   },
+  // the school's administration (and a super admin in support mode)
+  gens: {
+    label: "Personnes",
+    tabs: [
+      ["/eleves", "Élèves"],
+      ["/enseignants", "Enseignants"],
+      ["/parents", "Parents"],
+    ],
+  },
+  vie: {
+    label: "Vie scolaire",
+    tabs: [
+      ["/presences-ecole", "Présences"],
+      ["/emplois-du-temps", "Emplois du temps"],
+      ["/cahier-ecole", "Cahier de textes"],
+      ["/espace-classe-ecole", "Espace classe"],
+    ],
+  },
+  notes: {
+    label: "Notes et examens",
+    tabs: [
+      ["/devoirs-ecole", "Examens"],
+      ["/compositions-ecole", "Compositions"],
+      ["/saisie-enseignant", "Saisie enseignant"],
+      ["/bulletins", "Bulletins"],
+      ["/statistiques", "Statistiques"],
+    ],
+  },
+  ecole: {
+    label: "École",
+    tabs: [
+      ["/ecole/configuration", "Mise en route"],
+      ["/classes", "Classes"],
+      ["/matieres", "Matières"],
+      ["/programmes", "Programmes"],
+      ["/annees", "Années scolaires"],
+      ["/periodes", "Périodes et clôture"],
+      ["/ecole/parametres", "Paramètres"],
+      ["/signalements", "Signalements"],
+    ],
+  },
 } as const;
 
-/** The pages of one super admin menu group share this bar, so moving between them is one click. */
+const SCHOOL_GROUPS = new Set(["gens", "vie", "notes", "ecole"]);
+
+/** The pages of one menu group share this bar, so moving between them is one click. */
 export function SectionTabs({ group }: { group: keyof typeof GROUPS }) {
+  const { role, supportSchoolId } = useAuth();
+  const platform = role === "super_admin" && !supportSchoolId;
+  const schoolSide = role === "school_admin" || (role === "super_admin" && !!supportSchoolId);
+  // a page shared with other roles only shows the bar to the side it belongs to
+  if (SCHOOL_GROUPS.has(group) ? !schoolSide : !platform) return null;
   const g = GROUPS[group];
   return (
     <nav className="mb-4 flex flex-wrap gap-2" aria-label={g.label}>

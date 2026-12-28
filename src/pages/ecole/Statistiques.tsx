@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -144,6 +145,7 @@ export default function Statistiques() {
     return (
       <div>
         <PageBanner title="Statistiques" />
+        <SectionTabs group="notes" />
         <div className="rounded-md border border-slate-200 bg-white p-6 text-center dark:border-[var(--border)] dark:bg-[var(--surface)]">
           <p className="text-sm text-slate-600 dark:text-slate-300">
             {isError ? "Les statistiques n’ont pas pu être chargées." : "Aucune statistique pour cette année scolaire."}
@@ -167,6 +169,7 @@ export default function Statistiques() {
     return (
       <div>
         <PageBanner title="Statistiques" />
+        <SectionTabs group="notes" />
         <EmptyState message="Aucune année scolaire n'est définie. Créez-en une dans « Années scolaires »." />
       </div>
     );
@@ -204,6 +207,7 @@ export default function Statistiques() {
           </div>
         }
       />
+      <SectionTabs group="notes" />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Stat label="Élèves en classe" value={t?.students ?? 0} hint={`${t?.classes ?? 0} classe(s)`} />

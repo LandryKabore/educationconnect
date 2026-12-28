@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -934,6 +935,7 @@ export default function Eleves() {
           </div>
         }
       />
+      <SectionTabs group="gens" />
 
       {sansClasseCount > 0 ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">

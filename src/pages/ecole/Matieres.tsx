@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -364,6 +365,7 @@ export default function Matieres() {
           </Button>
         }
       />
+      <SectionTabs group="ecole" />
 
       {(showCustom || editingId) && (
         <Modal
