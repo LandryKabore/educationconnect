@@ -64,7 +64,7 @@ export function ExistingAccountConfirm({
       </div>
       <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
         Inviter comme <span className="font-semibold">{inviting}</span> ? Ce rôle s’ajoutera aux autres, rien n’est retiré.
-        Pas d’e-mail : l’invitation apparaît dans son application EduFaso, à accepter avec son mot de passe habituel.
+        L’invitation part par e-mail et apparaît dans son application EduFaso, à accepter avec son mot de passe habituel.
       </p>
       <div className="mt-5 flex justify-end gap-2">
         <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
@@ -117,7 +117,7 @@ export function ExistingAccountNote({ email, role, schoolId }: { email: string; 
           ? "Ce compte est verrouillé : déverrouillez-le d’abord dans Utilisateurs."
           : already
             ? "Cette personne a déjà ce rôle ici."
-            : "Le nouveau rôle s’ajoutera aux autres. Pas d’e-mail : l’invitation apparaît dans son application EduFaso, à accepter avec son mot de passe habituel."}
+            : "Le nouveau rôle s’ajoutera aux autres. L’invitation part par e-mail et apparaît dans son application EduFaso, à accepter avec son mot de passe habituel."}
       </p>
     </div>
   );

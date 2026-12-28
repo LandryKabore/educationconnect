@@ -191,7 +191,7 @@ export default function EcoleDetail() {
       setEmailMessage(res.emailMessage ?? null);
       toast.success(
         res.existingAccount
-          ? "Invitation renvoyée dans son application EduFaso"
+          ? (res.emailSent ? "Compte existant : invitation renvoyée par e-mail et dans son application" : "Compte existant : e-mail non envoyé, l’invitation est dans son application — copiez le message")
           : res.emailSent
             ? "Invitation renvoyée par e-mail"
           : "Invitation recréée — copiez le lien",
@@ -313,7 +313,7 @@ export default function EcoleDetail() {
       setEmailMessage(res.emailMessage ?? null);
       toast.success(
         res.existingAccount
-          ? "Invitation créée : cette personne la verra dans son application EduFaso"
+          ? (res.emailSent ? "Compte existant : invitation envoyée par e-mail et dans son application" : "Compte existant : e-mail non envoyé, l’invitation est dans son application — copiez le message")
           : res.emailSent
             ? "Invitation envoyée par e-mail"
             : "Invitation créée — e-mail non envoyé, copiez le lien pour le partager",
