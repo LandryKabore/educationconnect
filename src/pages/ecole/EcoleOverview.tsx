@@ -1,298 +1,141 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
-  Bell,
-  Calendar,
-  CheckCircle2,
+  BookMarked,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  ClipboardCheck,
+  ClipboardList,
   FileText,
   GraduationCap,
+  ListChecks,
+  Megaphone,
   MessageSquare,
   Settings,
-  Users,
+  UserPlus,
+  type LucideIcon,
 } from "lucide-react";
-import {
-  Panel,
-  PanelEmpty,
-  type InboxPreview,
-} from "@/components/PortalHomeKit";
 import { relativeFr, snippet } from "@/lib/portalHomeFormat";
-import { formatExamSchedule } from "@/lib/assignmentKinds";
-import { ATTENDANCE_LABELS } from "@/lib/attendance";
 import { formatDateSafe } from "@/lib/dateFr";
 import { fetchDeparturesSummary, fetchSchoolHomeStats } from "@/lib/scaleApi";
-import { Badge, Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePendingExamsCount } from "@/hooks/usePendingExamsCount";
 import { useSchoolSetupProgress } from "@/hooks/useSchoolSetupProgress";
 import { useStudentsWithoutClassCount } from "@/hooks/useStudentsWithoutClassCount";
 import { useUnreadMessagesCount, EMPTY_UNREAD_INBOX } from "@/hooks/useUnreadMessagesCount";
+import { useAttendancePeriods } from "@/hooks/useAttendancePeriods";
 import { supabase } from "@/lib/supabase";
-import { cn, fullName, joinProfile, personName } from "@/lib/utils";
+import { cn, fullName } from "@/lib/utils";
 import { getTimeGreeting } from "@/lib/greeting";
-import { PersonName } from "@/components/PersonName";
-import type { AttendanceStatus } from "@/lib/types";
+import { PresenceToday } from "@/components/ecole/PresenceToday";
 
 function dbDayOfWeek(date = new Date()) {
   const js = date.getDay();
   return js === 0 ? 7 : js;
 }
 
-type PresenceAlert = {
+type WeekItem = {
   id: string;
-  status: AttendanceStatus;
-  studentName: string;
-  className: string;
-  subjectName: string | null;
-};
-
-type ExamPreview = {
-  id: string;
+  type: "examen" | "composition";
   title: string;
-  due_date: string | null;
+  eval_date: string;
   start_time: string | null;
-  end_time: string | null;
   admin_confirmed: boolean;
-  className: string | null;
-  subjectName: string | null;
-  teacherName: string | null;
+  classes: { name: string } | null;
+  matieres: { name: string } | null;
 };
-
-type StudentPreview = {
+type Msg = {
   id: string;
-  name: string;
+  subject: string | null;
+  body: string;
+  created_at: string;
+  read_at: string | null;
+  is_announcement: boolean;
+  sender: { first_name: string; last_name: string } | null;
 };
 
+type Todo = { key: string; to: string; icon: LucideIcon; text: string; hint?: string; action: string; tone: "red" | "amber" | "sky" };
+
+/**
+ * Aujourd'hui — the administration's morning page: what to do now (most urgent first),
+ * today's roll calls and repeated absences, the week's devoirs and compositions, messages,
+ * and shortcuts to the daily actions.
+ */
 export default function EcoleOverview() {
   const { schoolId, schools, user } = useAuth();
+  const navigate = useNavigate();
   const school = schools.find((s) => s.id === schoolId);
-  const { data: unreadInbox = EMPTY_UNREAD_INBOX } = useUnreadMessagesCount();
+  const { data: unread = EMPTY_UNREAD_INBOX } = useUnreadMessagesCount();
   const { data: sansClasse = 0 } = useStudentsWithoutClassCount();
   const { data: pendingExams = 0 } = usePendingExamsCount();
   const setup = useSchoolSetupProgress();
-  // pupils who left the school this year (kept in the database but not in the headcount)
+  const trimester = useAttendancePeriods().find((p) => p.key === "trimester");
+
   const { data: departures } = useQuery({
     queryKey: ["departs", schoolId],
     enabled: !!schoolId,
     queryFn: () => fetchDeparturesSummary(schoolId!),
   });
-  const departed = departures?.total ?? 0;
+
+  const now = new Date();
+  const today = format(now, "yyyy-MM-dd");
+  const weekEnd = format(addDays(now, 6), "yyyy-MM-dd");
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["ecole-home", "v3", schoolId, user?.id],
+    queryKey: ["ecole-home", "v4", schoolId, user?.id, today],
     enabled: !!schoolId && !!user?.id,
     queryFn: async () => {
       const sid = schoolId!;
-      const uid = user!.id;
-      const today = format(new Date(), "yyyy-MM-dd");
-      const todayDow = dbDayOfWeek();
-
-      const [
-        classesRes,
-        students,
-        teachers,
-        subjects,
-        yearRes,
-        msgRes,
-        classesListRes,
-      ] = await Promise.all([
+      const [students, teachers, yearRes, stats, week, msgs] = await Promise.all([
+        supabase.from("roles_utilisateurs").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("role", "student").eq("active", true),
+        supabase.from("roles_utilisateurs").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("role", "teacher").eq("active", true),
+        supabase.from("annees_scolaires").select("id, label").eq("school_id", sid).eq("is_current", true).maybeSingle(),
+        fetchSchoolHomeStats(sid, today, dbDayOfWeek(now)),
         supabase
-          .from("classes")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid),
-        supabase
-          .from("roles_utilisateurs")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .eq("role", "student"),
-        supabase
-          .from("roles_utilisateurs")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid)
-          .eq("role", "teacher"),
-        supabase
-          .from("matieres")
-          .select("id", { count: "exact", head: true })
-          .eq("school_id", sid),
-        supabase
-          .from("annees_scolaires")
-          .select("label")
-          .eq("school_id", sid)
-          .eq("is_current", true)
-          .maybeSingle(),
+          .from("evaluations")
+          .select("id, type, title, eval_date, start_time, admin_confirmed, classes!inner(name, school_id), matieres(name)")
+          .eq("classes.school_id", sid)
+          .in("type", ["examen", "composition"])
+          .gte("eval_date", today)
+          .lte("eval_date", weekEnd)
+          .order("eval_date")
+          .order("start_time")
+          .limit(200),
         supabase
           .from("messages")
-          .select(
-            "id, subject, body, created_at, read_at, is_announcement, sender:profils!messages_sender_id_fkey(first_name, last_name)",
-          )
-          .eq("recipient_id", uid)
+          .select("id, subject, body, created_at, read_at, is_announcement, sender:profils!messages_sender_id_fkey(first_name, last_name)")
+          .eq("recipient_id", user!.id)
           .order("created_at", { ascending: false })
-          .limit(30),
-        supabase
-          .from("classes")
-          .select("id, name")
-          .eq("school_id", sid)
-          .order("name"),
+          .limit(6),
       ]);
-
-      const classRows = (classesListRes.data ?? []) as {
-        id: string;
-        name: string;
-      }[];
-      const classIds = classRows.map((c) => c.id);
-      const classNameById = new Map(classRows.map((c) => [c.id, c.name]));
-
-      let presenceAlerts: PresenceAlert[] = [];
-      let presenceAbsent = 0;
-      let presenceLate = 0;
-      let presenceExcused = 0;
-      let pendingExamList: ExamPreview[] = [];
-      let upcomingExamList: ExamPreview[] = [];
-      let studentsWithoutClass: StudentPreview[] = [];
-      let classesWithEdt = 0;
-      let todaySlotCount = 0;
-      let classesWithoutEdt: { id: string; name: string }[] = [];
-
-      if (classIds.length > 0) {
-        // Exact numbers for today (absent / late / excused) are counted by the database;
-        // only the first rows are listed.
-        const { data: presenceRows } = await supabase
-          .from("presences")
-          .select(
-            "id, status, student_id, class_section_id, matieres(name), profils:profils!presences_student_id_fkey(first_name, last_name), classes:classes!presences_class_section_id_fkey!inner(school_id)",
-          )
-          .eq("date", today)
-          .eq("classes.school_id", sid)
-          .in("status", ["absent", "late", "excused"])
-          .order("status")
-          .limit(6);
-
-        type PresenceRow = {
-          id: string;
-          status: AttendanceStatus;
-          class_section_id: string;
-          matieres: { name: string } | null;
-          profils: { first_name: string; last_name: string } | null;
-        };
-
-        presenceAlerts = ((presenceRows ?? []) as unknown as PresenceRow[]).map((p) => {
-          const profil = joinProfile(p.profils);
-          return {
-            id: p.id,
-            status: p.status,
-            studentName: personName(profil?.first_name, profil?.last_name),
-            className: classNameById.get(p.class_section_id) ?? "Classe",
-            subjectName: p.matieres?.name ?? null,
-          };
-        });
-
-        // Two small queries (pending / upcoming) instead of "first 40 then filter",
-        // which could hide an unconfirmed exam when the school has many.
-        const examSelect =
-          "id, title, due_date:eval_date, start_time, end_time, admin_confirmed, classes!inner(name, school_id), matieres(name), teacher:profils!evaluations_teacher_id_fkey(first_name, last_name)";
-        const [{ data: pendingRows }, { data: upcomingRows }] = await Promise.all([
-          supabase
-            .from("evaluations")
-            .select(examSelect)
-            .eq("type", "examen")
-            .eq("classes.school_id", sid)
-            .eq("admin_confirmed", false)
-            .order("eval_date", { ascending: true, nullsFirst: false })
-            .limit(4),
-          supabase
-            .from("evaluations")
-            .select(examSelect)
-            .eq("type", "examen")
-            .eq("classes.school_id", sid)
-            .eq("admin_confirmed", true)
-            .or(`eval_date.is.null,eval_date.gte.${today}`)
-            .order("eval_date", { ascending: true, nullsFirst: false })
-            .limit(4),
-        ]);
-
-        type ExamRow = {
-          id: string;
-          title: string;
-          due_date: string | null;
-          start_time: string | null;
-          end_time: string | null;
-          admin_confirmed: boolean;
-          classes: { name: string } | null;
-          matieres: { name: string } | null;
-          teacher: { first_name: string; last_name: string } | null;
-        };
-
-        const toExam = (e: ExamRow) => ({
-          id: e.id,
-          title: e.title,
-          due_date: e.due_date,
-          start_time: e.start_time,
-          end_time: e.end_time,
-          admin_confirmed: e.admin_confirmed,
-          className: e.classes?.name ?? null,
-          subjectName: e.matieres?.name ?? null,
-          teacherName: e.teacher
-            ? fullName(e.teacher.first_name, e.teacher.last_name)
-            : null,
-        });
-
-        pendingExamList = ((pendingRows ?? []) as unknown as ExamRow[]).map(toExam);
-        upcomingExamList = ((upcomingRows ?? []) as unknown as ExamRow[]).map(toExam);
-      }
-
-      // timetable coverage, today's attendance totals and the students without a class
-      // are all counted in the database (the old code downloaded the rows and was
-      // cut off at 1,000).
-      const stats = await fetchSchoolHomeStats(sid, today, todayDow);
-      presenceAbsent = stats.absent;
-      presenceLate = stats.late;
-      presenceExcused = stats.excused;
-      classesWithEdt = stats.classesWithEdt;
-      todaySlotCount = stats.todaySlotCount;
-      classesWithoutEdt = stats.classesWithoutEdt;
-      studentsWithoutClass = stats.studentsWithoutClass.sample;
-
-      const allMsgs = (msgRes.data ?? []) as unknown as InboxPreview[];
-
+      const year = yearRes.data as { id: string; label: string } | null;
+      const { count: classes } = year
+        ? await supabase.from("classes").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("academic_year_id", year.id)
+        : { count: 0 };
       return {
-        classes: classesRes.count ?? 0,
         students: students.count ?? 0,
         teachers: teachers.count ?? 0,
-        subjects: subjects.count ?? 0,
-        yearLabel: (yearRes.data as { label?: string } | null)?.label ?? null,
-        announcements: allMsgs.filter((m) => m.is_announcement).slice(0, 3),
-        recentMessages: allMsgs.filter((m) => !m.is_announcement).slice(0, 3),
-        today,
-        presenceAlerts,
-        presenceAbsent,
-        presenceLate,
-        presenceExcused,
-        pendingExamList,
-        upcomingExamList,
-        studentsWithoutClass,
-        classesWithEdt,
-        todaySlotCount,
-        classesWithoutEdt,
+        classes: classes ?? 0,
+        yearLabel: year?.label ?? null,
+        absent: stats.absent,
+        late: stats.late,
+        classesWithoutEdt: stats.classesWithoutEdt.length,
+        week: (week.data ?? []) as unknown as WeekItem[],
+        messages: (msgs.data ?? []) as unknown as Msg[],
       };
     },
   });
 
-  if (!schoolId) {
-    return <EmptyState message="Aucune école associée à votre compte." />;
-  }
-
-  if (isLoading) {
-    return <p className="text-slate-500">Chargement…</p>;
-  }
-
+  if (!schoolId) return <EmptyState message="Aucune école associée à votre compte." />;
+  if (isLoading) return <p className="text-slate-500">Chargement…</p>;
   if (isError || !data) {
     return (
       <div className="space-y-3">
-        <p className="text-slate-500">
-          Impossible de charger l’aperçu
-          {error instanceof Error ? ` : ${error.message}` : "."}
-        </p>
+        <p className="text-slate-500">Impossible de charger la page{error instanceof Error ? ` : ${error.message}` : "."}</p>
         <Button type="button" size="sm" onClick={() => void refetch()}>
           Réessayer
         </Button>
@@ -300,106 +143,55 @@ export default function EcoleOverview() {
     );
   }
 
-
-  const presenceTotal =
-    data.presenceAbsent + data.presenceLate + data.presenceExcused;
-
-  const activeStudents = Math.max(0, data.students - departed);
-  type Todo = { key: string; to: string; text: string; action: string };
-  const setupLeft = setup.steps.filter((x) => x.status === "todo").length;
   const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n > 1 ? many : one}`;
+  const setupLeft = setup.steps.filter((x) => x.status === "todo").length;
+  const setupDone = setup.progress?.doneRequired ?? 0;
+  const setupTotal = setup.progress?.totalRequired ?? 0;
+
+  // most urgent first
   const todo = [
-    setup.nextStep && setupLeft > 0
-      ? { key: "setup", to: "/ecole/configuration", text: `Mise en route : ${plural(setupLeft, "étape")} restante${setupLeft > 1 ? "s" : ""} (${setup.nextStep.title})`, action: "Continuer" }
+    pendingExams > 0
+      ? { key: "exams", to: "/devoirs-ecole", icon: FileText, text: `${plural(pendingExams, "devoir")} à confirmer`, hint: "Les élèves ne les voient qu’une fois confirmés", action: "Confirmer", tone: "red" }
       : null,
-    pendingExams > 0 ? { key: "exams", to: "/devoirs-ecole", text: `${plural(pendingExams, "examen")} à confirmer`, action: "Confirmer" } : null,
-    sansClasse > 0 ? { key: "sans-classe", to: "/eleves", text: `${plural(sansClasse, "élève")} sans classe`, action: "Affecter" } : null,
-    data.classesWithoutEdt.length > 0
-      ? { key: "edt", to: "/emplois-du-temps", text: `${plural(data.classesWithoutEdt.length, "classe")} sans emploi du temps`, action: "Compléter" }
+    sansClasse > 0
+      ? { key: "sans-classe", to: "/eleves?classe=__none__", icon: GraduationCap, text: `${plural(sansClasse, "élève")} sans classe`, hint: "Ils n’ont ni notes ni bulletin", action: "Placer", tone: "red" }
       : null,
-    unreadInbox.discussions > 0
-      ? { key: "messages", to: "/messages", text: `${plural(unreadInbox.discussions, "message")} non lu${unreadInbox.discussions > 1 ? "s" : ""}`, action: "Lire" }
+    unread.discussions > 0
+      ? { key: "messages", to: "/messages", icon: MessageSquare, text: `${plural(unread.discussions, "message")} non lu${unread.discussions > 1 ? "s" : ""}`, action: "Lire", tone: "amber" }
       : null,
-    data.presenceAbsent > 0
-      ? { key: "absences", to: "/presences-ecole", text: `${plural(data.presenceAbsent, "absence")} aujourd’hui`, action: "Voir" }
+    data.absent > 0
+      ? { key: "absences", to: "/presences-ecole", icon: ClipboardCheck, text: `${plural(data.absent, "absence")} aujourd’hui`, hint: data.late ? `et ${plural(data.late, "retard")}` : undefined, action: "Voir", tone: "amber" }
       : null,
-  ].filter((t): t is Todo => t !== null);
+    data.classesWithoutEdt > 0
+      ? { key: "edt", to: "/emplois-du-temps", icon: CalendarDays, text: `${plural(data.classesWithoutEdt, "classe")} sans emploi du temps`, hint: "Copiez l’emploi du temps d’une classe prête", action: "Compléter", tone: "sky" }
+      : null,
+  ].filter(Boolean) as Todo[];
+
+  // the week, day by day
+  const days = new Map<string, WeekItem[]>();
+  for (const w of data.week) days.set(w.eval_date, [...(days.get(w.eval_date) ?? []), w]);
+  const unreadMsgs = data.messages.filter((m) => !m.read_at);
+  const shownMsgs = (unreadMsgs.length ? unreadMsgs : data.messages).slice(0, 4);
+  const departed = departures?.total ?? 0;
 
   return (
-    // squarer corners on this page only
-    <div className="space-y-6 [&_.rounded-2xl]:rounded-lg [&_.rounded-3xl]:rounded-lg [&_.rounded-xl]:rounded-md">
-      {/* Banner: same teal gradient and effects as the other portals */}
-      <section className="relative overflow-hidden rounded-lg bg-gradient-to-br from-slate-950 via-emerald-950 to-brand-900 text-white shadow-lg shadow-slate-900/30">
+    <div className="space-y-5">
+      {/* banner */}
+      <section className="relative overflow-hidden rounded-md bg-gradient-to-br from-slate-950 via-emerald-950 to-brand-900 text-white shadow-lg shadow-slate-900/30">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/[0.06]" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/[0.04]" />
-        <div className="relative grid gap-6 p-6 lg:grid-cols-12 lg:items-center lg:gap-8 lg:p-8">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
-                  {[getTimeGreeting(), data.yearLabel ? `Année ${data.yearLabel}` : null].filter(Boolean).join(" · ")}
-                </p>
-                <h1 className="mt-2 line-clamp-2 text-3xl font-bold leading-tight tracking-tight lg:text-[2rem]">{school?.name ?? "Mon école"}</h1>
-                <p className="mt-2 text-sm font-medium text-white/85">
-                  Administration
-                  <span className="animate-greeting-wave ml-1.5" aria-hidden>👋</span>
-                </p>
-              </div>
-              <Link
-                to="/ecole/parametres"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-white/10 px-3 py-2 text-xs font-semibold text-white ring-1 ring-white/20 transition hover:bg-white/20"
-              >
-                <Settings className="h-3.5 w-3.5" />
-                Paramètres
-              </Link>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <BannerStat to="/classes" label="Classes" value={String(data.classes)} hint="sections actives" />
-              <BannerStat
-                to="/eleves"
-                label="Élèves"
-                value={String(activeStudents)}
-                hint={departed > 0 ? `${departed} sorti${departed > 1 ? "s" : ""} cette année` : "inscrits"}
-              />
-              <BannerStat
-                to="/enseignants"
-                label="Enseignants"
-                value={String(data.teachers)}
-                hint={`${data.subjects} matière${data.subjects > 1 ? "s" : ""}`}
-              />
-            </div>
+        <div className="relative flex flex-col gap-5 p-6 lg:flex-row lg:items-end lg:justify-between lg:p-7">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
+              {[formatDateSafe(today, "EEEE d MMMM", { locale: fr }), trimester?.label, data.yearLabel].filter(Boolean).join(" · ")}
+            </p>
+            <h1 className="mt-2 line-clamp-2 text-3xl font-bold leading-tight tracking-tight">{school?.name ?? "Mon école"}</h1>
+            <p className="mt-1.5 text-sm text-white/80">{getTimeGreeting()} · Administration</p>
           </div>
-          <div className="lg:col-span-5">
-            <div className="rounded-md bg-white p-5 text-slate-900 shadow-xl shadow-brand-900/25">
-              <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-md bg-sky-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-800">
-                  <CheckCircle2 className="h-3 w-3" />
-                  À traiter
-                </span>
-                <span className={cn("text-xs font-bold", todo.length ? "text-rose-600" : "text-emerald-600")}>
-                  {todo.length ? `${todo.length} point${todo.length > 1 ? "s" : ""}` : "Tout est à jour"}
-                </span>
-              </div>
-              {todo.length === 0 ? (
-                <p className="mt-3 text-lg font-bold text-slate-900">Rien en attente aujourd’hui.</p>
-              ) : (
-                <ul className="mt-3 divide-y divide-slate-100">
-                  {todo.map((t) => (
-                    <li key={t.key}>
-                      <Link
-                        to={t.to}
-                        className="flex items-center justify-between gap-3 py-2.5 text-sm font-semibold text-slate-900 hover:text-brand-800"
-                      >
-                        {t.text}
-                        <span className="shrink-0 rounded-md bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white">
-                          {t.action}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:w-[34rem]">
+            <BannerStat to="/eleves" label="Élèves" value={data.students} hint={departed ? `${departed} sorti${departed > 1 ? "s" : ""}` : "inscrits"} />
+            <BannerStat to="/enseignants" label="Enseignants" value={data.teachers} hint="actifs" />
+            <BannerStat to="/classes" label="Classes" value={data.classes} hint="cette année" />
+            <BannerStat to="/presences-ecole" label="Absents" value={data.absent} hint={data.late ? `${plural(data.late, "retard")}` : "aujourd’hui"} />
           </div>
         </div>
         <div className="flex h-1" aria-hidden>
@@ -409,403 +201,174 @@ export default function EcoleOverview() {
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Panel
-          icon={CheckCircle2}
-          title="Présences du jour"
-          subtitle={formatDateSafe(data.today, "EEEE d MMMM", { locale: fr })}
-          action={
-            <Link to="/presences-ecole" className="block">
-              <Button className="w-full">Voir les présences</Button>
-            </Link>
-          }
-        >
-          {presenceTotal === 0 ? (
-            <PanelEmpty message="Aucune absence ni retard saisi aujourd’hui." />
-          ) : (
-            <div className="space-y-3">
-              <div className="flex flex-wrap gap-2 text-xs font-medium">
-                {data.presenceAbsent > 0 ? (
-                  <span className="rounded-full bg-rose-100 px-2.5 py-1 text-rose-800">
-                    {data.presenceAbsent} absent
-                    {data.presenceAbsent > 1 ? "s" : ""}
-                  </span>
-                ) : null}
-                {data.presenceLate > 0 ? (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-900">
-                    {data.presenceLate} retard
-                    {data.presenceLate > 1 ? "s" : ""}
-                  </span>
-                ) : null}
-                {data.presenceExcused > 0 ? (
-                  <span className="rounded-full bg-sky-100 px-2.5 py-1 text-sky-900">
-                    {data.presenceExcused} justifié
-                    {data.presenceExcused > 1 ? "s" : ""}
-                  </span>
-                ) : null}
+      {/* to do */}
+      <section className="rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[var(--border)]">
+          <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-50">
+            <ListChecks className="h-5 w-5 text-brand-700" /> À faire
+          </h2>
+          <span className={cn("text-sm font-semibold", todo.length || setupLeft ? "text-amber-700" : "text-emerald-700")}>
+            {todo.length ? `${todo.length} point${todo.length > 1 ? "s" : ""}` : "Tout est à jour"}
+          </span>
+        </header>
+
+        {setupLeft > 0 && setup.nextStep ? (
+          <Link to="/ecole/configuration" className="flex items-center gap-4 border-b border-slate-100 bg-brand-50/60 px-4 py-3 hover:bg-brand-50 dark:border-[var(--border)] dark:bg-emerald-950/30">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-50">
+                Mise en route · {setupDone}/{setupTotal} étapes
+                <span className="font-normal text-slate-600 dark:text-slate-300"> · prochaine : {setup.nextStep.title}</span>
+              </p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white dark:bg-slate-800">
+                <div className="h-full rounded-full bg-brand-600" style={{ width: `${setup.progress?.percent ?? 0}%` }} />
               </div>
-              <ul className="space-y-2">
-                {data.presenceAlerts.map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex items-start justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5"
+            </div>
+            <span className="shrink-0 rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white">Continuer</span>
+          </Link>
+        ) : null}
+
+        {todo.length === 0 ? (
+          <p className="flex items-center gap-2 px-4 py-4 text-sm font-semibold text-emerald-700">
+            <Check className="h-4 w-4" /> Rien en attente : pas de devoir à confirmer, d’élève sans classe ni de message non lu.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100 dark:divide-[var(--border)]">
+            {todo.map((t) => (
+              <li key={t.key}>
+                <Link to={t.to} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-900/40">
+                  <span
+                    className={cn(
+                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-md",
+                      t.tone === "red" && "bg-rose-100 text-rose-700",
+                      t.tone === "amber" && "bg-amber-100 text-amber-800",
+                      t.tone === "sky" && "bg-sky-100 text-sky-800",
+                    )}
                   >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
-                        <PersonName name={p.studentName} />
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {[p.className, p.subjectName]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                    <Badge
-                      tone={
-                        p.status === "absent"
-                          ? "danger"
-                          : p.status === "late"
-                            ? "warning"
-                            : "info"
-                      }
-                    >
-                      {ATTENDANCE_LABELS[p.status]}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Panel>
-
-        <Panel
-          icon={FileText}
-          title="Devoirs"
-          subtitle="À confirmer et prochainement"
-          action={
-            <Link to="/devoirs-ecole" className="block">
-              <Button className="w-full">
-                Gérer les devoirs
-                {pendingExams > 0 ? (
-                  <Badge tone="warning">{pendingExams}</Badge>
-                ) : null}
-              </Button>
-            </Link>
-          }
-        >
-          {data.pendingExamList.length === 0 &&
-          data.upcomingExamList.length === 0 ? (
-            <PanelEmpty message="Aucun devoir en attente ni à venir." />
-          ) : (
-            <div className="space-y-3">
-              {data.pendingExamList.length > 0 ? (
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-amber-700">
-                    À confirmer
-                  </p>
-                  <ul className="space-y-2">
-                    {data.pendingExamList.map((e) => {
-                      const slot = formatExamSchedule(e);
-                      return (
-                        <li
-                          key={e.id}
-                          className="rounded-xl bg-amber-50/80 px-3 py-2.5"
-                        >
-                          <p className="truncate text-sm font-semibold text-slate-900">
-                            {e.title}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {[
-                              e.className,
-                              e.subjectName,
-                              e.due_date
-                                ? formatDateSafe(e.due_date, "d MMM", {
-                                    locale: fr,
-                                  })
-                                : null,
-                              slot,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-
-              {data.upcomingExamList.length > 0 ? (
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Confirmés à venir
-                  </p>
-                  <ul className="space-y-2">
-                    {data.upcomingExamList.map((e) => {
-                      const slot = formatExamSchedule(e);
-                      return (
-                        <li
-                          key={e.id}
-                          className="rounded-xl bg-sky-50/80 px-3 py-2.5 dark:bg-sky-950/30"
-                        >
-                          <p className="truncate text-sm font-semibold text-slate-900">
-                            {e.title}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {[
-                              e.className,
-                              e.subjectName,
-                              e.due_date
-                                ? formatDateSafe(e.due_date, "EEEE d MMMM", {
-                                    locale: fr,
-                                  })
-                                : null,
-                              slot,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          )}
-        </Panel>
+                    <t.icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-slate-900 dark:text-slate-50">{t.text}</span>
+                    {t.hint ? <span className="block truncate text-xs text-slate-500">{t.hint}</span> : null}
+                  </span>
+                  <span className="shrink-0 rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white">{t.action}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
-        <Panel
-          icon={GraduationCap}
-          title="Élèves sans classe"
-          subtitle="À affecter à une section"
-          action={
-            <Link to="/eleves" className="block">
-              <Button className="w-full">
-                <Users className="h-4 w-4" />
-                Gérer les élèves
-                {sansClasse > 0 ? (
-                  <Badge tone="warning">{sansClasse}</Badge>
-                ) : null}
-              </Button>
-            </Link>
-          }
-        >
-          {data.studentsWithoutClass.length === 0 ? (
-            <PanelEmpty message="Tous les élèves sont affectés à une classe." />
+      {/* today's roll calls and repeated absences */}
+      <PresenceToday schoolId={schoolId} onShowAbsences={(id) => navigate(`/presences-ecole?eleve=${id}&statut=absent`)} />
+
+      <section className="grid gap-4 lg:grid-cols-5">
+        {/* the week */}
+        <div className="rounded-md border border-slate-200 bg-white lg:col-span-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[var(--border)]">
+            <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-50">
+              <CalendarDays className="h-5 w-5 text-brand-700" /> Cette semaine
+            </h2>
+            <span className="text-xs text-slate-500">devoirs et compositions des 7 prochains jours</span>
+          </header>
+          {days.size === 0 ? (
+            <p className="px-4 py-4 text-sm text-slate-500">Aucun devoir ni composition prévu dans les 7 prochains jours.</p>
           ) : (
-            <ul className="space-y-2">
-              {data.studentsWithoutClass.map((s) => (
-                <li
-                  key={s.id}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/80 px-3 py-2.5"
-                >
-                  <p className="truncate text-sm font-semibold text-slate-900">
-                    <PersonName name={s.name} />
+            <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto dark:divide-[var(--border)]">
+              {[...days].map(([day, list]) => (
+                <div key={day} className="px-4 py-2.5">
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {day === today ? "Aujourd’hui" : formatDateSafe(day, "EEEE d MMMM", { locale: fr })}
+                    <span className="ml-1.5 font-normal normal-case">· {list.length}</span>
                   </p>
-                  <span className="shrink-0 text-xs font-medium text-amber-800">
-                    Sans classe
-                  </span>
+                  <ul className="space-y-1">
+                    {list.slice(0, 8).map((w) => (
+                      <li key={w.id} className="flex items-center gap-2 text-sm">
+                        <span className="w-11 shrink-0 tabular-nums text-slate-500">{w.start_time ? w.start_time.slice(0, 5) : "—"}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                          <span className="font-semibold text-slate-900 dark:text-slate-50">{w.classes?.name}</span>
+                          <span className="text-slate-600 dark:text-slate-300"> · {w.matieres?.name ?? w.title}</span>
+                        </span>
+                        {w.type === "composition" ? (
+                          <span className="shrink-0 rounded bg-violet-100 px-1.5 text-[11px] font-semibold text-violet-800">Composition</span>
+                        ) : !w.admin_confirmed ? (
+                          <Link to="/devoirs-ecole" className="shrink-0 rounded bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-900 hover:underline">
+                            À confirmer
+                          </Link>
+                        ) : null}
+                      </li>
+                    ))}
+                    {list.length > 8 ? <li className="text-xs text-slate-500">et {list.length - 8} autres</li> : null}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* messages */}
+        <div className="rounded-md border border-slate-200 bg-white lg:col-span-2 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[var(--border)]">
+            <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-50">
+              <MessageSquare className="h-5 w-5 text-brand-700" /> {unreadMsgs.length ? "Non lus" : "Messages récents"}
+            </h2>
+            <Link to="/messages" className="text-xs font-semibold text-brand-700 hover:underline">
+              Tout voir
+            </Link>
+          </header>
+          {shownMsgs.length === 0 ? (
+            <p className="px-4 py-4 text-sm text-slate-500">Aucun message.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 dark:divide-[var(--border)]">
+              {shownMsgs.map((m) => (
+                <li key={m.id}>
+                  <Link to={m.is_announcement ? "/annonces" : "/messages"} className="block px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-900/40">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
+                        {!m.read_at ? <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-brand-600 align-middle" /> : null}
+                        {m.is_announcement ? "Annonce" : m.sender ? fullName(m.sender.first_name, m.sender.last_name) : "Message"}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-slate-400">{relativeFr(m.created_at)}</span>
+                    </span>
+                    <span className="block truncate text-xs text-slate-600 dark:text-slate-300">{m.subject?.trim() || snippet(m.body, 70)}</span>
+                  </Link>
                 </li>
               ))}
-              {sansClasse > data.studentsWithoutClass.length ? (
-                <p className="text-xs text-slate-500">
-                  +{sansClasse - data.studentsWithoutClass.length} autre
-                  {sansClasse - data.studentsWithoutClass.length > 1
-                    ? "s"
-                    : ""}
-                </p>
-              ) : null}
             </ul>
           )}
-        </Panel>
-
-        <Panel
-          icon={Calendar}
-          title="Emplois du temps"
-          subtitle="Couverture des classes"
-          action={
-            <Link to="/emplois-du-temps" className="block">
-              <Button className="w-full">Voir les emplois du temps</Button>
-            </Link>
-          }
-        >
-          {data.classes === 0 ? (
-            <PanelEmpty message="Aucune classe à planifier." />
-          ) : (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-slate-50 px-3 py-3 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Avec emploi du temps
-                  </p>
-                  <p className="mt-1 text-xl font-bold text-brand-700">
-                    {data.classesWithEdt}
-                    <span className="text-sm font-medium text-slate-400">
-                      /{data.classes}
-                    </span>
-                  </p>
-                </div>
-                <div className="rounded-xl bg-slate-50 px-3 py-3 text-center">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Créneaux aujourd’hui
-                  </p>
-                  <p className="mt-1 text-xl font-bold text-sky-700">
-                    {data.todaySlotCount}
-                  </p>
-                </div>
-              </div>
-
-              {data.classesWithoutEdt.length > 0 ? (
-                <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-amber-700">
-                    Sans emploi du temps
-                  </p>
-                  <ul className="space-y-2">
-                    {data.classesWithoutEdt.map((c) => (
-                      <li
-                        key={c.id}
-                        className="rounded-xl bg-amber-50/80 px-3 py-2.5 text-sm font-semibold text-slate-900"
-                      >
-                        {c.name}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : (
-                <p className="text-sm text-emerald-700">
-                  Toutes les classes ont un emploi du temps.
-                </p>
-              )}
-            </div>
-          )}
-        </Panel>
+        </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-1">
-        <Panel
-          icon={Bell}
-          title="Annonces & messages"
-          subtitle="Communications de l’école"
-          action={
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Link to="/annonces" className="block">
-                <Button variant="outline" className="w-full">
-                  <Bell className="h-4 w-4" />
-                  Annonces
-                </Button>
-              </Link>
-              <Link to="/messages" className="block">
-                <Button className="w-full">
-                  <MessageSquare className="h-4 w-4" />
-                  Messages
-                  {unreadInbox.discussions > 0 ? (
-                    <Badge tone="danger">{unreadInbox.discussions}</Badge>
-                  ) : null}
-                </Button>
-              </Link>
-            </div>
-          }
-        >
-          {data.announcements.length === 0 &&
-          data.recentMessages.length === 0 ? (
-            <PanelEmpty message="Aucune communication récente." />
-          ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Annonces
-                </p>
-                {data.announcements.length === 0 ? (
-                  <p className="text-sm text-slate-500">Aucune annonce.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {data.announcements.map((m) => (
-                      <li
-                        key={m.id}
-                        className="rounded-xl bg-slate-50 px-3 py-2.5"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-semibold text-slate-900">
-                            {m.subject?.trim() || "Annonce"}
-                          </p>
-                          <span className="shrink-0 text-[11px] text-slate-400">
-                            {formatDateSafe(m.created_at, "d/MM/yyyy")}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                          {snippet(m.body, 100)}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  Messages récents
-                </p>
-                {data.recentMessages.length === 0 ? (
-                  <p className="text-sm text-slate-500">Aucun message.</p>
-                ) : (
-                  <ul className="space-y-2">
-                    {data.recentMessages.map((m) => {
-                      const sender = m.sender
-                        ? fullName(m.sender.first_name, m.sender.last_name)
-                        : "Expéditeur";
-                      const unread = !m.read_at;
-                      return (
-                        <li key={m.id}>
-                          <Link
-                            to="/messages"
-                            className={cn(
-                              "block rounded-xl px-3 py-2.5 transition hover:bg-brand-50/60",
-                              unread
-                                ? "bg-brand-50/40 ring-1 ring-brand-100"
-                                : "bg-slate-50",
-                            )}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <p className="text-sm font-semibold text-slate-900">
-                                {sender}
-                                {unread ? (
-                                  <span className="ml-2 inline-block h-2 w-2 rounded-full bg-brand-500 align-middle" />
-                                ) : null}
-                              </p>
-                              <span className="shrink-0 text-[11px] text-slate-400">
-                                {relativeFr(m.created_at)}
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-sm font-medium text-slate-700">
-                              {m.subject?.trim() || "Sans objet"}
-                            </p>
-                            <p className="mt-0.5 text-xs text-slate-500">
-                              {snippet(m.body)}
-                            </p>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            </div>
-          )}
-        </Panel>
+      {/* shortcuts */}
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          { to: "/annonces", icon: Megaphone, label: "Nouvelle annonce" },
+          { to: "/eleves", icon: UserPlus, label: "Inscrire un élève" },
+          { to: "/presences-ecole", icon: ClipboardCheck, label: "Présences" },
+          { to: "/suivi-notes", icon: ClipboardList, label: "Suivi des notes" },
+          { to: "/bulletins", icon: BookMarked, label: "Bulletins" },
+          { to: "/ecole/parametres", icon: Settings, label: "Paramètres" },
+        ].map((q) => (
+          <Link
+            key={q.to}
+            to={q.to}
+            className="group flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-800 hover:border-brand-300 hover:text-brand-800 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100"
+          >
+            <q.icon className="h-4 w-4 shrink-0 text-brand-700" />
+            <span className="min-w-0 flex-1 truncate">{q.label}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-brand-700" />
+          </Link>
+        ))}
       </section>
     </div>
   );
 }
 
-function BannerStat({ label, value, hint, to }: { label: string; value: string; hint: string; to: string }) {
+function BannerStat({ label, value, hint, to }: { label: string; value: number; hint: string; to: string }) {
   return (
-    <Link to={to} className="block rounded-md bg-white/10 p-3.5 ring-1 ring-white/15 transition hover:bg-white/15">
+    <Link to={to} className="block rounded-md bg-white/10 px-3 py-2.5 ring-1 ring-white/15 transition hover:bg-white/15">
       <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-white/70">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums text-white lg:text-[1.75rem]">{value}</p>
-      <p className="mt-0.5 truncate text-xs text-white/80">{hint}</p>
+      <p className="mt-0.5 text-2xl font-bold tabular-nums text-white">{value}</p>
+      <p className="truncate text-xs text-white/75">{hint}</p>
     </Link>
   );
 }
