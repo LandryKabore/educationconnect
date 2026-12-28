@@ -193,7 +193,12 @@ export default function ProgrammeGrid() {
     setDraft(next);
   };
 
-  const emptyWithModel = cols.filter((c) => c.grid && rows.every((r) => !valueOf(c.id, r.id).trim()));
+  // a class with no subject at all: shown in amber, with a way to reach it
+  const isEmpty = (c: ClassCol) => rows.every((r) => !valueOf(c.id, r.id).trim());
+  const emptyCols = cols.filter(isEmpty);
+  const emptyWithModel = emptyCols.filter((c) => c.grid);
+  const goTo = (classId: string) =>
+    scroller.current?.querySelector<HTMLElement>(`[data-col="${classId}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   const noModel = cols.filter((c) => !c.grid);
 
   const copyColumn = () => {
@@ -333,7 +338,9 @@ export default function ProgrammeGrid() {
             {emptyWithModel.length > 0 ? (
               <Button type="button" onClick={() => applyModel(emptyWithModel)}>
                 <Wand2 className="h-4 w-4" />
-                Remplir les {emptyWithModel.length} classe{emptyWithModel.length > 1 ? "s" : ""} vide{emptyWithModel.length > 1 ? "s" : ""} avec leur programme habituel
+                {emptyWithModel.length > 1
+                  ? `Remplir les ${emptyWithModel.length} classes vides avec leur programme habituel`
+                  : `Remplir ${emptyWithModel[0].name} avec son programme habituel`}
               </Button>
             ) : null}
             <p className="flex items-start gap-1.5 text-xs text-slate-500">
@@ -341,6 +348,21 @@ export default function ProgrammeGrid() {
               Les programmes habituels utilisent des coefficients courants : vérifiez-les avec la grille officielle et changez une case si besoin.
             </p>
           </div>
+          {emptyCols.length > 0 ? (
+            <div className="mb-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+              <span className="font-semibold">
+                {emptyCols.length > 1 ? `${emptyCols.length} classes n’ont aucune matière` : "1 classe n’a aucune matière"}
+              </span>{" "}
+              : elles ne peuvent pas avoir de notes ni de bulletin. Touchez-en une pour la voir dans la grille :
+              <span className="mt-1.5 flex flex-wrap gap-1.5">
+                {emptyCols.map((c) => (
+                  <button key={c.id} type="button" onClick={() => goTo(c.id)} className="rounded border border-amber-400 bg-white px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:bg-transparent dark:text-amber-100">
+                    {c.name}
+                  </button>
+                ))}
+              </span>
+            </div>
+          ) : null}
           {noModel.length > 0 ? (
             <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
               Pas de programme habituel pour {noModel.map((c) => c.name).join(", ")} : remplissez {noModel.length > 1 ? "ces classes" : "cette classe"} à la main, ou copiez une autre classe.
@@ -404,10 +426,11 @@ export default function ProgrammeGrid() {
                 <tr>
                   <th className="sticky left-0 z-10 border-b border-r border-slate-200 bg-white px-3 py-2 text-left text-xs font-semibold text-slate-600 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-300">Matière</th>
                   {cols.map((c) => (
-                    <th key={c.id} data-col className="min-w-24 border-b border-r border-slate-200 px-2 py-2 align-top dark:border-[var(--border)]">
+                    <th key={c.id} data-col={c.id} className={cn("min-w-24 border-b border-r border-slate-200 px-2 py-2 align-top dark:border-[var(--border)]", isEmpty(c) && "bg-amber-50 dark:bg-amber-950/30")}>
                       <Link to={`/classes/${c.id}?tab=programme`} className="block truncate text-center text-sm font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">
                         {c.name}
                       </Link>
+                      {isEmpty(c) ? <span className="mx-auto mt-1 block w-fit rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Aucune matière</span> : null}
                       <span className="mt-1 flex justify-center gap-1">
                         <button
                           type="button"
@@ -448,12 +471,14 @@ export default function ProgrammeGrid() {
                       const changed = isChanged(c.id, r.id);
                       const bad = v.trim() !== "" && !(parseCoef(v) > 0 && parseCoef(v) <= 20);
                       return (
-                        <td key={c.id} className="border-b border-r border-slate-100 p-0.5 text-center dark:border-[var(--border)]">
+                        <td key={c.id} className={cn("border-b border-r border-slate-100 p-0.5 text-center dark:border-[var(--border)]", isEmpty(c) && "bg-amber-50/70 dark:bg-amber-950/20")}>
                           <input
                             value={v}
                             onChange={(e) => setCell(c.id, r.id, e.target.value)}
                             inputMode="decimal"
                             aria-label={`Coefficient de ${r.name} en ${c.name}`}
+                            placeholder="—"
+                            title={v ? undefined : `${r.name} n’est pas enseignée en ${c.name} : tapez un coefficient pour l’ajouter`}
                             className={cn(
                               "h-8 w-16 rounded border text-center text-sm tabular-nums outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600",
                               bad
@@ -462,7 +487,7 @@ export default function ProgrammeGrid() {
                                   ? "border-amber-400 bg-amber-50 font-semibold text-amber-950"
                                   : v
                                     ? "border-transparent bg-brand-50 font-semibold text-brand-900 dark:bg-emerald-950/40 dark:text-brand-100"
-                                    : "border-transparent bg-transparent text-slate-400 hover:border-slate-200 dark:hover:border-[var(--border)]",
+                                    : "border-transparent bg-transparent text-slate-400 placeholder:text-slate-300 hover:border-slate-200 focus:placeholder:text-transparent dark:placeholder:text-slate-600 dark:hover:border-[var(--border)]",
                             )}
                           />
                         </td>
