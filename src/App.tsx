@@ -17,7 +17,7 @@ import Profil from "@/pages/Profil";
 import Telecharger from "@/pages/Telecharger";
 import EcolesList from "@/pages/admin/EcolesList";
 import EcoleDetail from "@/pages/admin/EcoleDetail";
-import AdminDashboard from "@/pages/admin/AdminDashboard";
+import AdminToday from "@/pages/admin/AdminToday";
 import AdminUsers from "@/pages/admin/AdminUsers";
 import AdminInvites from "@/pages/admin/AdminInvites";
 import AdminSettings from "@/pages/admin/AdminSettings";
@@ -155,7 +155,7 @@ function AppRoutes() {
           path="/admin"
           element={
             <RequireAuth roles={["super_admin"]}>
-              <AdminDashboard />
+              <AdminToday />
             </RequireAuth>
           }
         />
