@@ -28,6 +28,7 @@ import { PersonName } from "@/components/PersonName";
 import { StudentSearchPicker } from "@/components/StudentSearchPicker";
 import { Badge, Button, Card, EmptyState, Input, Label, Select } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
+import { PresenceToday } from "@/components/ecole/PresenceToday";
 
 type PresenceRow = {
   id: string;
@@ -372,6 +373,18 @@ export default function PresencesEcole() {
       />
       <SectionTabs group="vie" />
       {readOnly ? <ReadOnlyBanner module="presences" /> : null}
+      {schoolId ? (
+        <PresenceToday
+          schoolId={schoolId}
+          onShowAbsences={(id) => {
+            onFilter(setStudentId)(id);
+            setStatus("absent");
+            setFrom(format(subDays(new Date(), 29), "yyyy-MM-dd"));
+            setTo(today);
+            document.getElementById("pe-from")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+      ) : null}
 
       <Card className="mb-4">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">

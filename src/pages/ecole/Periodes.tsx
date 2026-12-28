@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -176,6 +177,9 @@ export default function Periodes() {
         }
       />
       <SectionTabs group="calendrier" />
+      <p className="mb-4 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-100">
+        Avant de clôturer un Trimestre, vérifiez que toutes les notes sont saisies. <Link to="/suivi-notes" className="font-semibold underline">Voir le suivi des notes</Link>
+      </p>
 
       {yearsLoading ? (
         <p className="text-slate-500">Chargement…</p>

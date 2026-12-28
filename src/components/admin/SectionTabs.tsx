@@ -52,6 +52,7 @@ const GROUPS = {
       ["/devoirs-ecole", "Examens"],
       ["/compositions-ecole", "Compositions"],
       ["/saisie-enseignant", "Saisie enseignant"],
+      ["/suivi-notes", "Suivi des notes"],
       ["/bulletins", "Bulletins"],
       ["/statistiques", "Statistiques"],
     ],
