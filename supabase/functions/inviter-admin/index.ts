@@ -268,6 +268,33 @@ Deno.serve(async (req) => {
         `.\n\nVous avez déjà un compte : connectez-vous à EduFaso avec votre mot de passe habituel, l’invitation vous attend. ` +
         `Ou ouvrez ce lien et appuyez sur « Accepter » :\n${inviteUrl}\n\n` +
         `Ce lien expire dans 7 jours.\n\n— L'équipe EduFaso`;
+      // E-mail it too. Supabase only sends its « invite » e-mail to new addresses, so an existing account gets the
+      // sign-in-link e-mail (« Magic link » template, unused otherwise): its button signs them in and opens
+      // the invite page. The template reads these invite_* fields to word it as an invitation.
+      let emailSentExisting = false;
+      let emailErrorExisting: string | null = null;
+      try {
+        const { data: current } = await admin.auth.admin.getUserById(existingAccount.userId);
+        await admin.auth.admin.updateUserById(existingAccount.userId, {
+          user_metadata: {
+            ...(current?.user?.user_metadata ?? {}),
+            invite_link: inviteUrl,
+            invite_role_label: roleLabel,
+            invite_school_name: resolvedSchoolId ? schoolName : "",
+            invite_first_name: firstName,
+          },
+        });
+        const mailer = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+        const { error: otpErr } = await mailer.auth.signInWithOtp({
+          email,
+          options: { shouldCreateUser: false, emailRedirectTo: inviteUrl },
+        });
+        if (otpErr) emailErrorExisting = otpErr.message;
+        else emailSentExisting = true;
+      } catch (e) {
+        emailErrorExisting = e instanceof Error ? e.message : "E-mail non envoyé";
+      }
+
       await admin.rpc("ef_push_enqueue", {
         p_user: existingAccount.userId,
         p_kind: "invitation",
@@ -284,11 +311,12 @@ Deno.serve(async (req) => {
           inviteUrl,
           emailMessage,
           schoolName,
-          emailSent: false,
-          emailError: null,
+          emailSent: emailSentExisting,
+          emailError: emailErrorExisting,
           existingAccount: { roles: existingAccount.roles },
-          message:
-            "Cette personne a déjà un compte EduFaso : l’invitation l’attend dans son application (et en notification sur iPhone). Vous pouvez aussi lui envoyer le lien.",
+          message: emailSentExisting
+            ? "Cette personne a déjà un compte EduFaso : invitation envoyée par e-mail, et visible dans son application."
+            : "Cette personne a déjà un compte EduFaso : l’e-mail n’a pas pu partir, l’invitation l’attend dans son application. Vous pouvez aussi lui envoyer le lien.",
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );

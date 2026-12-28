@@ -96,7 +96,7 @@ export default function AdminSuperAdmins() {
       setEmailMessage(res.emailMessage ?? null);
       toast.success(
         res.existingAccount
-          ? "Invitation créée : cette personne la verra dans son application EduFaso"
+          ? (res.emailSent ? "Compte existant : invitation envoyée par e-mail et dans son application" : "Compte existant : e-mail non envoyé, l’invitation est dans son application — copiez le message")
           : res.emailSent
           ? "Invitation envoyée par e-mail"
           : "Invitation créée — copiez le message",
