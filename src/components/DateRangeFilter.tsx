@@ -36,7 +36,7 @@ export function inDateRange(range: DateRange, start: string | null | undefined, 
   return true;
 }
 
-/** « Dates : Toutes · Cette semaine · Ce mois · Choisir… » with Du / Au when choosing. */
+/** « Dates : [Toutes les dates ▾] », with Du / Au for « Entre deux dates… ». */
 export function DateRangeFilter({ value, onChange }: { value: DateRange; onChange: (r: DateRange) => void }) {
   const [preset, setPreset] = useState<Preset>(value.from || value.to ? "custom" : "all");
   // cleared from outside (« Effacer les filtres »): back to « Toutes »
@@ -47,30 +47,26 @@ export function DateRangeFilter({ value, onChange }: { value: DateRange; onChang
     setPreset(p);
     if (p !== "custom") onChange(presetRange(p));
   };
-  const btn = (p: Preset, label: string) => (
-    <button
-      key={p}
-      type="button"
-      onClick={() => pick(p)}
-      className={cn(
-        "rounded px-2.5 py-1 text-xs font-medium transition",
-        preset === p ? "bg-brand-700 text-white" : "bg-white text-slate-600 hover:text-brand-800 dark:bg-[var(--surface)] dark:text-slate-300",
-      )}
-    >
-      {label}
-    </button>
-  );
   const input =
     "h-8 rounded border border-slate-200 bg-white px-2 text-sm text-slate-800 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100";
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <span className="mr-1 text-xs font-semibold text-slate-500">Dates</span>
-      {btn("all", "Toutes")}
-      {btn("week", "Cette semaine")}
-      {btn("month", "Ce mois")}
-      {btn("custom", "Choisir…")}
+    <div className="flex flex-wrap items-center gap-1.5">
+      {/* a dropdown like its neighbours (Matière, Enseignant), not a second row of buttons */}
+      <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+        Dates
+        <select
+          value={preset}
+          onChange={(e) => pick(e.target.value as Preset)}
+          className={cn(input, "font-normal")}
+        >
+          <option value="all">Toutes les dates</option>
+          <option value="week">Cette semaine</option>
+          <option value="month">Ce mois-ci</option>
+          <option value="custom">Entre deux dates…</option>
+        </select>
+      </label>
       {preset === "custom" ? (
-        <span className="ml-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+        <span className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           du
           <input type="date" value={value.from} max={value.to || undefined} onChange={(e) => onChange({ ...value, from: e.target.value })} className={input} aria-label="Du" />
           au

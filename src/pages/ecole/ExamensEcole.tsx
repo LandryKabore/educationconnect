@@ -604,22 +604,21 @@ export default function ExamensEcole() {
         <div className="-mt-2 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 dark:border-[var(--border)] dark:bg-slate-900/40">
           <DateRangeFilter value={dates} onChange={setDates} />
           {subOptions.periods.length > 1 ? (
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="mr-1 text-xs font-semibold text-slate-500">Trimestre</span>
-              {["", ...subOptions.periods].map((p) => (
-                <button
-                  key={p || "_all"}
-                  type="button"
-                  onClick={() => setPeriodF(p)}
-                  className={cn(
-                    "rounded px-2.5 py-1 text-xs font-medium transition",
-                    periodF === p ? "bg-brand-700 text-white" : "bg-white text-slate-600 hover:text-brand-800 dark:bg-[var(--surface)] dark:text-slate-300",
-                  )}
-                >
-                  {p || "Tous"}
-                </button>
-              ))}
-            </div>
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+              Trimestre
+              <select
+                value={periodF}
+                onChange={(e) => setPeriodF(e.target.value)}
+                className="h-8 rounded border border-slate-200 bg-white px-2 text-sm font-normal text-slate-800 dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100"
+              >
+                <option value="">Tous</option>
+                {subOptions.periods.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </label>
           ) : null}
           <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
             Matière
