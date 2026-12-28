@@ -85,7 +85,7 @@ export default function PresencesEcole() {
     readIsoDate(searchParams.get("du"), format(subDays(new Date(), 29), "yyyy-MM-dd")),
   );
   const [to, setTo] = useState(() => readIsoDate(searchParams.get("au"), today));
-  const [classId, setClassId] = useState("");
+  const [classId, setClassId] = useState(() => searchParams.get("classe") ?? "");
   const [subjectId, setSubjectId] = useState("");
   const [studentId, setStudentId] = useState(() => searchParams.get("eleve") ?? "");
   const [status, setStatus] = useState<StatusFilter>(() => readStatus(searchParams.get("statut")));

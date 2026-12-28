@@ -329,7 +329,7 @@ export default function EcoleOverview() {
     // squarer corners on this page only
     <div className="space-y-6 [&_.rounded-2xl]:rounded-lg [&_.rounded-3xl]:rounded-lg [&_.rounded-xl]:rounded-md">
       {/* Banner: same teal gradient and effects as the other portals */}
-      <section className="relative overflow-hidden rounded-lg bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 text-white shadow-lg shadow-brand-900/25">
+      <section className="relative overflow-hidden rounded-lg bg-gradient-to-br from-slate-950 via-emerald-950 to-brand-900 text-white shadow-lg shadow-slate-900/30">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/[0.06]" />
         <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/[0.04]" />
         <div className="relative grid gap-6 p-6 lg:grid-cols-12 lg:items-center lg:gap-8 lg:p-8">

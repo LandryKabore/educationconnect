@@ -692,6 +692,7 @@ export function AppShell() {
         }
         roleLabel={role ? ROLE_LABELS[role] : ""}
         platform={role === "super_admin" && !supportSchoolId}
+        dark={role === "super_admin" || role === "school_admin"}
         onChildPage={openChildPage}
         groups={[...visibleRoleGroups, ACCOUNT_GROUP]}
         showDownload={!isDesktopApp()}
@@ -830,6 +831,7 @@ function StudentSidebar({
   onSearch,
   roleLabel,
   platform,
+  dark,
   onChildPage,
   groups,
   showDownload,
@@ -846,8 +848,10 @@ function StudentSidebar({
   /** admins: opens the school search (Ctrl K) */
   onSearch?: () => void;
   roleLabel: string;
-  /** super admin on the platform (not in Mode support): a darker card, so this space never looks like a school's */
+  /** super admin on the platform (not in Mode support): « Super administration » on the card */
   platform?: boolean;
+  /** administration spaces (platform and school): the darker green card */
+  dark?: boolean;
   /** parent items that first ask which child (see openChildPage) */
   onChildPage: (item: NavItem) => void;
   groups: NavGroup[];
@@ -899,7 +903,7 @@ function StudentSidebar({
         onClick={onClose}
         className={cn(
           "relative mx-3 mt-2 block shrink-0 overflow-hidden rounded-lg bg-gradient-to-br text-white shadow-md transition hover:shadow-lg",
-          platform
+          dark
             ? "from-slate-950 via-emerald-950 to-brand-900 shadow-slate-900/30"
             : "from-brand-800 via-brand-700 to-brand-600 shadow-brand-900/20",
         )}
