@@ -63,7 +63,7 @@ export function buildAttendancePeriods(
   const out: AttendancePeriod[] = [
     {
       key: "month",
-      label: "Ce mois",
+      label: "Ce mois-ci",
       from: iso(startOfMonth(today)),
       to: iso(endOfMonth(today)),
     },
@@ -75,8 +75,8 @@ export function buildAttendancePeriods(
       ranges.find((r) => t >= r.from && t <= r.to) ??
       (t < ranges[0].from ? ranges[0] : ranges[2]);
     out.push({ key: "trimester", label: current.label, from: current.from, to: current.to });
-    out.push({ key: "year", label: "Année", from: year.start_date, to: year.end_date });
+    out.push({ key: "year", label: "Toute l’année", from: year.start_date, to: year.end_date });
   }
-  out.push({ key: "all", label: "Tout", from: null, to: null });
+  out.push({ key: "all", label: "Depuis le début", from: null, to: null });
   return out;
 }
