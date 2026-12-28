@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fr } from "date-fns/locale";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
+import { CopyCompositionModal } from "@/components/ecole/CopyCompositionModal";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { DateRangeFilter, inDateRange, type DateRange } from "@/components/DateRangeFilter";
@@ -85,6 +86,7 @@ export default function CompositionsEcole() {
   const [formClassId, setFormClassId] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<SessionRow | null>(null);
+  const [copyFrom, setCopyFrom] = useState<SessionRow | null>(null);
 
   const { data: classes = [] } = useQuery({
     queryKey: ["classes", schoolId],
@@ -339,6 +341,20 @@ export default function CompositionsEcole() {
 
   return (
     <div>
+      {copyFrom && user ? (
+        <CopyCompositionModal
+          session={copyFrom}
+          sourceName={copyFrom.classes?.name ?? classNameById.get(copyFrom.class_section_id) ?? "Classe"}
+          classes={classes.map((c) => ({ id: c.id, name: c.name, grade_level: c.grade_level }))}
+          assignments={assignments}
+          userId={user.id}
+          onClose={() => setCopyFrom(null)}
+          onDone={() => {
+            setCopyFrom(null);
+            invalidate();
+          }}
+        />
+      ) : null}
       <ConfirmPasswordDialog
         open={!!pendingDelete}
         title={
@@ -488,6 +504,17 @@ export default function CompositionsEcole() {
                           </span>
                           <span className={cn("ml-auto shrink-0 rounded px-2 py-0.5 text-xs font-semibold", STATUS_STYLE[st])}>{STATUS_LABEL[st]}</span>
                         </button>
+                        {readOnly ? null : (
+                          <button
+                            type="button"
+                            onClick={() => setCopyFrom(x)}
+                            className="shrink-0 rounded p-1.5 text-slate-400 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-emerald-950/40"
+                            aria-label={`Copier la composition de ${x.classes?.name ?? "cette classe"} vers d’autres classes`}
+                            title="Copier vers d’autres classes"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </button>
+                        )}
                         {readOnly ? null : (
                           <button
                             type="button"
