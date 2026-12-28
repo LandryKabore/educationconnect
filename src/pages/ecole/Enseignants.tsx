@@ -1011,6 +1011,7 @@ export default function Enseignants() {
                   onToggle={selection.toggle}
                   onTogglePage={selection.setMany}
                   rowLabel={(t) => `Sélectionner ${fullName(t.first_name, t.last_name)}`}
+                  onRowClick={(t) => personPanel.open(t.id)}
                   dimmed={isFetching}
                   detail={assignmentsDetail}
                 />

@@ -38,6 +38,16 @@ function RowCheckbox({
   );
 }
 
+/** A click on the row itself, not on one of its controls (checkbox, button, link, menu). */
+function rowClick<T>(row: T, onRowClick?: (row: T) => void) {
+  if (!onRowClick) return undefined;
+  return (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button, a, input, select, textarea, label, [role='menu'], [role='menuitem'], [role='dialog']")) return;
+    onRowClick(row);
+  };
+}
+
 /**
  * Dense table (md and wider) that becomes a list of two-line cards on a phone.
  * Selection is optional: pass `selectedIds`, `onToggle` and `onTogglePage`.
@@ -52,6 +62,7 @@ export function DataTable<T extends { id: string }>({
   rowLabel,
   dimmed = false,
   detail,
+  onRowClick,
 }: {
   rows: T[];
   columns: DataTableColumn<T>[];
@@ -66,6 +77,8 @@ export function DataTable<T extends { id: string }>({
   dimmed?: boolean;
   /** Optional full-width panel under a row (return null when the row is closed). */
   detail?: (row: T) => React.ReactNode;
+  /** Open something when the row itself is clicked (its controls keep their own action). */
+  onRowClick?: (row: T) => void;
 }) {
   const selectable = !!selectedIds && !!onToggle && !!onTogglePage;
   const selectedOnPage = selectable
@@ -110,8 +123,10 @@ export function DataTable<T extends { id: string }>({
               return (
                 <Fragment key={row.id}>
                 <tr
+                  onClick={rowClick(row, onRowClick)}
                   className={cn(
                     "border-b border-slate-100 align-top last:border-0 dark:border-slate-700",
+                    onRowClick && "cursor-pointer",
                     checked
                       ? "bg-brand-50/60 dark:bg-brand-900/25"
                       : "hover:bg-slate-50/70 dark:hover:bg-[var(--surface-2)]",
@@ -173,8 +188,10 @@ export function DataTable<T extends { id: string }>({
           return (
             <li
               key={row.id}
+              onClick={rowClick(row, onRowClick)}
               className={cn(
                 "flex items-start gap-3 px-4 py-3",
+                onRowClick && "cursor-pointer active:bg-slate-50 dark:active:bg-[var(--surface-2)]",
                 checked && "bg-brand-50/60 dark:bg-brand-900/25",
               )}
             >

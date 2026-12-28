@@ -537,6 +537,7 @@ export default function Parents() {
                   onToggle={selection.toggle}
                   onTogglePage={selection.setMany}
                   rowLabel={(p) => `Sélectionner ${fullName(p.first_name, p.last_name)}`}
+                  onRowClick={(p) => personPanel.open(p.id)}
                   dimmed={isFetching}
                 />
               </div>

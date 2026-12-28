@@ -1,3 +1,4 @@
+import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
 import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
@@ -129,6 +130,7 @@ function accountStatus(s: StudentRow, cred: StudentCredential) {
 }
 
 export default function Eleves() {
+  const personPanel = useSchoolPersonPanel();
   const { schoolId } = useAuth();
   const qc = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -1495,6 +1497,7 @@ export default function Eleves() {
                   onToggle={selection.toggle}
                   onTogglePage={selection.setMany}
                   rowLabel={(s) => `Sélectionner ${fullName(s.first_name, s.last_name)}`}
+                  onRowClick={(s) => personPanel.open(s.id)}
                   dimmed={studentsFetching}
                 />
               </div>
