@@ -2,7 +2,7 @@ import { ClassAttendanceTab, ClassNotesTab, ClassTimetableTab } from "@/componen
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ClipboardList, Search, Users } from "lucide-react";
+import { ArrowRightLeft, BookOpen, ClipboardList, FileSpreadsheet, Search, UserPlus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -12,6 +12,7 @@ import { PersonName } from "@/components/PersonName";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
 import { BackLink, Button, Card, EmptyState, Input } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
+import { Modal } from "@/components/Modal";
 
 type Tab = "overview" | "programme" | "edt" | "presences" | "notes";
 
@@ -45,6 +46,7 @@ export default function ClassDetail() {
   const { role, schoolId, user } = useAuth();
   const qc = useQueryClient();
   const isAdmin = role === "school_admin";
+  const [adding, setAdding] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<ProgrammeRow | null>(null);
 
   const tabParam = searchParams.get("tab");
@@ -301,6 +303,10 @@ export default function ClassDetail() {
         actions={
           isAdmin ? (
             <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" onClick={() => setAdding(true)}>
+                <UserPlus className="h-4 w-4" />
+                Ajouter des élèves à cette classe
+              </Button>
               <Link to={`/classes/${id}/presences`}>
                 <Button type="button" size="sm">
                   <Users className="h-4 w-4" />
@@ -347,6 +353,46 @@ export default function ClassDetail() {
             </button>
           ))}
         </div>
+      ) : null}
+
+      {isAdmin && id ? (
+        <Modal open={adding} onClose={() => setAdding(false)} title={`Ajouter des élèves en ${cls.name}`}>
+          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">Comment voulez-vous les ajouter ?</p>
+          <div className="space-y-2">
+            {[
+              {
+                to: `/eleves?ajouter=nouveau&pour=${id}&classe=${id}`,
+                icon: UserPlus,
+                title: "Inscrire un nouvel élève",
+                hint: `Son compte est créé directement en ${cls.name}.`,
+              },
+              {
+                to: `/eleves?ajouter=import&pour=${id}&classe=${id}`,
+                icon: FileSpreadsheet,
+                title: "Importer une liste (Excel ou CSV)",
+                hint: `Toute la liste va en ${cls.name}, sauf si le fichier a une colonne « classe ».`,
+              },
+              {
+                to: `/eleves?ajouter=deplacer&pour=${id}&classe=__none__`,
+                icon: ArrowRightLeft,
+                title: "Mettre des élèves déjà inscrits",
+                hint: "Élèves sans classe ou d’une autre classe : cochez-les, la classe est déjà choisie.",
+              },
+            ].map((o) => (
+              <Link
+                key={o.title}
+                to={o.to}
+                className="flex items-start gap-3 rounded-md border border-slate-200 px-4 py-3 hover:border-brand-300 hover:bg-brand-50/50 dark:border-[var(--border)]"
+              >
+                <o.icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-700" />
+                <span>
+                  <span className="block font-semibold text-slate-900 dark:text-slate-50">{o.title}</span>
+                  <span className="block text-sm text-slate-500">{o.hint}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Modal>
       ) : null}
 
       {isAdmin && id && tab === "edt" ? <ClassTimetableTab classId={id} /> : null}
@@ -562,7 +608,15 @@ export default function ClassDetail() {
               </label>
             </div>
             {roster.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-slate-500">Aucun élève dans cette classe.</p>
+              <div className="px-5 py-6 text-sm text-slate-500">
+                <p>Aucun élève dans cette classe.</p>
+                {isAdmin ? (
+                  <Button type="button" size="sm" className="mt-3" onClick={() => setAdding(true)}>
+                    <UserPlus className="h-4 w-4" />
+                    Ajouter des élèves à cette classe
+                  </Button>
+                ) : null}
+              </div>
             ) : (
               <ol className="grid min-h-0 flex-1 content-start overflow-y-auto sm:grid-cols-2">
                 {sortedRoster

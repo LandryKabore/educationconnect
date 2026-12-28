@@ -52,6 +52,8 @@ export interface SetupCounts {
   teachers: number;
   students: number;
   classesWithoutStudents: number;
+  /** this year's classes with no active student (names shown in the setup step and on Élèves) */
+  emptyClasses?: { id: string; name: string }[];
   studentsWithoutClass: number;
   parents: number;
   classesWithoutTimetable: number;
@@ -107,7 +109,10 @@ export function setupStepDetail(id: SetupStepId, c: SetupCounts): string | null 
       if (!c.students) return "Aucun élève inscrit";
       const parts = [
         c.studentsWithoutClass ? n(c.studentsWithoutClass, "élève sans classe", "élèves sans classe") : null,
-        c.classesWithoutStudents ? n(c.classesWithoutStudents, "classe sans élève", "classes sans élève") : null,
+        c.classesWithoutStudents
+          ? n(c.classesWithoutStudents, "classe sans élève", "classes sans élève") +
+            (c.emptyClasses?.length && c.emptyClasses.length <= 3 ? ` (${c.emptyClasses.map((x) => x.name).join(", ")})` : "")
+          : null,
       ].filter(Boolean);
       return parts.length ? parts.join(" · ") : `${n(c.students, "élève", "élèves")}, tous dans une classe`;
     }
