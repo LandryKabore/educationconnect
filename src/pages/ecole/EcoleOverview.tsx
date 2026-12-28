@@ -113,17 +113,21 @@ export default function EcoleOverview() {
           .limit(6),
       ]);
       const year = yearRes.data as { id: string; label: string } | null;
-      const { count: classes } = year
-        ? await supabase.from("classes").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("academic_year_id", year.id)
-        : { count: 0 };
+      // this year's classes, each with its number of timetable slots (counted by the database)
+      const { data: classRows } = year
+        ? await supabase.from("classes").select("id, creneaux_edt(count)").eq("school_id", sid).eq("academic_year_id", year.id)
+        : { data: [] };
+      const yearClasses = (classRows ?? []) as unknown as { id: string; creneaux_edt: { count: number }[] }[];
+      const classes = yearClasses.length;
+      const classesWithoutEdt = yearClasses.filter((c) => !(c.creneaux_edt?.[0]?.count ?? 0)).length;
       return {
         students: students.count ?? 0,
         teachers: teachers.count ?? 0,
-        classes: classes ?? 0,
+        classes,
         yearLabel: year?.label ?? null,
         absent: stats.absent,
         late: stats.late,
-        classesWithoutEdt: stats.classesWithoutEdt.length,
+        classesWithoutEdt,
         week: (week.data ?? []) as unknown as WeekItem[],
         messages: (msgs.data ?? []) as unknown as Msg[],
       };
