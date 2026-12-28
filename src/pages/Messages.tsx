@@ -188,6 +188,8 @@ export default function Messages({
   const [announceRoles, setAnnounceRoles] = useState<Set<ContactRole>>(
     () => new Set(["student"]),
   );
+  /** class names the announcement is for; empty = the whole school */
+  const [announceClasses, setAnnounceClasses] = useState<Set<string>>(() => new Set());
   const [announceSubject, setAnnounceSubject] = useState("");
   const [announceBody, setAnnounceBody] = useState("");
   const [announceNoReplies, setAnnounceNoReplies] = useState(true);
@@ -644,10 +646,64 @@ export default function Messages({
     return ANNOUNCE_ROLE_OPTIONS.filter((o) => present.has(o.value));
   }, [contacts]);
 
+  // Administration: an announcement can be for some classes only (parents and students of
+  // those classes, teachers who teach there). Classes of parents and teachers, read once.
+  const schoolSide = role === "school_admin" || role === "super_admin";
+  const { data: classLinks } = useQuery({
+    queryKey: ["announce-class-links", schoolId],
+    enabled: !!schoolId && schoolSide,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const page = async <T,>(build: (f: number, t: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>) => {
+        const out: T[] = [];
+        for (let f = 0; ; f += 1000) {
+          const { data, error } = await build(f, f + 999);
+          if (error) throw error;
+          out.push(...((data ?? []) as T[]));
+          if (!data || data.length < 1000) return out;
+        }
+      };
+      const [links, teach] = await Promise.all([
+        page<{ parent_id: string; student_id: string }>((f, t) =>
+          supabase.from("liens_parent_eleve").select("parent_id, student_id").order("parent_id").order("student_id").range(f, t),
+        ),
+        page<{ teacher_id: string; classes: { name: string } | null }>((f, t) =>
+          supabase.from("affectations_enseignement").select("teacher_id, classes!inner(name, school_id)").eq("classes.school_id", schoolId!).order("id").range(f, t),
+        ),
+      ]);
+      return { links, teach };
+    },
+  });
+  const classesOf = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    const add = (id: string, name: string | null | undefined) => {
+      if (!name) return;
+      m.set(id, (m.get(id) ?? new Set()).add(name));
+    };
+    const studentClass = new Map(contacts.filter((c) => c.role === "student").map((c) => [c.id, c.class_name]));
+    for (const c of contacts) if (c.role === "student") add(c.id, c.class_name);
+    for (const l of classLinks?.links ?? []) add(l.parent_id, studentClass.get(l.student_id));
+    for (const a of classLinks?.teach ?? []) add(a.teacher_id, a.classes?.name);
+    return m;
+  }, [contacts, classLinks]);
+  const announceClassOptions = useMemo(
+    () =>
+      [...new Set(contacts.filter((c) => c.role === "student" && c.class_name).map((c) => c.class_name!))].sort((a, b) =>
+        a.localeCompare(b, "fr", { numeric: true }),
+      ),
+    [contacts],
+  );
+
   const announceRecipients = useMemo(() => {
     if (announceRoles.size === 0) return [];
-    return contacts.filter((c) => announceRoles.has(c.role));
-  }, [contacts, announceRoles]);
+    const byRole = contacts.filter((c) => announceRoles.has(c.role));
+    if (!schoolSide || announceClasses.size === 0) return byRole;
+    return byRole.filter((c) => {
+      // people tied to no class (other administrators) are not concerned by a class announcement
+      const cls = classesOf.get(c.id);
+      return !!cls && [...cls].some((n) => announceClasses.has(n));
+    });
+  }, [contacts, announceRoles, announceClasses, classesOf, schoolSide]);
 
   const announceCountByRole = useMemo(() => {
     const counts: Partial<Record<ContactRole, number>> = {};
@@ -1066,6 +1122,7 @@ export default function Messages({
       toast.success(`Annonce envoyée à ${sentCount} personne(s)`);
     }
     setAnnounceSubject("");
+    setAnnounceClasses(new Set());
     setAnnounceBody("");
     setAnnounceNoReplies(true);
     setTab(isAnnoncesView ? "announcements" : "discussions");
@@ -1402,6 +1459,54 @@ export default function Messages({
             </p>
           ) : null}
         </section>
+
+        {schoolSide && announceClassOptions.length > 0 ? (
+          <section>
+            <span className={fieldLabel}>Pour quelles classes ?</span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setAnnounceClasses(new Set())}
+                aria-pressed={announceClasses.size === 0}
+                className={cn(
+                  "rounded-md border px-2.5 py-1 text-xs font-semibold",
+                  announceClasses.size === 0 ? "border-brand-700 bg-brand-700 text-white" : "border-slate-300 text-slate-600 hover:border-brand-400 dark:text-slate-300",
+                )}
+              >
+                Toute l’école
+              </button>
+              {announceClassOptions.map((n) => {
+                const on = announceClasses.has(n);
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      setAnnounceClasses((prev) => {
+                        const next = new Set(prev);
+                        if (on) next.delete(n);
+                        else next.add(n);
+                        return next;
+                      })
+                    }
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 text-xs font-semibold",
+                      on ? "border-brand-700 bg-brand-700 text-white" : "border-slate-300 text-slate-600 hover:border-brand-400 dark:text-slate-300",
+                    )}
+                  >
+                    {n}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              {announceClasses.size === 0
+                ? "Touchez une ou plusieurs classes pour n’envoyer qu’à elles."
+                : `Élèves et parents de ${[...announceClasses].join(", ")}, et les enseignants qui y enseignent.`}
+            </p>
+          </section>
+        ) : null}
 
         <section>
           <label htmlFor="ann-subject" className={fieldLabel}>
