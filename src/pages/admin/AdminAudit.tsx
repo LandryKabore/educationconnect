@@ -44,6 +44,8 @@ const ACTIONS: Record<string, { cat: Category; icon: LucideIcon; tone: string; t
   student_reinstate: { cat: "eleves", icon: Users, tone: "bg-emerald-50 text-emerald-700", text: (w) => `a réintégré ${w}` },
   family_accounts_level: { cat: "eleves", icon: Users, tone: "bg-slate-100 text-slate-700", text: (w) => `a changé le niveau des comptes famille de ${w}` },
   cancel_invite: { cat: "invitations", icon: Mail, tone: "bg-slate-100 text-slate-700", text: (w) => `a annulé l’invitation de ${w}` },
+  remove_super_admin: { cat: "comptes", icon: ShieldCheck, tone: "bg-rose-50 text-rose-700", text: (w) => `a retiré l’accès super administrateur de ${w}` },
+  restore_super_admin: { cat: "comptes", icon: ShieldCheck, tone: "bg-emerald-50 text-emerald-700", text: (w) => `a rendu l’accès super administrateur à ${w}` },
   update_billing: { cat: "ecoles", icon: School, tone: "bg-sky-50 text-sky-800", text: (w) => `a modifié l’abonnement de ${w}` },
   permission_modifiee: { cat: "ecoles", icon: ShieldCheck, tone: "bg-sky-50 text-sky-800", text: (w) => `a modifié les permissions de ${w}` },
   update_settings: { cat: "ecoles", icon: ShieldCheck, tone: "bg-sky-50 text-sky-800", text: () => "a modifié les paramètres de la plateforme" },
