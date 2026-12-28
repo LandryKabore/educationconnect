@@ -142,6 +142,7 @@ type Entry = AuditLogRow & {
 };
 
 const TEST_RE = /^test\b/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HIDE_KEY = "edufaso.admin.hideTests";
 
 function dayLabel(iso: string) {
@@ -177,10 +178,12 @@ export default function AdminAudit() {
 
       const userIds = new Set<string>();
       const inviteIds = new Set<string>();
+      // one malformed id would make the database refuse the whole look-up, so only real ids are asked for
+      const isId = (v: string | null): v is string => !!v && UUID_RE.test(v);
       for (const l of logs) {
-        if (l.actor_id) userIds.add(l.actor_id);
-        if (l.entity_type === "user" && l.entity_id) userIds.add(l.entity_id);
-        if (l.entity_type === "invitation" && l.entity_id) inviteIds.add(l.entity_id);
+        if (isId(l.actor_id)) userIds.add(l.actor_id);
+        if (l.entity_type === "user" && isId(l.entity_id)) userIds.add(l.entity_id);
+        if (l.entity_type === "invitation" && isId(l.entity_id)) inviteIds.add(l.entity_id);
       }
       const [{ data: people }, { data: roles }, { data: schools }, { data: invites }] = await Promise.all([
         userIds.size
@@ -219,16 +222,16 @@ export default function AdminAudit() {
         const isSchool = l.entity_type === "school" || l.entity_type === "ecole";
         const target =
           l.entity_type === "user"
-            ? (personName.get(l.entity_id ?? "") ?? "un compte supprimé")
+            ? (personName.get(l.entity_id ?? "") ?? "quelqu’un (compte introuvable)")
             : l.entity_type === "invitation"
-              ? (inviteName.get(l.entity_id ?? "") ?? "une invitation")
+              ? (inviteName.get(l.entity_id ?? "") ?? "quelqu’un (invitation introuvable)")
               : isSchool
                 ? (schoolName.get(l.entity_id ?? "") ?? "une école supprimée")
                 : (l.entity_type ?? "—");
         const sName = isSchool ? (schoolName.get(l.entity_id ?? "") ?? null) : sid ? (schoolName.get(sid) ?? null) : null;
         return {
           ...l,
-          actorName: l.actor_id ? (personName.get(l.actor_id) ?? "compte supprimé") : "Système",
+          actorName: l.actor_id ? (personName.get(l.actor_id) ?? "Compte introuvable") : "EduFaso (automatique)",
           actorRole: l.actor_id ? (roleOf.get(l.actor_id) ?? "") : "",
           target,
           schoolName: sName,
