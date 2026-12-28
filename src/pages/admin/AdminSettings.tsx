@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -135,7 +136,8 @@ export default function AdminSettings() {
 
   return (
     <div>
-      <PageBanner title="Paramètres" subtitle="Ce qui vaut pour toutes les écoles de la plateforme" />
+      <PageBanner eyebrow="Plateforme" title="Paramètres" subtitle="Ce qui vaut pour toutes les écoles de la plateforme" />
+      <SectionTabs group="plateforme" />
 
       {live === false ? (
         <div className="mb-4 max-w-3xl rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">

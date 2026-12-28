@@ -1,5 +1,5 @@
 import { usePersonPanel } from "@/components/admin/PersonPanel";
-import { PeopleTabs } from "@/components/admin/PeopleTabs";
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { ExistingAccountConfirm, ExistingAccountNote, lookupAccount, type Lookup } from "@/components/admin/ExistingAccountNote";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -270,7 +270,7 @@ export default function AdminSuperAdmins() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow="Personnes"
         title="Super administrateurs"
         subtitle="Les personnes qui gèrent toute la plateforme EduFaso : écoles, comptes, abonnements et paramètres"
         stats={[
@@ -285,7 +285,7 @@ export default function AdminSuperAdmins() {
           </Button>
         }
       />
-      <PeopleTabs />
+      <SectionTabs group="personnes" />
 
       <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
         Un super administrateur voit et modifie toutes les écoles. Donnez cet accès seulement aux personnes de l’équipe EduFaso.

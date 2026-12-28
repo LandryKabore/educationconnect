@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { Pencil } from "lucide-react";
 import { SearchField } from "@/components/SearchField";
@@ -78,7 +79,7 @@ export default function AdminBilling() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow="Écoles"
         title="Abonnements"
         subtitle="Plan, statut et date de fin de chaque école"
         stats={[
@@ -88,6 +89,7 @@ export default function AdminBilling() {
           { label: "Fin sous 30 jours", value: String(count("ending")) },
         ]}
       />
+      <SectionTabs group="ecoles" />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">

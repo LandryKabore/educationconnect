@@ -1,4 +1,4 @@
-import { PeopleTabs } from "@/components/admin/PeopleTabs";
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import type { AdminUserRow } from "@/lib/scaleApi";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -237,7 +237,7 @@ export default function AdminUsers() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow="Personnes"
         title="Utilisateurs"
         subtitle="Gérer les comptes et rôles de la plateforme"
         stats={[
@@ -258,7 +258,7 @@ export default function AdminUsers() {
           </Button>
         }
       />
-      <PeopleTabs />
+      <SectionTabs group="personnes" />
 
       <div className="mb-3 flex flex-wrap gap-1 rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
         {ROLE_FILTER_ORDER.map((role) => (

@@ -188,7 +188,7 @@ export default function AdminToday() {
               <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
               Actualiser
             </Button>
-            <Link to="/admin/ecoles">
+            <Link to="/admin/ecoles?nouvelle=1">
               <Button size="sm">
                 <Plus className="h-4 w-4" />
                 Nouvelle école

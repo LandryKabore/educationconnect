@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
@@ -290,7 +291,7 @@ export default function AdminAudit() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow="Plateforme"
         title="Journal d'audit"
         subtitle="Qui a fait quoi sur la plateforme : comptes, élèves, invitations, abonnements et permissions"
         stats={[
@@ -299,6 +300,7 @@ export default function AdminAudit() {
           { label: "Personnes", value: String(actors.length), hint: "ayant agi" },
         ]}
       />
+      <SectionTabs group="plateforme" />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
