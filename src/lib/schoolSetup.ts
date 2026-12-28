@@ -32,7 +32,7 @@ export const SCHOOL_SETUP_STEPS: SetupStepDef[] = [
     to: "/programmes",
   },
   { id: "enseignants", order: 5, title: "Enseignants", description: "Créez les comptes enseignants et communiquez leurs identifiants.", to: "/enseignants" },
-  { id: "affectations", order: 6, title: "Qui enseigne quoi", description: "Donnez un enseignant à chaque matière de chaque classe.", to: "/enseignants?assign=1" },
+  { id: "affectations", order: 6, title: "Qui enseigne quoi", description: "Donnez un enseignant à chaque matière de chaque classe.", to: "/affectations" },
   { id: "eleves", order: 7, title: "Élèves", description: "Inscrivez les élèves, chacun dans sa classe.", to: "/eleves" },
   { id: "parents", order: 8, title: "Parents", description: "Créez les comptes parents et liez-les à leurs enfants.", to: "/parents", optional: true },
   { id: "emploi", order: 9, title: "Emploi du temps", description: "Planifiez les créneaux de chaque classe (jour, horaire, salle).", to: "/emplois-du-temps", optional: true },

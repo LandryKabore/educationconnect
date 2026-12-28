@@ -2,7 +2,8 @@ import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Download, Plus } from "lucide-react";
+import { AlertTriangle, Copy, Download, Plus } from "lucide-react";
+import { CopyTimetableModal } from "@/components/ecole/CopyTimetableModal";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -107,6 +108,7 @@ export default function EmploisDuTemps() {
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
+  const [copying, setCopying] = useState(false);
 
   const todayDow = schoolToday();
   const schoolName = schools.find((s) => s.id === schoolId)?.name ?? "École";
@@ -207,16 +209,23 @@ export default function EmploisDuTemps() {
     queryKey: ["creneaux", schoolId],
     enabled: !!schoolId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("creneaux_edt")
-        .select(
-          "*, classes!inner(name, school_id), matieres(name), profils(first_name, last_name)",
-        )
-        .eq("classes.school_id", schoolId!)
-        .order("day_of_week")
-        .order("start_time");
-      if (error) throw error;
-      return (data ?? []) as SlotRow[];
+      // a full school passes the API's 1,000 rows: read them 1,000 at a time
+      const out: SlotRow[] = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await supabase
+          .from("creneaux_edt")
+          .select(
+            "*, classes!inner(name, school_id), matieres(name), profils(first_name, last_name)",
+          )
+          .eq("classes.school_id", schoolId!)
+          .order("day_of_week")
+          .order("start_time")
+          .order("id")
+          .range(from, from + 999);
+        if (error) throw error;
+        out.push(...((data ?? []) as SlotRow[]));
+        if (!data || data.length < 1000) return out;
+      }
     },
   });
 
@@ -227,6 +236,11 @@ export default function EmploisDuTemps() {
       if (slot.classes?.name) map.set(slot.class_section_id, slot.classes.name);
     }
     return map;
+  }, [classes, slots]);
+
+  const classesWithoutSlots = useMemo(() => {
+    const has = new Set(slots.map((x) => x.class_section_id));
+    return classes.filter((c) => !has.has(c.id));
   }, [classes, slots]);
 
   const rooms = useMemo(() => {
@@ -883,6 +897,13 @@ export default function EmploisDuTemps() {
           {formatHoursFr(plannedMinutes)} planifiées
         </span>
 
+        {viewMode === "classe" && !readOnly && filterClassId && slots.some((x) => x.class_section_id === filterClassId) ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => setCopying(true)}>
+            <Copy className="h-4 w-4" />
+            Copier vers d’autres classes
+          </Button>
+        ) : null}
+
         <div className="ml-auto inline-flex rounded-xl bg-slate-100 p-1 md:hidden dark:bg-[var(--surface-2)]">
           {(
             [
@@ -907,6 +928,59 @@ export default function EmploisDuTemps() {
           ))}
         </div>
       </div>
+
+      {viewMode === "classe" && classesWithoutSlots.length > 0 && slots.length > 0 ? (
+        <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+          <span className="font-semibold">
+            {classesWithoutSlots.length} classe{classesWithoutSlots.length > 1 ? "s" : ""} sans emploi du temps
+          </span>{" "}
+          · touchez-en une pour l’ouvrir, ou copiez l’emploi du temps d’une classe prête :
+          <span className="mt-1.5 flex flex-wrap gap-1.5">
+            {classesWithoutSlots.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  setFilterClassId(c.id);
+                  setFilterTeacherId("");
+                }}
+                className={cn(
+                  "rounded border px-2 py-0.5 text-xs font-semibold",
+                  c.id === filterClassId
+                    ? "border-amber-600 bg-amber-600 text-white"
+                    : "border-amber-400 bg-white text-amber-900 hover:bg-amber-100 dark:bg-transparent dark:text-amber-100",
+                )}
+              >
+                {c.name}
+              </button>
+            ))}
+          </span>
+        </div>
+      ) : null}
+
+      {copying && filterClassId ? (
+        <CopyTimetableModal
+          source={{ id: filterClassId, name: classNameById.get(filterClassId) ?? "Classe" }}
+          classes={classes.map((c) => ({ id: c.id, name: c.name, grade_level: c.grade_level }))}
+          slots={slots}
+          assignments={assignments}
+          subjectName={(id) => subjects.find((x) => x.id === id)?.name ?? "Matière"}
+          onClose={() => setCopying(false)}
+          onCopy={async (rows) => {
+            for (let i = 0; i < rows.length; i += 500) {
+              const { error } = await supabase.from("creneaux_edt").insert(rows.slice(i, i + 500));
+              if (error) {
+                toast.error(error.message || "Copie impossible");
+                return;
+              }
+            }
+            toast.success(`${rows.length} cours copiés`);
+            setCopying(false);
+            void qc.invalidateQueries({ queryKey: ["creneaux", schoolId] });
+            void qc.invalidateQueries({ queryKey: ["school-setup", schoolId] });
+          }}
+        />
+      ) : null}
 
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1 space-y-4">

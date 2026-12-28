@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronLeft, ChevronRight, Copy, Info, Loader2, MoveHorizontal, Sparkles, Wand2 } from "lucide-react";
+import { Copy, Info, Loader2, Sparkles, Wand2 } from "lucide-react";
+import { WideGrid, scrollToColumn } from "@/components/WideGrid";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { AcademicYear, ClassSection, Subject } from "@/lib/types";
@@ -53,25 +54,6 @@ export default function ProgrammeGrid() {
   const [review, setReview] = useState(false);
   const [askPassword, setAskPassword] = useState(false);
   const [saving, setSaving] = useState(false);
-  // the grid is wider than the screen as soon as there are a few classes: show it clearly
-  const scroller = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ left: false, right: false, hidden: 0 });
-  const measure = useCallback(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const left = el.scrollLeft > 4;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
-    // how many class columns are out of view
-    const box = el.getBoundingClientRect();
-    let hidden = 0;
-    el.querySelectorAll<HTMLElement>("[data-col]").forEach((th) => {
-      const r = th.getBoundingClientRect();
-      if (r.right > box.right + 2 || r.left < box.left + 208) hidden += r.right > box.right + 2 ? 1 : 0;
-    });
-    setEdges({ left, right, hidden });
-  }, []);
-  const scrollBy = (dir: 1 | -1) => scroller.current?.scrollBy({ left: dir * Math.max(240, (scroller.current?.clientWidth ?? 600) * 0.7), behavior: "smooth" });
-
   const { data: years = [] } = useQuery({
     queryKey: ["annees", schoolId],
     enabled: !!schoolId,
@@ -197,8 +179,6 @@ export default function ProgrammeGrid() {
   const isEmpty = (c: ClassCol) => rows.every((r) => !valueOf(c.id, r.id).trim());
   const emptyCols = cols.filter(isEmpty);
   const emptyWithModel = emptyCols.filter((c) => c.grid);
-  const goTo = (classId: string) =>
-    scroller.current?.querySelector<HTMLElement>(`[data-col="${classId}"]`)?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
   const noModel = cols.filter((c) => !c.grid);
 
   const copyColumn = () => {
@@ -276,12 +256,6 @@ export default function ProgrammeGrid() {
     }
   };
 
-  useEffect(() => {
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure, classes, subjects, savedData]);
-
   const loading = loadingSubjects || loadingClasses || (classIds.length > 0 && loadingProg);
   const levels = useMemo(() => {
     const out: { label: string; span: number }[] = [];
@@ -356,7 +330,7 @@ export default function ProgrammeGrid() {
               : elles ne peuvent pas avoir de notes ni de bulletin. Touchez-en une pour la voir dans la grille :
               <span className="mt-1.5 flex flex-wrap gap-1.5">
                 {emptyCols.map((c) => (
-                  <button key={c.id} type="button" onClick={() => goTo(c.id)} className="rounded border border-amber-400 bg-white px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:bg-transparent dark:text-amber-100">
+                  <button key={c.id} type="button" onClick={() => scrollToColumn(c.id)} className="rounded border border-amber-400 bg-white px-2 py-0.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:bg-transparent dark:text-amber-100">
                     {c.name}
                   </button>
                 ))}
@@ -369,50 +343,7 @@ export default function ProgrammeGrid() {
             </p>
           ) : null}
 
-          {edges.left || edges.right ? (
-            <div className="mb-2 flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <MoveHorizontal className="h-4 w-4 shrink-0 text-brand-700" />
-              <span className="min-w-0 flex-1">
-                Faites défiler la grille vers la droite ou la gauche pour voir toutes les classes
-                {edges.hidden > 0 ? <span className="font-semibold text-slate-900 dark:text-slate-50"> · encore {edges.hidden} classe{edges.hidden > 1 ? "s" : ""} à droite</span> : null}
-              </span>
-              <span className="flex shrink-0 gap-1">
-                <Button type="button" size="sm" variant="outline" disabled={!edges.left} onClick={() => scrollBy(-1)} aria-label="Voir les classes à gauche">
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button type="button" size="sm" variant="outline" disabled={!edges.right} onClick={() => scrollBy(1)} aria-label="Voir les classes à droite">
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </span>
-            </div>
-          ) : null}
-          <div className="relative">
-          {edges.left ? <div className="pointer-events-none absolute inset-y-0 left-52 z-20 w-8 bg-gradient-to-r from-slate-900/15 to-transparent" aria-hidden /> : null}
-          {edges.right ? (
-            <button
-              type="button"
-              onClick={() => scrollBy(1)}
-              className="absolute inset-y-0 right-0 z-20 flex w-12 items-center justify-end bg-gradient-to-l from-white via-white/80 to-transparent pr-1.5 text-brand-700 dark:from-[var(--surface)] dark:via-[var(--surface)]/80"
-              aria-label="Voir les classes à droite"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white shadow-md">
-                <ChevronRight className="h-4 w-4" />
-              </span>
-            </button>
-          ) : null}
-          {edges.left ? (
-            <button
-              type="button"
-              onClick={() => scrollBy(-1)}
-              className="absolute inset-y-0 left-52 z-20 flex w-10 items-center justify-start pl-1 text-brand-700"
-              aria-label="Voir les classes à gauche"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white shadow-md">
-                <ChevronLeft className="h-4 w-4" />
-              </span>
-            </button>
-          ) : null}
-          <div ref={scroller} onScroll={measure} className="overflow-x-auto rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <WideGrid>
             <table className="border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-900/40">
@@ -497,8 +428,7 @@ export default function ProgrammeGrid() {
                 ))}
               </tbody>
             </table>
-          </div>
-          </div>
+          </WideGrid>
           <p className="mt-2 text-xs text-slate-500">
             Une matière manque ?{" "}
             <Link to="/matieres" className="font-semibold text-brand-700 hover:underline">

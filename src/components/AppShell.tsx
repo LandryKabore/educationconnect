@@ -218,7 +218,7 @@ const NAV_GROUPS_BY_ROLE: Record<AppRole, NavGroup[]> = {
       label: "École",
       items: [
         { to: "/ecole/configuration", label: "Mise en route", icon: <ListChecks className="h-4 w-4" /> },
-        { to: "/classes", label: "Classes et matières", icon: <Users className="h-4 w-4" />, also: ["/matieres", "/programmes"] },
+        { to: "/classes", label: "Classes et matières", icon: <Users className="h-4 w-4" />, also: ["/matieres", "/programmes", "/affectations"] },
         { to: "/annees", label: "Année et trimestres", icon: <CalendarRange className="h-4 w-4" />, also: ["/periodes"] },
         { to: "/ecole/parametres", label: "Paramètres", icon: <Settings className="h-4 w-4" /> },
         { to: "/signalements", label: "Signalements", icon: <AlertTriangle className="h-4 w-4" /> },
