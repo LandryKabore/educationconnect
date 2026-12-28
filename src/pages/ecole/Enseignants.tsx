@@ -2,7 +2,7 @@ import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
 import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Download, KeyRound, Link2 } from "lucide-react";
 import { toast } from "sonner";
@@ -824,9 +824,16 @@ export default function Enseignants() {
         title="Enseignants"
         subtitle="Comptes, identifiants et affectations par enseignant"
         actions={
-          <Button type="button" onClick={openCreate}>
-            Nouvel enseignant
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/affectations">
+              <Button type="button" variant="outline" className="border-white/40 bg-white/10 text-white hover:bg-white/20">
+                Qui enseigne quoi
+              </Button>
+            </Link>
+            <Button type="button" onClick={openCreate}>
+              Nouvel enseignant
+            </Button>
+          </div>
         }
       />
       <SectionTabs group="gens" />

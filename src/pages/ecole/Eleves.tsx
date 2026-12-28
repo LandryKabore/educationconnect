@@ -303,9 +303,11 @@ export default function Eleves() {
   }, [selectedClassId, classes]);
 
   const selection = useRowSelection<StudentRow>();
-  // Only students without a class can be assigned (a second class would double-enrol them).
+  // Students with a class are moved (their enrolment changes class), never enrolled twice.
+  // Former students come back through « Réintégrer », not from here.
   const selectedWithClass = selection.rows.filter((s) => s.classSectionId).length;
-  const canBulkAssign = selection.count > 0 && selectedWithClass === 0;
+  const canBulkAssign = selection.count > 0 && selectedClassId !== "__former__";
+  const [confirmMove, setConfirmMove] = useState(false);
   const pageFullySelected =
     filteredStudents.length > 0 && filteredStudents.every((s) => selection.ids.has(s.id));
   const canSelectAllResults = pageFullySelected && filteredTotal > selection.count;
@@ -329,12 +331,7 @@ export default function Eleves() {
       toast.error("Sélectionnez au moins un élève");
       return;
     }
-    if (!canBulkAssign) {
-      toast.error(
-        "Seuls les élèves sans classe peuvent être affectés — décochez ceux qui ont déjà une classe",
-      );
-      return;
-    }
+    if (!canBulkAssign) return;
     if (!bulkClassId) {
       toast.error("Choisissez une classe");
       return;
@@ -347,17 +344,32 @@ export default function Eleves() {
 
     setBulkAssigning(true);
     try {
-      const payload = selection.rows.map((s) => ({
-        student_id: s.id,
-        class_section_id: bulkClassId,
-        academic_year_id: target.academic_year_id,
-        status: "active",
-      }));
-      const { error } = await supabase.from("inscriptions").insert(payload);
-      if (error) throw error;
-      toast.success(
-        `${payload.length} élève${payload.length > 1 ? "s" : ""} affecté${payload.length > 1 ? "s" : ""} en ${target.name}`,
-      );
+      const moving = selection.rows.filter((s) => s.classSectionId && s.classSectionId !== bulkClassId);
+      const fresh = selection.rows.filter((s) => !s.classSectionId);
+      if (fresh.length) {
+        const { error } = await supabase.from("inscriptions").insert(
+          fresh.map((s) => ({
+            student_id: s.id,
+            class_section_id: bulkClassId,
+            academic_year_id: target.academic_year_id,
+            status: "active",
+          })),
+        );
+        if (error) throw error;
+      }
+      for (let i = 0; i < moving.length; i += 200) {
+        const { error } = await supabase
+          .from("inscriptions")
+          .update({ class_section_id: bulkClassId, academic_year_id: target.academic_year_id })
+          .in("student_id", moving.slice(i, i + 200).map((s) => s.id))
+          // only the enrolment in the class they are seen in, not an older year's
+          .in("class_section_id", [...new Set(moving.slice(i, i + 200).map((s) => s.classSectionId!))])
+          .eq("status", "active");
+        if (error) throw error;
+      }
+      const n = fresh.length + moving.length;
+      toast.success(`${n} élève${n > 1 ? "s" : ""} en ${target.name}`);
+      setConfirmMove(false);
       selection.clear();
       setBulkClassId("");
       invalidateStudentQueries();
@@ -1543,6 +1555,36 @@ export default function Eleves() {
         />
       ) : null}
 
+      {confirmMove ? (
+        <Modal open title={`Mettre ${selection.count} élève${selection.count > 1 ? "s" : ""} en ${classes.find((c) => c.id === bulkClassId)?.name ?? ""} ?`} onClose={() => setConfirmMove(false)}>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700 dark:text-slate-200">
+            {(() => {
+              const from = new Map<string, number>();
+              for (const s of selection.rows)
+                if (s.classSectionId && s.classSectionId !== bulkClassId) from.set(s.className ?? "Classe", (from.get(s.className ?? "Classe") ?? 0) + 1);
+              const fresh = selection.rows.filter((s) => !s.classSectionId).length;
+              return [
+                ...[...from].map(([name, n]) => (
+                  <li key={name}>
+                    {n} élève{n > 1 ? "s" : ""} quitte{n > 1 ? "nt" : ""} {name}
+                  </li>
+                )),
+                fresh ? <li key="__fresh">{fresh} élève{fresh > 1 ? "s" : ""} sans classe y {fresh > 1 ? "sont inscrits" : "est inscrit"}</li> : null,
+              ];
+            })()}
+          </ul>
+          <p className="mt-3 text-sm text-slate-500">Les notes et absences déjà saisies restent dans leur ancienne classe.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button type="button" variant="outline" disabled={bulkAssigning} onClick={() => setConfirmMove(false)}>
+              Annuler
+            </Button>
+            <Button type="button" disabled={bulkAssigning} onClick={() => void handleBulkAssignClass()}>
+              {bulkAssigning ? "Enregistrement…" : "Confirmer"}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
+
       <BulkBar count={selection.count} noun="élève" onClear={selection.clear}>
         {canSelectAllResults ? (
           <button
@@ -1561,7 +1603,7 @@ export default function Eleves() {
               value={bulkClassId}
               onChange={(e) => setBulkClassId(e.target.value)}
             >
-              <option value="">Affecter à…</option>
+              <option value="">{selectedWithClass ? "Mettre en…" : "Affecter à…"}</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -1572,16 +1614,18 @@ export default function Eleves() {
               type="button"
               size="sm"
               disabled={bulkAssigning || !bulkClassId || classes.length === 0}
-              onClick={() => void handleBulkAssignClass()}
+              onClick={() => (selectedWithClass ? setConfirmMove(true) : void handleBulkAssignClass())}
             >
-              {bulkAssigning ? "Affectation…" : `Affecter (${selection.count})`}
+              {bulkAssigning
+                ? "Enregistrement…"
+                : selectedWithClass
+                  ? `Changer de classe (${selection.count})`
+                  : `Affecter (${selection.count})`}
             </Button>
           </>
-        ) : (
-          <span className="text-xs text-slate-300">
-            Affectation possible uniquement pour des élèves sans classe.
-          </span>
-        )}
+        ) : selectedClassId === "__former__" ? (
+          <span className="text-xs text-slate-300">Pour un ancien élève, ouvrez sa fiche et utilisez « Réintégrer ».</span>
+        ) : null}
         <Button
           type="button"
           size="sm"
