@@ -18,6 +18,7 @@ const PATH_TO_STEP: { prefix: string; stepId: SetupStepId }[] = [
   { prefix: "/annees", stepId: "annee" },
   { prefix: "/matieres", stepId: "programmes" },
   { prefix: "/programmes", stepId: "programmes" },
+  { prefix: "/affectations", stepId: "affectations" },
   { prefix: "/classes", stepId: "classes" },
   { prefix: "/enseignants", stepId: "enseignants" },
   { prefix: "/eleves", stepId: "eleves" },

@@ -62,6 +62,7 @@ const GROUPS = {
       ["/classes", "Classes"],
       ["/matieres", "Matières"],
       ["/programmes", "Programmes"],
+      ["/affectations", "Qui enseigne quoi"],
     ],
   },
   calendrier: {
