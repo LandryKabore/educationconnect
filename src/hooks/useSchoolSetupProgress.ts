@@ -47,10 +47,10 @@ export function useSchoolSetupProgress() {
       const current = years.find((y) => y.is_current);
       // everything below is about the current year's classes
       const { data: cls } = current
-        ? await supabase.from("classes").select("id, creneaux_edt(count)").eq("school_id", sid).eq("academic_year_id", current.id)
+        ? await supabase.from("classes").select("id, name, creneaux_edt(count)").eq("school_id", sid).eq("academic_year_id", current.id)
         : { data: [] };
       // timetable slots per class are counted by the database, not downloaded
-      const classRows = (cls ?? []) as unknown as { id: string; creneaux_edt: { count: number }[] | null }[];
+      const classRows = (cls ?? []) as unknown as { id: string; name: string; creneaux_edt: { count: number }[] | null }[];
       const classIds = classRows.map((c) => c.id);
 
       const [prog, assign] = classIds.length
@@ -80,6 +80,10 @@ export function useSchoolSetupProgress() {
         teachers: teachersRes.count ?? 0,
         students: studentsRes.count ?? 0,
         classesWithoutStudents: classIds.filter((id) => !(counts[id] > 0)).length,
+        emptyClasses: classRows
+          .filter((c) => !(counts[c.id] > 0))
+          .map((c) => ({ id: c.id, name: c.name }))
+          .sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric: true })),
         studentsWithoutClass: withoutClass.count ?? 0,
         parents: parentsRes.count ?? 0,
         classesWithoutTimetable: classIds.filter((id) => !withSlots.has(id)).length,

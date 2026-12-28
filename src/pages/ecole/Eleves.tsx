@@ -1,4 +1,5 @@
 import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
+import { useSchoolSetupProgress } from "@/hooks/useSchoolSetupProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -139,6 +140,8 @@ export default function Eleves() {
 
   // "" = tous les élèves, "__none__" = sans classe, sinon l'id d'une classe
   const selectedClassId = searchParams.get("classe") ?? "";
+  // this year's classes with no student yet (same numbers as Mise en route)
+  const emptyClasses = useSchoolSetupProgress().counts?.emptyClasses ?? [];
   const search = searchParams.get("q") ?? "";
 
   const setSelectedClassId = (value: string) => {
@@ -948,6 +951,38 @@ export default function Eleves() {
           </div>
         }
       />
+
+      {emptyClasses.length > 0 ? (
+        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-semibold">
+            {emptyClasses.length} classe{emptyClasses.length > 1 ? "s" : ""} sans élève
+          </p>
+          <p className="mt-0.5 text-amber-800">
+            Ouvrez-la, puis « Nouvel élève » ou « Importer » pour l’y inscrire. Vous pouvez aussi y déplacer des élèves
+            d’une autre classe : cochez-les, puis « Changer de classe ».
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {emptyClasses.slice(0, 30).map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  setSelectedClassId(c.id);
+                  selection.clear();
+                }}
+                className={cn(
+                  "rounded border px-2.5 py-1 text-sm font-semibold",
+                  selectedClassId === c.id
+                    ? "border-amber-600 bg-amber-600 text-white"
+                    : "border-amber-300 bg-white text-amber-900 hover:bg-amber-100",
+                )}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       {sansClasseCount > 0 ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
