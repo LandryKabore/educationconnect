@@ -1,4 +1,3 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { Link, useSearchParams } from "react-router-dom";
@@ -371,7 +370,6 @@ export default function PresencesEcole() {
         title="Présences"
         subtitle="Passez en revue les absences et justifiez-les en lot"
       />
-      <SectionTabs group="vie" />
       {readOnly ? <ReadOnlyBanner module="presences" /> : null}
       {schoolId ? (
         <PresenceToday

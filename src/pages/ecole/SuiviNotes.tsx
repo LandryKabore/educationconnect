@@ -9,7 +9,6 @@ import { TRIMESTER_PERIODS } from "@/lib/averages";
 import { fetchAllTeachers, fetchClassStudentCounts } from "@/lib/scaleApi";
 import { levelLabel, levelOrder, parseClass, type Level } from "@/lib/programmeGrid";
 import { cn, fullName } from "@/lib/utils";
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { PageBanner } from "@/components/PageBanner";
 import { WideGrid, scrollToColumn } from "@/components/WideGrid";
 import { EmptyState, Select } from "@/components/ui";
@@ -222,7 +221,6 @@ export default function SuiviNotes() {
           </div>
         }
       />
-      <SectionTabs group="notes" />
 
       {years.length === 0 ? (
         <EmptyState message="Créez d’abord une année scolaire." />

@@ -1,4 +1,3 @@
-import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
@@ -61,7 +60,6 @@ export default function CahierEcole() {
           </div>
         }
       />
-      <SectionTabs group="vie" />
       {isLoading ? (
         <p className="text-slate-500">Chargement…</p>
       ) : rows.length === 0 ? (
