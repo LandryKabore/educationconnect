@@ -477,6 +477,8 @@ export default function ProgrammeGrid() {
                             onChange={(e) => setCell(c.id, r.id, e.target.value)}
                             inputMode="decimal"
                             aria-label={`Coefficient de ${r.name} en ${c.name}`}
+                            placeholder="—"
+                            title={v ? undefined : `${r.name} n’est pas enseignée en ${c.name} : tapez un coefficient pour l’ajouter`}
                             className={cn(
                               "h-8 w-16 rounded border text-center text-sm tabular-nums outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600",
                               bad
@@ -485,7 +487,7 @@ export default function ProgrammeGrid() {
                                   ? "border-amber-400 bg-amber-50 font-semibold text-amber-950"
                                   : v
                                     ? "border-transparent bg-brand-50 font-semibold text-brand-900 dark:bg-emerald-950/40 dark:text-brand-100"
-                                    : "border-transparent bg-transparent text-slate-400 hover:border-slate-200 dark:hover:border-[var(--border)]",
+                                    : "border-transparent bg-transparent text-slate-400 placeholder:text-slate-300 hover:border-slate-200 focus:placeholder:text-transparent dark:placeholder:text-slate-600 dark:hover:border-[var(--border)]",
                             )}
                           />
                         </td>
