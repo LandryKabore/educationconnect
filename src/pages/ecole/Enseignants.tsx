@@ -1,3 +1,4 @@
+import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
 import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
@@ -69,6 +70,7 @@ function groupAssignmentsByClass(assignments: AssignmentRow[]) {
 }
 
 export default function Enseignants() {
+  const personPanel = useSchoolPersonPanel();
   const { schoolId } = useAuth();
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -716,9 +718,9 @@ export default function Enseignants() {
       header: "Enseignant",
       cell: (t) => (
         <div className="min-w-0">
-          <p className="font-semibold text-slate-900">
+          <button type="button" onClick={() => personPanel.open(t.id)} className="block max-w-full truncate text-left font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">
             {fullName(t.first_name, t.last_name)}
-          </p>
+          </button>
           {t.phone ? <p className="text-xs text-slate-500">{t.phone}</p> : null}
         </div>
       ),
@@ -772,9 +774,9 @@ export default function Enseignants() {
       <div>
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-slate-900">
+            <button type="button" onClick={() => personPanel.open(t.id)} className="block max-w-full truncate text-left font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">
               {fullName(t.first_name, t.last_name)}
-            </p>
+            </button>
             <p className="text-xs text-slate-500">
               {cred.username}
               {t.phone ? ` · ${t.phone}` : ""}

@@ -1,3 +1,4 @@
+import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
 import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useEffect, useMemo, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
@@ -70,6 +71,7 @@ function accountStatus(p: ParentRow, cred: ParentCredential) {
 }
 
 export default function Parents() {
+  const personPanel = useSchoolPersonPanel();
   const { schoolId, schools } = useAuth();
   const qc = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -315,9 +317,9 @@ export default function Parents() {
       header: "Parent",
       cell: (p) => (
         <div className="min-w-0">
-          <p className="font-semibold text-slate-900">
+          <button type="button" onClick={() => personPanel.open(p.id)} className="block max-w-full truncate text-left font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">
             {fullName(p.first_name, p.last_name)}
-          </p>
+          </button>
           {p.phone ? <p className="text-xs text-slate-500">{p.phone}</p> : null}
         </div>
       ),
@@ -387,9 +389,9 @@ export default function Parents() {
     return (
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-slate-900">
+          <button type="button" onClick={() => personPanel.open(p.id)} className="block max-w-full truncate text-left font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">
             {fullName(p.first_name, p.last_name)}
-          </p>
+          </button>
           <p className="text-xs text-slate-500">
             {p.children.length > 0
               ? `Enfant(s) : ${p.children.join(", ")}`

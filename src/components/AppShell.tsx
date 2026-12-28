@@ -407,6 +407,9 @@ const ACCOUNT_GROUP: NavGroup = {
 const PlatformSearch = lazy(() =>
   import("@/components/admin/PlatformSearch").then((m) => ({ default: m.PlatformSearch })),
 );
+const SchoolPersonPanel = lazy(() =>
+  import("@/components/ecole/SchoolPersonPanel").then((m) => ({ default: m.SchoolPersonPanel })),
+);
 const PersonPanel = lazy(() =>
   import("@/components/admin/PersonPanel").then((m) => ({ default: m.PersonPanel })),
 );
@@ -778,6 +781,11 @@ export function AppShell() {
             ) : (
               <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
             )}
+          </Suspense>
+        ) : null}
+        {(role === "school_admin" || (role === "super_admin" && !!supportSchoolId)) && new URLSearchParams(location.search).has("fiche") ? (
+          <Suspense fallback={null}>
+            <SchoolPersonPanel />
           </Suspense>
         ) : null}
         {platformAdmin && new URLSearchParams(location.search).has("personne") ? (
