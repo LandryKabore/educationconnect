@@ -1,3 +1,6 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
+import { usePersonPanel } from "@/components/admin/PersonPanel";
+import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -26,6 +29,8 @@ type Row = {
   status: Status;
   admin_note: string | null;
   handled_at: string | null;
+  user_id: string;
+  school_id: string | null;
   auteur: { first_name: string | null; last_name: string | null } | null;
   ecole: { name: string | null } | null;
 };
@@ -74,8 +79,9 @@ function ago(iso: string) {
 
 /** Reports sent with « Signaler un problème ». School admins see their school, super admins see all. */
 export default function Signalements() {
-  const { role } = useAuth();
+  const { role, supportSchoolId } = useAuth();
   const isSuper = role === "super_admin";
+  const platform = isSuper && !supportSchoolId;
   const [tab, setTab] = useState<Tab>("ouverts");
   const [search, setSearch] = useState("");
   const [schoolF, setSchoolF] = useState("");
@@ -87,7 +93,7 @@ export default function Signalements() {
       const { data, error } = await supabase
         .from("signalements")
         .select(
-          "id, created_at, role, route, app_version, platform, online, viewport, user_agent, error_messages, message, status, admin_note, handled_at, " +
+          "id, created_at, role, route, app_version, platform, online, viewport, user_agent, error_messages, message, status, admin_note, handled_at, user_id, school_id, " +
             "auteur:profils!signalements_user_id_fkey(first_name, last_name), ecole:ecoles(name)",
         )
         .order("created_at", { ascending: false })
@@ -113,7 +119,7 @@ export default function Signalements() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow={platform ? "Plateforme" : undefined}
         title="Signalements"
         subtitle={
           isSuper
@@ -126,6 +132,7 @@ export default function Signalements() {
           { label: "Résolus", value: String(rows.filter((r) => r.status === "resolu").length) },
         ]}
       />
+      {platform ? <SectionTabs group="plateforme" /> : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
@@ -196,14 +203,15 @@ export default function Signalements() {
               </li>
             ))}
           </ul>
-          {open ? <ReportCard key={open.id} row={open} showSchool={isSuper} /> : null}
+          {open ? <ReportCard key={open.id} row={open} showSchool={isSuper} platform={platform} /> : null}
         </div>
       )}
     </div>
   );
 }
 
-function ReportCard({ row, showSchool }: { row: Row; showSchool: boolean }) {
+function ReportCard({ row, showSchool, platform }: { row: Row; showSchool: boolean; platform: boolean }) {
+  const panel = usePersonPanel();
   const qc = useQueryClient();
   const [note, setNote] = useState(row.admin_note ?? "");
   const [details, setDetails] = useState(false);
@@ -228,11 +236,29 @@ function ReportCard({ row, showSchool }: { row: Row; showSchool: boolean }) {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>
-          <span className="text-base font-semibold text-slate-900 dark:text-slate-100">{fullName(row.auteur?.first_name, row.auteur?.last_name)}</span>
+          {platform ? (
+            <button type="button" onClick={() => panel.open(row.user_id)} className="text-base font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-100">
+              {fullName(row.auteur?.first_name, row.auteur?.last_name)}
+            </button>
+          ) : (
+            <span className="text-base font-semibold text-slate-900 dark:text-slate-100">{fullName(row.auteur?.first_name, row.auteur?.last_name)}</span>
+          )}
         </div>
         <p className="mt-1 text-sm text-slate-500">
           {row.role ? (ROLE_LABELS[row.role as AppRole] ?? row.role) : "rôle inconnu"}
-          {showSchool && row.ecole?.name ? ` · ${row.ecole.name}` : ""} · {when(row.created_at)}
+          {showSchool && row.ecole?.name ? (
+            <>
+              {" · "}
+              {platform && row.school_id ? (
+                <Link to={`/admin/ecoles/${row.school_id}`} className="font-medium text-brand-700 hover:underline">
+                  {row.ecole.name}
+                </Link>
+              ) : (
+                row.ecole.name
+              )}
+            </>
+          ) : null}{" "}
+          · {when(row.created_at)}
         </p>
       </div>
 

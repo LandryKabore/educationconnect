@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -99,10 +100,11 @@ export default function Versions() {
 
   return (
     <div className="space-y-6">
-      <PageBanner
+      <PageBanner eyebrow="Plateforme"
         title="Versions de l’application"
         subtitle="Publiez une nouvelle version : les utilisateurs voient les nouveautés et sont invités à mettre à jour."
       />
+      <SectionTabs group="plateforme" />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {PLATFORMS.map((p) => {

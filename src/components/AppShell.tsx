@@ -80,6 +80,7 @@ import { ROLE_LABELS } from "@/lib/types";
 import { isDesktopApp } from "@/lib/platform";
 import { useNow } from "@/lib/weekGrid";
 import { useTeacherTodo } from "@/hooks/useTeacherTodo";
+import { useAdminTodo } from "@/hooks/useAdminTodo";
 import { ModuleGate } from "@/components/ModuleGate";
 import { useMyModules } from "@/hooks/useSchoolModules";
 import { moduleForPath } from "@/lib/modules";
@@ -105,7 +106,8 @@ interface NavItem {
     | "exercices-updates"
     | "compositions-updates"
     | "enfants-attention"
-    | "teacher-todo";
+    | "teacher-todo"
+    | "admin-todo";
   /** Only highlight on an exact path match. */
   exact?: boolean;
 }
@@ -120,17 +122,32 @@ const NAV_GROUPS_BY_ROLE: Record<AppRole, NavGroup[]> = {
   super_admin: [
     {
       items: [
-        { to: "/admin", label: "Tableau de bord", icon: <LayoutDashboard className="h-4 w-4" /> },
+        { to: "/admin", label: "Aujourd’hui", icon: <LayoutDashboard className="h-4 w-4" />, badgeKey: "admin-todo", exact: true },
+      ],
+    },
+    {
+      label: "Écoles",
+      items: [
         { to: "/admin/ecoles", label: "Écoles", icon: <School className="h-4 w-4" /> },
+        { to: "/admin/abonnements", label: "Abonnements", icon: <BookOpen className="h-4 w-4" /> },
+        { to: "/admin/rapports", label: "Rapports", icon: <ClipboardList className="h-4 w-4" /> },
+      ],
+    },
+    {
+      label: "Personnes",
+      items: [
         { to: "/admin/utilisateurs", label: "Utilisateurs", icon: <Users className="h-4 w-4" /> },
         { to: "/admin/invitations", label: "Invitations", icon: <MessageSquare className="h-4 w-4" /> },
-        { to: "/admin/rapports", label: "Rapports", icon: <ClipboardList className="h-4 w-4" /> },
+        { to: "/admin/super-admins", label: "Super admins", icon: <UserCog className="h-4 w-4" /> },
+      ],
+    },
+    {
+      label: "Plateforme",
+      items: [
         { to: "/signalements", label: "Signalements", icon: <MessageSquare className="h-4 w-4" /> },
-        { to: "/admin/abonnements", label: "Abonnements", icon: <BookOpen className="h-4 w-4" /> },
         { to: "/admin/versions", label: "Versions de l’app", icon: <Download className="h-4 w-4" /> },
         { to: "/admin/parametres", label: "Paramètres", icon: <Settings className="h-4 w-4" /> },
-        { to: "/admin/audit", label: "Journal d'audit", icon: <ClipboardList className="h-4 w-4" /> },
-        { to: "/admin/super-admins", label: "Super admins", icon: <UserCog className="h-4 w-4" /> },
+        { to: "/admin/audit", label: "Journal d’audit", icon: <ClipboardList className="h-4 w-4" /> },
       ],
     },
   ],
@@ -409,6 +426,13 @@ const ACCOUNT_GROUP: NavGroup = {
   items: [{ to: "/profil", label: "Profil", icon: <User className="h-4 w-4" /> }],
 };
 
+const PlatformSearch = lazy(() =>
+  import("@/components/admin/PlatformSearch").then((m) => ({ default: m.PlatformSearch })),
+);
+const PersonPanel = lazy(() =>
+  import("@/components/admin/PersonPanel").then((m) => ({ default: m.PersonPanel })),
+);
+
 // loaded the first time the admin opens the search (keeps the main bundle small)
 const GlobalSearch = lazy(() =>
   import("@/components/GlobalSearch").then((m) => ({ default: m.GlobalSearch })),
@@ -430,7 +454,8 @@ export function AppShell() {
   const [open, setOpen] = useState(false);
   const [pageOpening, setPageOpening] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const canSearch = role === "school_admin" && !!schoolId;
+  const platformAdmin = role === "super_admin" && !supportSchoolId;
+  const canSearch = (role === "school_admin" && !!schoolId) || platformAdmin;
 
   // Ctrl/Cmd + K opens the school search
   useEffect(() => {
@@ -548,6 +573,7 @@ export function AppShell() {
   // same clock as « À faire » and the home tile, so the badge always shows the same number
   const shellNow = useNow(60_000);
   const teacherTodo = useTeacherTodo(shellNow, role === "teacher");
+  const adminTodo = useAdminTodo(role === "super_admin" && !supportSchoolId);
   const enfantsAttentionCount =
     notesUpdatesCount +
     presenceUpdatesCount +
@@ -622,6 +648,13 @@ export function AppShell() {
         tone: "amber",
       };
     }
+    if (item.badgeKey === "admin-todo" && adminTodo.count > 0) {
+      return {
+        count: adminTodo.count,
+        title: `${adminTodo.count} chose(s) à traiter`,
+        tone: "amber",
+      };
+    }
     if (item.badgeKey === "teacher-todo" && teacherTodo.count > 0) {
       return {
         count: teacherTodo.count,
@@ -680,6 +713,7 @@ export function AppShell() {
             : undefined
         }
         roleLabel={role ? ROLE_LABELS[role] : ""}
+        platform={role === "super_admin" && !supportSchoolId}
         onChildPage={openChildPage}
         groups={[...visibleRoleGroups, ACCOUNT_GROUP]}
         showDownload={!isDesktopApp()}
@@ -726,7 +760,11 @@ export function AppShell() {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <BrandLogo className="h-9 w-auto max-w-[9rem] flex-1 rounded-md" />
+          <span className="flex h-9 flex-1 items-center overflow-hidden">
+            <span className="flex h-9 items-center overflow-hidden rounded-md">
+              <BrandLogo className="h-[3.25rem] w-auto max-w-none shrink-0 translate-y-0.5 dark:rounded-none dark:p-0" />
+            </span>
+          </span>
           {canSearch ? (
             <button
               type="button"
@@ -756,7 +794,16 @@ export function AppShell() {
         </main>
         {canSearch && searchOpen ? (
           <Suspense fallback={null}>
-            <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+            {platformAdmin ? (
+              <PlatformSearch onClose={() => setSearchOpen(false)} />
+            ) : (
+              <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+            )}
+          </Suspense>
+        ) : null}
+        {platformAdmin && new URLSearchParams(location.search).has("personne") ? (
+          <Suspense fallback={null}>
+            <PersonPanel />
           </Suspense>
         ) : null}
       </div>
@@ -804,6 +851,7 @@ type SidebarBadge = { count: number; title: string; tone: "amber" | "rose" | "br
 function StudentSidebar({
   onSearch,
   roleLabel,
+  platform,
   onChildPage,
   groups,
   showDownload,
@@ -820,6 +868,8 @@ function StudentSidebar({
   /** admins: opens the school search (Ctrl K) */
   onSearch?: () => void;
   roleLabel: string;
+  /** super admin on the platform (not in Mode support): a darker card, so this space never looks like a school's */
+  platform?: boolean;
   /** parent items that first ask which child (see openChildPage) */
   onChildPage: (item: NavItem) => void;
   groups: NavGroup[];
@@ -850,12 +900,15 @@ function StudentSidebar({
         open ? "translate-x-0" : "-translate-x-full",
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 px-5 pb-2 pt-4">
-        <BrandLogo className="h-10 w-auto max-w-[9rem] rounded-md" imgClassName="h-10" />
+      <div className="relative flex shrink-0 items-center justify-center px-5 pt-2">
+        {/* the image has wide white margins: show it large and crop them, so the header keeps its height */}
+        <span className="flex h-14 items-center overflow-hidden rounded-md">
+          <BrandLogo className="h-[4.75rem] w-auto max-w-none shrink-0 translate-y-0.5 dark:rounded-none dark:p-0" />
+        </span>
         <button
           type="button"
           aria-label="Fermer le menu"
-          className="shrink-0 rounded-md p-2 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
+          className="absolute right-3 top-1/2 shrink-0 -translate-y-1/2 rounded-md p-2 hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden"
           onClick={onClose}
         >
           <X className="h-5 w-5" />
@@ -866,7 +919,12 @@ function StudentSidebar({
       <Link
         to="/profil"
         onClick={onClose}
-        className="relative mx-3 mt-2 block shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 text-white shadow-md shadow-brand-900/20 transition hover:shadow-lg"
+        className={cn(
+          "relative mx-3 mt-2 block shrink-0 overflow-hidden rounded-lg bg-gradient-to-br text-white shadow-md transition hover:shadow-lg",
+          platform
+            ? "from-slate-950 via-emerald-950 to-brand-900 shadow-slate-900/30"
+            : "from-brand-800 via-brand-700 to-brand-600 shadow-brand-900/20",
+        )}
       >
         <span className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-white/[0.07]" />
         <span className="relative flex items-center gap-3 px-3.5 py-3">
@@ -877,7 +935,9 @@ function StudentSidebar({
             <span className="block truncate text-sm font-bold text-white">
               {name || <span className="inline-block h-4 w-24 animate-pulse rounded bg-white/25" />}
             </span>
-            <span className="block truncate text-xs text-white/85">{schoolName ? `${roleLabel} · ${schoolName}` : roleLabel}</span>
+            <span className="block truncate text-xs text-white/85">
+              {platform ? "Super administration · EduFaso" : schoolName ? `${roleLabel} · ${schoolName}` : roleLabel}
+            </span>
           </span>
         </span>
         <span className="flex h-1" aria-hidden>

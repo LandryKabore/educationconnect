@@ -1,3 +1,4 @@
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -197,7 +198,7 @@ export default function AdminInvites() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow="Personnes"
         title="Invitations"
         subtitle="Suivez chaque invitation : en attente, acceptée, expirée ou annulée"
         stats={[
@@ -213,6 +214,7 @@ export default function AdminInvites() {
           </Button>
         }
       />
+      <SectionTabs group="personnes" />
 
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">

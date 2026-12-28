@@ -1,3 +1,5 @@
+import { usePersonPanel } from "@/components/admin/PersonPanel";
+import { SectionTabs } from "@/components/admin/SectionTabs";
 import { ExistingAccountConfirm, ExistingAccountNote, lookupAccount, type Lookup } from "@/components/admin/ExistingAccountNote";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -61,6 +63,7 @@ export default function AdminSuperAdmins() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const myId = user?.id;
+  const panel = usePersonPanel();
   const [tab, setTab] = useState<Tab>("active");
   const [search, setSearch] = useState("");
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -267,7 +270,7 @@ export default function AdminSuperAdmins() {
 
   return (
     <div>
-      <PageBanner
+      <PageBanner eyebrow="Personnes"
         title="Super administrateurs"
         subtitle="Les personnes qui gèrent toute la plateforme EduFaso : écoles, comptes, abonnements et paramètres"
         stats={[
@@ -282,6 +285,7 @@ export default function AdminSuperAdmins() {
           </Button>
         }
       />
+      <SectionTabs group="personnes" />
 
       <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
         Un super administrateur voit et modifie toutes les écoles. Donnez cet accès seulement aux personnes de l’équipe EduFaso.
@@ -385,7 +389,7 @@ export default function AdminSuperAdmins() {
                 </span>
                 <span className="min-w-0 flex-1 basis-56">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">{name}</span>
+                    <button type="button" onClick={() => panel.open(row.userId)} className="truncate text-left text-sm font-semibold text-slate-900 hover:text-brand-700 hover:underline dark:text-slate-50">{name}</button>
                     {isMe ? <span className="rounded bg-brand-700 px-1.5 py-0.5 text-[11px] font-semibold text-white">Vous</span> : null}
                     {locked ? <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800">Compte verrouillé</span> : null}
                     {row.others.map((o) => (
