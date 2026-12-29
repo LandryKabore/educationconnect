@@ -86,14 +86,14 @@ export default function EcoleOverview() {
   const weekEnd = format(addDays(now, 6), "yyyy-MM-dd");
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ["ecole-home", "v4", schoolId, user?.id, today],
+    queryKey: ["ecole-home", "v5", schoolId, user?.id, today],
     enabled: !!schoolId && !!user?.id,
     queryFn: async () => {
       const sid = schoolId!;
       const [students, teachers, yearRes, stats, week, msgs] = await Promise.all([
         supabase.from("roles_utilisateurs").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("role", "student").eq("active", true),
         supabase.from("roles_utilisateurs").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("role", "teacher").eq("active", true),
-        supabase.from("annees_scolaires").select("id, label").eq("school_id", sid).eq("is_current", true).maybeSingle(),
+        supabase.from("annees_scolaires").select("id, label, end_date").eq("school_id", sid).eq("is_current", true).maybeSingle(),
         fetchSchoolHomeStats(sid, today, dbDayOfWeek(now)),
         supabase
           .from("evaluations")
@@ -112,7 +112,7 @@ export default function EcoleOverview() {
           .order("created_at", { ascending: false })
           .limit(6),
       ]);
-      const year = yearRes.data as { id: string; label: string } | null;
+      const year = yearRes.data as { id: string; label: string; end_date: string | null } | null;
       // this year's classes, each with its number of timetable slots (counted by the database)
       const { data: classRows } = year
         ? await supabase.from("classes").select("id, creneaux_edt(count)").eq("school_id", sid).eq("academic_year_id", year.id)
@@ -125,6 +125,7 @@ export default function EcoleOverview() {
         teachers: teachers.count ?? 0,
         classes,
         yearLabel: year?.label ?? null,
+        yearEnd: year?.end_date?.slice(0, 10) ?? null,
         absent: stats.absent,
         late: stats.late,
         classesWithoutEdt,
@@ -153,9 +154,16 @@ export default function EcoleOverview() {
   const setupTotal = setup.progress?.totalRequired ?? 0;
 
   // most urgent first
+  // the current year is over (its end date has passed): the next one has to be created
+  const yearOver = !!data.yearEnd && data.yearEnd < today;
+  const endYear = data.yearEnd ? Number(data.yearEnd.slice(0, 4)) : 0;
+  const nextYearLabel = endYear ? `${endYear}-${endYear + 1}` : "la nouvelle année";
   const todo = [
+    yearOver
+      ? { key: "annee", to: "/annees", icon: CalendarDays, text: `L’année ${data.yearLabel ?? ""} est terminée`.replace("  ", " "), hint: `Créez ${nextYearLabel} et définissez-la comme année courante`, action: "Créer", tone: "red" }
+      : null,
     pendingExams > 0
-      ? { key: "exams", to: "/devoirs-ecole", icon: FileText, text: `${plural(pendingExams, "devoir")} à confirmer`, hint: "Les élèves ne les voient qu’une fois confirmés", action: "Confirmer", tone: "red" }
+      ? { key: "exams", to: "/devoirs-ecole", icon: FileText, text: `${plural(pendingExams, "examen")} à confirmer`, hint: "Les élèves ne les voient qu’une fois confirmés", action: "Confirmer", tone: "red" }
       : null,
     sansClasse > 0
       ? { key: "sans-classe", to: "/eleves?classe=__none__", icon: GraduationCap, text: `${plural(sansClasse, "élève")} sans classe`, hint: "Ils n’ont ni notes ni bulletin", action: "Placer", tone: "red" }

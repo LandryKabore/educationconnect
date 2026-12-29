@@ -321,7 +321,7 @@ export default function ExamensEcole() {
       return;
     }
     if (!examDueDate) {
-      toast.error("Indiquez la date du devoir");
+      toast.error("Indiquez la date de l’examen");
       return;
     }
     if (!examStartTime || !examEndTime) {
@@ -360,7 +360,7 @@ export default function ExamensEcole() {
         end_time: conflict.end_time,
       });
       toast.error(
-        `Un devoir est déjà prévu ce jour pour cette classe (${subject}${
+        `Un examen est déjà prévu ce jour pour cette classe (${subject}${
           slot ? ` · ${slot}` : ""
         }). Choisissez une autre date.`,
       );
@@ -389,7 +389,7 @@ export default function ExamensEcole() {
     if (error) {
       if (error.code === "23505") {
         toast.error(
-          "Un devoir est déjà prévu ce jour pour cette classe. Choisissez une autre date.",
+          "Un examen est déjà prévu ce jour pour cette classe. Choisissez une autre date.",
         );
         return;
       }
@@ -397,7 +397,7 @@ export default function ExamensEcole() {
       return;
     }
 
-    toast.success("Devoir créé et confirmé — visible pour les élèves");
+    toast.success("Examen créé et confirmé — visible pour les élèves");
     resetForm();
     void qc.invalidateQueries({ queryKey: ["ecole-examens"] });
     void qc.invalidateQueries({ queryKey: ["examens-en-attente"] });
@@ -427,8 +427,8 @@ export default function ExamensEcole() {
     }
     toast.success(
       confirmed
-        ? "Devoir confirmé — visible pour les élèves"
-        : "Confirmation retirée — le devoir n’est plus visible pour les élèves",
+        ? "Examen confirmé — visible pour les élèves"
+        : "Confirmation retirée — l’examen n’est plus visible pour les élèves",
     );
     void qc.invalidateQueries({ queryKey: ["ecole-examens"] });
     void qc.invalidateQueries({ queryKey: ["examens-en-attente"] });
@@ -497,7 +497,7 @@ export default function ExamensEcole() {
     }
     setConfirmingAll(false);
     setConfirmAll(false);
-    if (!failed) toast.success(`${ids.length} devoir${ids.length > 1 ? "s" : ""} confirmé${ids.length > 1 ? "s" : ""} — visibles pour les élèves`);
+    if (!failed) toast.success(`${ids.length} examen${ids.length > 1 ? "s" : ""} confirmé${ids.length > 1 ? "s" : ""} — visibles pour les élèves`);
     for (const k of ["ecole-examens", "examens-en-attente", "evaluations", "mes-devoirs", "teacher-mes-devoirs", "student-home", "teacher-home", "ecole-home"])
       void qc.invalidateQueries({ queryKey: [k] });
   };
@@ -510,7 +510,7 @@ export default function ExamensEcole() {
       toast.error(error.message || "Suppression impossible");
       return;
     }
-    toast.success("Devoir supprimé");
+    toast.success("Examen supprimé");
     setPendingDelete(null);
     void qc.invalidateQueries({ queryKey: ["ecole-examens"] });
     void qc.invalidateQueries({ queryKey: ["examens-en-attente"] });
@@ -547,20 +547,20 @@ export default function ExamensEcole() {
             ? `Supprimer « ${pendingDelete.title} » ?`
             : "Confirmer"
         }
-        description="Ce devoir et les notes associées seront définitivement retirés. Saisissez votre mot de passe administrateur pour confirmer."
-        confirmLabel="Supprimer le devoir"
+        description="Cet examen et les notes associées seront définitivement retirés. Saisissez votre mot de passe administrateur pour confirmer."
+        confirmLabel="Supprimer l’examen"
         onCancel={() => setPendingDelete(null)}
         onVerified={async () => {
           if (pendingDelete) await deleteExam(pendingDelete);
         }}
       />
       <PageBanner
-        title="Devoirs"
-        subtitle="Créez un devoir pour une classe, ou confirmez ceux proposés par les enseignants"
+        title="Examens"
+        subtitle="Créez un examen pour une classe, ou confirmez ceux proposés par les enseignants"
         actions={
           <Button type="button" onClick={openCreate} disabled={readOnly || classes.length === 0}>
             <Plus className="h-4 w-4" />
-            Créer un devoir
+            Créer un examen
           </Button>
         }
       />
@@ -671,7 +671,7 @@ export default function ExamensEcole() {
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
           <p className="min-w-0 flex-1">
             Proposés par les enseignants : les élèves ne les voient qu’une fois la date confirmée.
-            {pendingBlocked ? ` ${pendingBlocked} à regarder d’abord (sans date ou à la même heure qu’un autre devoir de la classe).` : ""}
+            {pendingBlocked ? ` ${pendingBlocked} à regarder d’abord (sans date ou à la même heure qu’un autre examen de la classe).` : ""}
           </p>
           {!readOnly && pendingReady.length > 0 ? (
             <Button type="button" size="sm" onClick={() => setConfirmAll(true)}>
@@ -683,16 +683,16 @@ export default function ExamensEcole() {
       ) : null}
 
       {confirmAll ? (
-        <Modal open title={`Confirmer ${pendingReady.length} devoir${pendingReady.length > 1 ? "s" : ""} ?`} onClose={() => setConfirmAll(false)}>
+        <Modal open title={`Confirmer ${pendingReady.length} examen${pendingReady.length > 1 ? "s" : ""} ?`} onClose={() => setConfirmAll(false)}>
           <p className="text-sm text-slate-700 dark:text-slate-200">
-            Ils deviennent visibles pour les élèves et leurs parents. Les devoirs sans date ou à la même heure qu’un autre devoir de la classe ne sont pas confirmés.
+            Ils deviennent visibles pour les élèves et leurs parents. Les examens sans date ou à la même heure qu’un autre examen de la classe ne sont pas confirmés.
           </p>
           <ul className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-md border border-slate-200 text-sm dark:divide-[var(--border)] dark:border-[var(--border)]">
             {pendingReady.map((e) => (
               <li key={e.id} className="px-3 py-1.5">
                 <span className="font-semibold">{e.classes?.name}</span> · {e.matieres?.name ?? "Matière"} ·{" "}
                 <span className="text-slate-500">{e.eval_date ? formatDateSafe(e.eval_date, "EEE d MMM", { locale: fr }) : ""}{e.start_time ? ` ${e.start_time.slice(0, 5)}` : ""}</span>
-                {(clashes.get(e.id)?.sameDay ?? 0) > 1 ? <span className="ml-1 text-xs text-amber-700">· {clashes.get(e.id)!.sameDay} devoirs ce jour</span> : null}
+                {(clashes.get(e.id)?.sameDay ?? 0) > 1 ? <span className="ml-1 text-xs text-amber-700">· {clashes.get(e.id)!.sameDay} examens ce jour</span> : null}
               </li>
             ))}
           </ul>
@@ -713,12 +713,12 @@ export default function ExamensEcole() {
         <EmptyState
           message={
             filter === "pending"
-              ? "Aucun devoir en attente de confirmation."
+              ? "Aucun examen en attente de confirmation."
               : filter === "past"
-                ? "Aucun devoir passé pour cette sélection."
+                ? "Aucun examen passé pour cette sélection."
                 : filter === "upcoming"
-                  ? "Aucun devoir à venir."
-                  : "Aucun devoir pour cette sélection."
+                  ? "Aucun examen à venir."
+                  : "Aucun examen pour cette sélection."
           }
         />
       ) : (
@@ -728,7 +728,7 @@ export default function ExamensEcole() {
               <h3 className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold capitalize text-slate-700 dark:border-[var(--border)] dark:bg-slate-900/40 dark:text-slate-200">
                 {day === "_" ? "Date à fixer" : formatDateSafe(day, "EEEE d MMMM yyyy", { locale: fr })}
                 <span className="ml-2 text-xs font-normal normal-case text-slate-500">
-                  {list.length} devoir{list.length > 1 ? "s" : ""}
+                  {list.length} examen{list.length > 1 ? "s" : ""}
                 </span>
               </h3>
               <ul className="divide-y divide-slate-100 dark:divide-[var(--border)]">
@@ -738,7 +738,7 @@ export default function ExamensEcole() {
                   const time = exam.start_time ? `${exam.start_time.slice(0, 5)}${exam.end_time ? `–${exam.end_time.slice(0, 5)}` : ""}` : "—";
                   return (
                     <li key={exam.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-900/40", past && "opacity-70")}>
-                      <button type="button" onClick={() => setOpenExam(exam)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-left" title="Ouvrir le devoir">
+                      <button type="button" onClick={() => setOpenExam(exam)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-left" title="Ouvrir l’examen">
                       <span className="w-24 shrink-0 text-sm tabular-nums text-slate-500">{time}</span>
                       <span className="flex w-28 shrink-0 items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-50">
                         <ClassColorDot id={exam.class_section_id} name={exam.classes?.name ?? ""} />
@@ -756,11 +756,11 @@ export default function ExamensEcole() {
                         </span>
                         {!past && clashes.get(exam.id)?.overlap ? (
                           <span className="mt-0.5 block text-xs font-semibold text-rose-700">
-                            Même heure que {clashes.get(exam.id)!.overlap!.matieres?.name ?? "un autre devoir"} dans cette classe
+                            Même heure que {clashes.get(exam.id)!.overlap!.matieres?.name ?? "un autre examen"} dans cette classe
                           </span>
                         ) : !past && (clashes.get(exam.id)?.sameDay ?? 0) > 1 ? (
                           <span className="mt-0.5 block text-xs font-semibold text-amber-700">
-                            {clashes.get(exam.id)!.sameDay} devoirs le même jour pour cette classe
+                            {clashes.get(exam.id)!.sameDay} examens le même jour pour cette classe
                           </span>
                         ) : null}
                       </span>
@@ -811,7 +811,7 @@ export default function ExamensEcole() {
       )}
 
       {openExam ? (
-        <Modal open={!!openExam} title={`${openExam.matieres?.name ?? "Devoir"} · ${openExam.classes?.name ?? ""}`} onClose={() => setOpenExam(null)} size="lg">
+        <Modal open={!!openExam} title={`${openExam.matieres?.name ?? "Examen"} · ${openExam.classes?.name ?? ""}`} onClose={() => setOpenExam(null)} size="lg">
           {(() => {
             const e = examsRaw.find((x) => x.id === openExam.id) ?? openExam;
             const past = isExamPast(e);
@@ -886,7 +886,7 @@ export default function ExamensEcole() {
       {showForm ? (
         <Modal
           open={showForm}
-          title="Créer un devoir"
+          title="Créer un examen"
           onClose={resetForm}
           closeDisabled={examSaving}
         >
@@ -895,7 +895,7 @@ export default function ExamensEcole() {
             className="space-y-4"
           >
             <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
-              Un seul devoir par classe et par jour. Le devoir créé ici est
+              Un seul examen par classe et par jour. L’examen créé ici est
               confirmé immédiatement et visible pour les élèves.
             </p>
             <div>
@@ -917,7 +917,7 @@ export default function ExamensEcole() {
                 ))}
               </Select>
               <p className="mt-1 text-xs text-slate-500">
-                Les notes de ce devoir seront rattachées à ce trimestre.
+                Les notes de cet examen seront rattachées à ce trimestre.
               </p>
             </div>
             <div>
@@ -999,7 +999,7 @@ export default function ExamensEcole() {
               />
             </div>
             <div>
-              <Label>Date du devoir</Label>
+              <Label>Date de l’examen</Label>
               <Input
                 type="date"
                 value={examDueDate}

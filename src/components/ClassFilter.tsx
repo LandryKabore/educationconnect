@@ -40,8 +40,8 @@ export function ClassFilter({
       <option value="">
         Toutes les classes{total != null ? ` (${total})` : ""}
       </option>
-      {withoutClassCount && withoutClassCount > 0 ? (
-        <option value="__none__">Sans classe ({withoutClassCount})</option>
+      {(withoutClassCount && withoutClassCount > 0) || value === "__none__" ? (
+        <option value="__none__">Sans classe ({withoutClassCount ?? 0})</option>
       ) : null}
       {showFormer ? <option value="__former__">Anciens élèves (sortis)</option> : null}
       {classes.map((c) => (
