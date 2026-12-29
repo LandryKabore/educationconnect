@@ -777,7 +777,7 @@ export default function EmploisDuTemps() {
       {readOnly ? <ReadOnlyBanner module="emplois_du_temps" /> : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-[var(--surface-2)]">
+        <div data-tour="edt-mode" className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-[var(--surface-2)]">
           {VIEW_MODES.map((mode) => (
             <button
               key={mode.id}

@@ -93,7 +93,7 @@ export function BulletinIdentityCard({ school }: { school: School }) {
   const coords = [place || null, school.phone ? `Tél. ${school.phone}` : null, school.email || null].filter(Boolean).join("  ·  ");
 
   return (
-    <Card className="p-0">
+    <Card data-tour="settings-bulletin" className="p-0">
       <div className="flex items-center gap-3 border-b border-slate-100 p-6 dark:border-[var(--border)]">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
           <FileText className="h-4 w-4" />
@@ -154,7 +154,7 @@ export function BulletinIdentityCard({ school }: { school: School }) {
         </div>
 
         {/* preview, drawn like the PDF */}
-        <div aria-label="Aperçu du bulletin" className="rounded-md border border-slate-200 bg-white p-4 font-sans text-slate-900 shadow-sm dark:border-slate-700">
+        <div data-tour="settings-preview" aria-label="Aperçu du bulletin" className="rounded-md border border-slate-200 bg-white p-4 font-sans text-slate-900 shadow-sm dark:border-slate-700">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[10px] font-bold tracking-[0.2em]">BURKINA FASO</p>

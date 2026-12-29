@@ -68,7 +68,7 @@ export default function EspaceClasseEcole() {
         ]}
       />
 
-      <section className="space-y-3">
+      <section data-tour="espace-reports" className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-brand-700"><Flag className="h-4 w-4" /> Signalements</h2>
           <div className="ml-auto flex gap-2">
@@ -123,7 +123,7 @@ export default function EspaceClasseEcole() {
         )}
       </section>
 
-      <section className="space-y-3">
+      <section data-tour="espace-classes" className="space-y-3">
         <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-brand-700"><Users className="h-4 w-4" /> Classes du secondaire</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {classes.map((c) => (

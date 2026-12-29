@@ -52,7 +52,7 @@ export function SectionTabs({ group }: { group: keyof typeof GROUPS }) {
   if (SCHOOL_GROUPS.has(group) ? !schoolSide : !platform) return null;
   const g = GROUPS[group];
   return (
-    <nav className="mb-4 flex flex-wrap gap-2" aria-label={g.label}>
+    <nav data-tour="section-tabs" className="mb-4 flex flex-wrap gap-2" aria-label={g.label}>
       {g.tabs.map(([to, label]) => (
         <NavLink
           key={to}

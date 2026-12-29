@@ -2,7 +2,8 @@ import { usePublicSettings } from "@/hooks/usePublicSettings";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { Send } from "lucide-react";
+import { PlayCircle, Send } from "lucide-react";
+import { usePageTour } from "@/components/tour/TourProvider";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -51,6 +52,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
   const [sending, setSending] = useState(false);
 
   const tips = role ? TIPS[role] : [];
+  const tour = usePageTour();
   const errors = recentClientErrors();
   const online = typeof navigator === "undefined" ? null : navigator.onLine;
 
@@ -110,6 +112,19 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
 
       {tab === "aide" ? (
         <div className="space-y-3 text-sm">
+          {tour.available ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                window.setTimeout(tour.start, 150);
+              }}
+              className="flex w-full items-center gap-3 rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-left font-semibold text-brand-800 hover:bg-brand-100 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-200"
+            >
+              <PlayCircle className="h-5 w-5 shrink-0" />
+              Revoir la visite guidée de cette page
+            </button>
+          ) : null}
           {tips.map((t) => (
             <div key={t.q} className="rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-700">
               <p className="font-semibold text-slate-900 dark:text-slate-100">{t.q}</p>

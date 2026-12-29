@@ -10,6 +10,7 @@ import {
 } from "react-router-dom";
 import { RequireAuth } from "@/components/RequireAuth";
 import { AppShell } from "@/components/AppShell";
+import { TourProvider } from "@/components/tour/TourProvider";
 import Connexion from "@/pages/Connexion";
 import PremiereConnexion from "@/pages/PremiereConnexion";
 import CompleterProfil from "@/pages/CompleterProfil";
@@ -146,7 +147,9 @@ function AppRoutes() {
       <Route
         element={
           <RequireAuth>
-            <AppShell />
+            <TourProvider>
+              <AppShell />
+            </TourProvider>
           </RequireAuth>
         }
       >

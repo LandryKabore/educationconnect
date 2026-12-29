@@ -947,6 +947,7 @@ function StudentSidebar({
       {onSearch ? (
         <button
           type="button"
+          data-tour="search"
           onClick={onSearch}
           className="mx-3 mt-2.5 flex shrink-0 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-left text-sm text-slate-500 transition hover:border-slate-300 dark:border-[var(--border)] dark:bg-[var(--surface-2)]"
         >
@@ -958,7 +959,7 @@ function StudentSidebar({
         </button>
       ) : null}
 
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-3">
+      <nav data-tour="sidebar" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-3">
         <div className="space-y-4">
           {groups.map((group, gi) => (
             <div key={group.label ?? `g-${gi}`}>

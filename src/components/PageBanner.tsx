@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
+import { PlayCircle } from "lucide-react";
+import { usePageTour } from "@/components/tour/TourProvider";
 
 const SPACE_LABEL: Record<string, string> = {
   student: "Espace élève",
@@ -37,6 +39,7 @@ export function PageBanner({
   className?: string;
 }) {
   const { role, schools, schoolId, supportSchoolId } = useAuth();
+  const tour = usePageTour();
   // administration spaces (platform and school) use the darker green; the other roles keep the teal
   const dark = role === "super_admin" || role === "school_admin";
   // a super admin belongs to no school: the school shows only in Mode support
@@ -47,6 +50,7 @@ export function PageBanner({
 
   return (
     <section
+      data-tour="banner"
       className={cn(
         "relative mb-6 overflow-hidden rounded-lg bg-gradient-to-br text-white shadow-lg",
         dark
@@ -66,8 +70,20 @@ export function PageBanner({
         <div className={cn("min-w-0 space-y-4", aside ? "lg:col-span-7" : "")}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              {line ? (
-                <p className="truncate text-xs font-semibold uppercase tracking-[0.14em] text-white/70">{line}</p>
+              {line || tour.available ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {line ? <p className="truncate text-xs font-semibold uppercase tracking-[0.14em] text-white/70">{line}</p> : null}
+                  {tour.available ? (
+                    <button
+                      type="button"
+                      onClick={tour.start}
+                      className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-medium text-white/90 ring-1 ring-white/20 hover:bg-white/20"
+                    >
+                      <PlayCircle className="h-3.5 w-3.5" />
+                      Visite guidée
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
               <h1 className="mt-1.5 text-2xl font-bold tracking-tight lg:text-3xl">{title}</h1>
               {subtitle ? <div className="mt-1.5 text-sm font-medium text-white/85">{subtitle}</div> : null}
@@ -75,6 +91,7 @@ export function PageBanner({
             {actions ? (
               // page buttons were made for a white page: turn them into light buttons on the teal
               <div
+                data-tour="banner-actions"
                 className={cn(
                   "flex shrink-0 flex-wrap gap-2",
                   "[&_button]:shadow-sm",
@@ -88,7 +105,7 @@ export function PageBanner({
             ) : null}
           </div>
           {stats && stats.length > 0 ? (
-            <div className={cn("grid gap-3", stats.length >= 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
+            <div data-tour="banner-stats" className={cn("grid gap-3", stats.length >= 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
               {stats.map((s) => (
                 <BannerStatTile key={s.label} {...s} />
               ))}

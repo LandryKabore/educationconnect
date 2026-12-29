@@ -137,7 +137,7 @@ export default function SaisieEnseignant() {
         subtitle="Quand un professeur n’a pas de connexion, l’administration peut saisir à sa place."
       />
 
-      <Card className="space-y-3">
+      <Card data-tour="saisie-pick" className="space-y-3">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
             <PencilLine className="h-5 w-5" />

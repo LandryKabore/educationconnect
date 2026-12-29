@@ -167,7 +167,7 @@ export default function Statistiques() {
     return (
       <div>
         <PageBanner title="Statistiques" />
-        <EmptyState message="Aucune année scolaire n'est définie. Créez-en une dans « Années scolaires »." />
+        <EmptyState message="Aucune année scolaire n'est définie. Créez-en une dans « Année et trimestres »." />
       </div>
     );
   }
@@ -216,7 +216,7 @@ export default function Statistiques() {
       {gapsNeeded ? <IdentityGapsCard schoolId={schoolId!} onSaved={() => void qc.invalidateQueries({ queryKey: ["statistiques", schoolId] })} /> : null}
 
       <h2 className="mb-3 mt-8 font-semibold text-slate-900">Par niveau</h2>
-      <Card className="overflow-x-auto !p-0">
+      <Card data-tour="stats-levels" className="overflow-x-auto !p-0">
         <table className="w-full min-w-[40rem] text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>

@@ -166,7 +166,7 @@ export default function ParametresEcole() {
 
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* ── The school record, in three sections ── */}
-        <Card className="p-0 lg:col-span-8">
+        <Card data-tour="settings-form" className="p-0 lg:col-span-8">
           <form onSubmit={(e) => void handleSave(e)}>
             <Section icon={Building2} title="Identité" hint="Le nom et le code figurent sur chaque bulletin." missing={missingIn("identity")}>
               <div className="sm:col-span-2">

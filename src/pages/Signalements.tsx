@@ -232,7 +232,7 @@ function ReportCard({ row, showSchool, platform }: { row: Row; showSchool: boole
   });
 
   return (
-    <Card className="space-y-4 p-5">
+    <Card data-tour="report-detail" className="space-y-4 p-5">
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status]}</Badge>

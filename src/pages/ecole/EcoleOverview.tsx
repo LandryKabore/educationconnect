@@ -189,7 +189,7 @@ export default function EcoleOverview() {
   return (
     <div className="space-y-5">
       {/* banner */}
-      <section className="relative overflow-hidden rounded-md bg-gradient-to-br from-slate-950 via-emerald-950 to-brand-900 text-white shadow-lg shadow-slate-900/30">
+      <section data-tour="home-banner" className="relative overflow-hidden rounded-md bg-gradient-to-br from-slate-950 via-emerald-950 to-brand-900 text-white shadow-lg shadow-slate-900/30">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/[0.06]" />
         <div className="relative flex flex-col gap-5 p-6 lg:flex-row lg:items-end lg:justify-between lg:p-7">
           <div className="min-w-0">
@@ -214,7 +214,7 @@ export default function EcoleOverview() {
       </section>
 
       {/* to do */}
-      <section className="rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
+      <section data-tour="home-todo" className="rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
         <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[var(--border)]">
           <h2 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-slate-50">
             <ListChecks className="h-5 w-5 text-brand-700" /> À faire
@@ -273,7 +273,7 @@ export default function EcoleOverview() {
       {/* today's roll calls and repeated absences */}
       <PresenceToday schoolId={schoolId} onShowAbsences={(id) => navigate(`/presences-ecole?eleve=${id}&statut=absent`)} />
 
-      <section className="grid gap-4 lg:grid-cols-5">
+      <section data-tour="home-week" className="grid gap-4 lg:grid-cols-5">
         {/* the week */}
         <div className="rounded-md border border-slate-200 bg-white lg:col-span-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
           <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[var(--border)]">
@@ -351,7 +351,7 @@ export default function EcoleOverview() {
       </section>
 
       {/* shortcuts */}
-      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <section data-tour="home-shortcuts" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { to: "/annonces", icon: Megaphone, label: "Nouvelle annonce" },
           { to: "/eleves", icon: UserPlus, label: "Inscrire un élève" },
