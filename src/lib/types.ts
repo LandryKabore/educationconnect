@@ -49,6 +49,11 @@ export interface School {
   subscription_ends_at: string | null;
   /** Family-first accounts: pupils from this level and below get no login (null = every pupil has a login) */
   student_accounts_from?: string | null;
+  /** Printed on bulletins: logo (storage path in « school-logos »), head of school, line under the ministry */
+  logo_path?: string | null;
+  head_name?: string | null;
+  head_title?: string | null;
+  admin_area?: string | null;
   active: boolean;
   created_at: string;
   updated_at?: string | null;
