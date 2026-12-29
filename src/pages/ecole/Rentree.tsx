@@ -11,6 +11,8 @@ import { levelOrder, parseClass } from "@/lib/programmeGrid";
 import { LEAVE, defaultDestination, nextYearLabel, plusOneYear, sameClass } from "@/lib/rentree";
 import { cn, fullName } from "@/lib/utils";
 import { ConfirmPasswordDialog } from "@/components/ConfirmPasswordDialog";
+import { UnsavedChangesDialog } from "@/components/UnsavedChangesDialog";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { Modal } from "@/components/Modal";
 import { PageBanner } from "@/components/PageBanner";
 import { Badge, Button, Card, DateInputFr, Input, Label, Select } from "@/components/ui";
@@ -169,6 +171,16 @@ export default function Rentree() {
   }, [storeKey, loadedKey, dest, exceptions]);
 
   const [openClass, setOpenClass] = useState<Cls | null>(null);
+  const [started, setStarted] = useState(false);
+  // choices that differ from the defaults: kept on this computer, applied only by « Commencer »
+  const changedCount = useMemo(
+    () =>
+      !storeKey || loadedKey !== storeKey
+        ? 0
+        : Object.keys(exceptions).length + oldClasses.filter((c) => (dest[c.id] ?? "") !== defaultDestination(c, newClasses)).length,
+    [storeKey, loadedKey, exceptions, dest, oldClasses, newClasses],
+  );
+  const blocker = useUnsavedChangesGuard(!started && !!prepared && changedCount > 0);
   const newName = (id: string) => newClasses.find((c) => c.id === id)?.name ?? "";
 
   /** the decision for one pupil: where and how */
@@ -209,11 +221,12 @@ export default function Rentree() {
       return;
     }
     const r = data as { moved: number; left: number };
+    setStarted(true);
     toast.success(`${prepared.label} commence : ${r.moved} élève(s) dans leur nouvelle classe, ${r.left} sorti(s)`);
     localStorage.removeItem(storeKey);
     setConfirmStart(false);
     void qc.invalidateQueries();
-    navigate("/annees");
+    setTimeout(() => navigate("/annees"), 0);
   };
 
   if (isLoading) return <p className="text-slate-500">Chargement…</p>;
@@ -301,6 +314,12 @@ export default function Rentree() {
           <p className="text-sm text-slate-500">Chargement des élèves…</p>
         ) : (
           <div className="space-y-4">
+            {changedCount > 0 ? (
+              <p className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100">
+                <Check className="h-4 w-4 shrink-0" />
+                {changedCount} choix gardé{changedCount > 1 ? "s" : ""} sur cet ordinateur. Rien n’est appliqué avant « Commencer » (étape 3).
+              </p>
+            ) : null}
             <p className="text-sm text-slate-600 dark:text-slate-300">
               Chaque classe passe en entier dans la classe choisie. Ouvrez une classe pour marquer les élèves qui redoublent ou qui quittent l’école.
             </p>
@@ -460,13 +479,26 @@ export default function Rentree() {
                 );
               })}
             </div>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <p className="mr-auto text-xs text-slate-500">
+                {(() => {
+                  const n = (pupilsByClass.get(openClass.id) ?? []).filter((p) => exceptions[p.id]).length;
+                  return n
+                    ? `${n} changement${n > 1 ? "s" : ""} gardé${n > 1 ? "s" : ""} · appliqué${n > 1 ? "s" : ""} seulement à « Commencer »`
+                    : "Chaque choix est gardé dès que vous le touchez.";
+                })()}
+              </p>
               <Button onClick={() => setOpenClass(null)}>Terminé</Button>
             </div>
           </div>
         </Modal>
       ) : null}
 
+      <UnsavedChangesDialog
+        blocker={blocker}
+        title="Rentrée pas encore commencée"
+        message={`Vos ${changedCount} choix de passage sont gardés sur cet ordinateur, mais ne sont pas encore appliqués : les élèves changent de classe seulement quand vous cliquez « Commencer ». Quitter quand même ?`}
+      />
       <ConfirmPasswordDialog
         open={confirmStart}
         title={`Commencer ${prepared?.label ?? ""} ?`}
