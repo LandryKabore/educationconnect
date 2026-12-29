@@ -30,7 +30,7 @@ import EcoleOverview from "@/pages/ecole/EcoleOverview";
 import ConfigurationEcole from "@/pages/ecole/ConfigurationEcole";
 import ParametresEcole from "@/pages/ecole/ParametresEcole";
 import Annees from "@/pages/ecole/Annees";
-import Periodes from "@/pages/ecole/Periodes";
+import Rentree from "@/pages/ecole/Rentree";
 import Classes from "@/pages/ecole/Classes";
 import ProgrammeGrid from "@/pages/ecole/ProgrammeGrid";
 import AffectationGrid from "@/pages/ecole/AffectationGrid";
@@ -284,11 +284,12 @@ function AppRoutes() {
             </RequireAuth>
           }
         />
+        <Route path="/periodes" element={<Navigate to="/annees" replace />} />
         <Route
-          path="/periodes"
+          path="/annees/rentree"
           element={
             <RequireAuth roles={["school_admin"]}>
-              <Periodes />
+              <Rentree />
             </RequireAuth>
           }
         />

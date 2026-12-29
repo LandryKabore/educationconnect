@@ -31,6 +31,8 @@ export const ACTIONS: Record<string, { cat: Category; icon: LucideIcon; tone: st
   give_student_account: { cat: "comptes", icon: UserPlus, tone: "bg-brand-50 text-brand-800", text: (w) => `a donné un compte élève à ${w}` },
   make_student_family_managed: { cat: "comptes", icon: Users, tone: "bg-brand-50 text-brand-800", text: (w) => `a confié le compte de ${w} à sa famille` },
   student_exit: { cat: "eleves", icon: Users, tone: "bg-slate-100 text-slate-700", text: (w) => `a enregistré le départ de ${w}` },
+  year_prepared: { cat: "ecoles", icon: School, tone: "bg-sky-50 text-sky-800", text: (w) => `a préparé la rentrée de ${w}` },
+  year_started: { cat: "ecoles", icon: School, tone: "bg-emerald-50 text-emerald-700", text: (w) => `a commencé la nouvelle année de ${w}` },
   student_reinstate: { cat: "eleves", icon: Users, tone: "bg-emerald-50 text-emerald-700", text: (w) => `a réintégré ${w}` },
   family_accounts_level: { cat: "eleves", icon: Users, tone: "bg-slate-100 text-slate-700", text: (w) => `a changé le niveau des comptes famille de ${w}` },
   cancel_invite: { cat: "invitations", icon: Mail, tone: "bg-slate-100 text-slate-700", text: (w) => `a annulé l’invitation de ${w}` },

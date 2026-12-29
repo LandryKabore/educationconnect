@@ -219,6 +219,12 @@ export function generateBulletinPdf(data: BulletinData): jsPDF {
     "DE L’ALPHABÉTISATION ET DE LA PROMOTION",
     "DES LANGUES NATIONALES",
   ].forEach((line, i) => spacedText(doc, line, PAGE_W - M, 11 + i * 3.1, 0.12, "right"));
+  if (school.admin_area?.trim()) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(6.5);
+    setColor(doc, [30, 41, 59]);
+    doc.text(pdfSafe(school.admin_area.trim()), PAGE_W - M, 11 + 3 * 3.1 + 0.6, { align: "right" });
+  }
 
   if (data.logoDataUrl) {
     try {
@@ -667,13 +673,19 @@ export function generateBulletinPdf(data: BulletinData): jsPDF {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(6.4);
   setColor(doc, SLATE);
-  spacedText(doc, "LE CHEF D’ÉTABLISSEMENT", sigC, 261.4, 0.25, "center");
+  spacedText(doc, pdfSafe((school.head_title?.trim() || "Le Chef d’établissement").toUpperCase()), sigC, 261.4, 0.25, "center");
   doc.setDrawColor(148, 163, 184);
   doc.setLineWidth(0.25);
   doc.line(sigL, 281.3, PAGE_W - M, 281.3);
   doc.setFontSize(6);
   setColor(doc, MUTED);
-  doc.text("Signature et cachet", sigC, 284, { align: "center" });
+  if (school.head_name?.trim()) {
+    doc.setFont("helvetica", "bold");
+    setColor(doc, INK);
+    doc.text(pdfSafe(school.head_name.trim()), sigC, 284, { align: "center" });
+  } else {
+    doc.text("Signature et cachet", sigC, 284, { align: "center" });
+  }
 
   // ———————————————————— Footer on every page ————————————————————
   const pages = doc.getNumberOfPages();

@@ -11,6 +11,7 @@ import {
   type BulletinData,
 } from "@/lib/pdfBulletin";
 import { supabase } from "@/lib/supabase";
+import { schoolLogoUrl } from "@/lib/schoolLogo";
 import type { Profile, School } from "@/lib/types";
 
 export type BulletinFetchInput = {
@@ -95,7 +96,7 @@ export async function buildBulletinPdf(
     verification = { code, url, qrDataUrl: await qrPngDataUrl(url) };
   }
 
-  const logoDataUrl = await loadBulletinLogo();
+  const logoDataUrl = await loadBulletinLogo(school.logo_path);
 
   return generateBulletinPdf({
     school,
@@ -109,18 +110,21 @@ export async function buildBulletinPdf(
   });
 }
 
-let logoPromise: Promise<string | null> | null = null;
+const logoPromises = new Map<string, Promise<string | null>>();
 
 /**
- * Logo printed at the top of the bulletin. Schools have no logo field yet, so this is the
- * EduFaso mark, downscaled once (keeps each PDF small when a whole class is zipped).
+ * Logo printed at the top of the bulletin: the school's own logo (Paramètres de l’école), else the
+ * EduFaso mark. Downscaled once (keeps each PDF small when a whole class is zipped).
  */
-export function loadBulletinLogo(): Promise<string | null> {
-  if (logoPromise) return logoPromise;
-  logoPromise = (async () => {
+export function loadBulletinLogo(schoolLogoPath?: string | null): Promise<string | null> {
+  const key = schoolLogoPath || "";
+  const cached = logoPromises.get(key);
+  if (cached) return cached;
+  const logoPromise = (async () => {
     try {
       const base = import.meta.env.BASE_URL || "/";
-      const res = await fetch(`${base}edufaso-logo-tight.png`);
+      let res = schoolLogoPath ? await fetch(schoolLogoUrl(schoolLogoPath)!).catch(() => null) : null;
+      if (!res?.ok) res = await fetch(`${base}edufaso-logo-tight.png`);
       if (!res.ok) return null;
       const blob = await res.blob();
       const bitmap = await createImageBitmap(blob);
@@ -139,5 +143,6 @@ export function loadBulletinLogo(): Promise<string | null> {
       return null;
     }
   })();
+  logoPromises.set(key, logoPromise);
   return logoPromise;
 }

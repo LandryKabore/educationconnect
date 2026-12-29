@@ -18,6 +18,7 @@ import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { SetupGuideBar } from "@/components/SetupGuideBar";
 import { FamilyAccountsCard } from "@/components/FamilyAccountsCard";
+import { BulletinIdentityCard } from "@/components/ecole/BulletinIdentityCard";
 import { Button, Card, EmptyState, Input, Label, Select, Textarea } from "@/components/ui";
 import { PageBanner } from "@/components/PageBanner";
 
@@ -158,6 +159,10 @@ export default function ParametresEcole() {
           </div>
         }
       />
+
+      <div className="mb-6">
+        <BulletinIdentityCard school={school} />
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* ── The school record, in three sections ── */}
