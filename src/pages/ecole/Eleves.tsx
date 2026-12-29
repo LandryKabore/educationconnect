@@ -311,6 +311,12 @@ export default function Eleves() {
     queryFn: () => fetchStudentsWithoutClass(schoolId!, 0),
   });
   const sansClasseCount = withoutClass?.count ?? 0;
+  // Adding students to a class but none are unassigned: list every class instead of an empty « Sans classe ».
+  useEffect(() => {
+    if (moveTarget && withoutClass && sansClasseCount === 0 && selectedClassId === "__none__") {
+      setSelectedClassId("");
+    }
+  }, [moveTarget, withoutClass, sansClasseCount, selectedClassId, setSelectedClassId]);
   const totalStudents =
     Object.values(classCounts).reduce((n, v) => n + v, 0) + sansClasseCount;
   const isLoading = studentsLoading;

@@ -10,6 +10,8 @@ import { fetchAllTeachers, fetchClassStudentCounts } from "@/lib/scaleApi";
 import { levelLabel, levelOrder, parseClass, type Level } from "@/lib/programmeGrid";
 import { cn, fullName } from "@/lib/utils";
 import { PageBanner } from "@/components/PageBanner";
+import { useAttendancePeriods } from "@/hooks/useAttendancePeriods";
+import { calendarGradingPeriod } from "@/lib/gradingPeriod";
 import { WideGrid, scrollToColumn } from "@/components/WideGrid";
 import { EmptyState, Select } from "@/components/ui";
 
@@ -36,7 +38,15 @@ async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ da
 export default function SuiviNotes() {
   const { schoolId } = useAuth();
   const [yearId, setYearId] = useState("");
-  const [period, setPeriod] = useState<string>(TRIMESTER_PERIODS[0]);
+  // Open on the Trimestre we are in (the school's dates, like Aujourd'hui), until the admin picks one.
+  const [picked, setPicked] = useState<string | null>(null);
+  const currentTrimester = useAttendancePeriods().find((p) => p.key === "trimester")?.label;
+  const period =
+    picked ??
+    (currentTrimester && (TRIMESTER_PERIODS as readonly string[]).includes(currentTrimester)
+      ? currentTrimester
+      : calendarGradingPeriod());
+  const setPeriod = (p: string) => setPicked(p);
   const [onlyMissing, setOnlyMissing] = useState(false);
 
   const { data: years = [] } = useQuery({
