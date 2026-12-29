@@ -160,7 +160,7 @@ export default function EcoleOverview() {
   const nextYearLabel = endYear ? `${endYear}-${endYear + 1}` : "la nouvelle année";
   const todo = [
     yearOver
-      ? { key: "annee", to: "/annees", icon: CalendarDays, text: `L’année ${data.yearLabel ?? ""} est terminée`.replace("  ", " "), hint: `Créez ${nextYearLabel} et définissez-la comme année courante`, action: "Créer", tone: "red" }
+      ? { key: "annee", to: "/annees/rentree", icon: CalendarDays, text: `L’année ${data.yearLabel ?? ""} est terminée`.replace("  ", " "), hint: `Préparez la rentrée ${nextYearLabel} : mêmes classes, passage des élèves en une fois`, action: "Préparer", tone: "red" }
       : null,
     pendingExams > 0
       ? { key: "exams", to: "/devoirs-ecole", icon: FileText, text: `${plural(pendingExams, "examen")} à confirmer`, hint: "Les élèves ne les voient qu’une fois confirmés", action: "Confirmer", tone: "red" }

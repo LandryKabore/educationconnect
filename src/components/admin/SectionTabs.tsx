@@ -39,16 +39,9 @@ const GROUPS = {
       ["/affectations", "Qui enseigne quoi"],
     ],
   },
-  calendrier: {
-    label: "Année et trimestres",
-    tabs: [
-      ["/annees", "Années scolaires"],
-      ["/periodes", "Périodes et clôture"],
-    ],
-  },
 } as const;
 
-const SCHOOL_GROUPS = new Set(["structure", "calendrier"]);
+const SCHOOL_GROUPS = new Set(["structure"]);
 
 /** The pages of one menu group share this bar, so moving between them is one click. */
 export function SectionTabs({ group }: { group: keyof typeof GROUPS }) {
