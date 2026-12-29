@@ -8,6 +8,8 @@ const ENTRY_LABEL: Record<ParcoursRow["entry_kind"], string> = {
   inscription: "Inscription",
   changement_classe: "Changement de classe",
   reintegration: "Réintégration",
+  passage: "Passage",
+  redoublement: "Redoublement",
 };
 
 const d = (iso: string) => format(new Date(iso), "d MMM yyyy", { locale: fr });
@@ -41,6 +43,8 @@ export function ParcoursCard({ studentId }: { studentId: string }) {
               </p>
               {row.end_kind === "sortie" ? (
                 <Badge tone="warning">Sortie · {exitReasonLabel(row.exit_reason)}</Badge>
+              ) : row.end_kind === "fin_annee" ? (
+                <Badge>Fin d’année</Badge>
               ) : row.end_kind === "changement_classe" ? (
                 <Badge tone="info">A changé de classe</Badge>
               ) : null}

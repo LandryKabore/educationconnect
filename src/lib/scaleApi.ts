@@ -351,6 +351,7 @@ export const EXIT_REASONS = [
 ] as const;
 
 export function exitReasonLabel(reason: string | null | undefined): string {
+  if (reason === "fin_cycle") return "Fin de cycle";
   return EXIT_REASONS.find((r) => r.value === reason)?.label ?? "—";
 }
 
@@ -384,8 +385,8 @@ export type ParcoursRow = {
   year_label: string | null;
   from_date: string;
   to_date: string | null;
-  entry_kind: "inscription" | "changement_classe" | "reintegration";
-  end_kind: "changement_classe" | "sortie" | null;
+  entry_kind: "inscription" | "changement_classe" | "reintegration" | "passage" | "redoublement";
+  end_kind: "changement_classe" | "sortie" | "fin_annee" | null;
   exit_reason: string | null;
 };
 

@@ -90,9 +90,9 @@ export default function Profil() {
 
   const dirty = isFormDirty(values, baseline);
 
-  // filled details are changed by the school, not here (sex stays editable)
+  // filled details are changed by the school, not here (sex stays editable); administrators edit their own
   const isLocked = (f: (typeof fieldDefs)[number]) =>
-    f.type !== "gender" && !!baseline[f.key]?.trim() && effectiveRole !== "super_admin";
+    f.type !== "gender" && !!baseline[f.key]?.trim() && effectiveRole !== "super_admin" && effectiveRole !== "school_admin";
 
   const setField = (key: ProfileFieldKey, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -334,8 +334,22 @@ export default function Profil() {
                 ))}
               </dl>
             </Card>
+            <Card>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">{formal ? "Mot de passe" : "Ton mot de passe"}</h2>
+              <p className="mt-0.5 text-sm text-slate-500">
+                Au moins 8 caractères, avec une majuscule, un chiffre et un caractère spécial.
+              </p>
+              <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setPwOpen(true)}>
+                <KeyRound className="h-3.5 w-3.5" />
+                Changer le mot de passe
+              </Button>
+              <p className="mt-3 text-xs text-slate-500">
+                {formal ? "Personne chez EduFaso ne vous demandera votre mot de passe." : "Ne donne ton mot de passe à personne, même à un ami."}
+              </p>
+            </Card>
           </div>
         </div>
+        {pwOpen ? <ChangePasswordModal onClose={() => setPwOpen(false)} /> : null}
       </div>
     );
   }
