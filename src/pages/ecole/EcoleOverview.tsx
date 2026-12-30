@@ -250,6 +250,21 @@ export default function EcoleOverview() {
                 <div className="h-full rounded-full bg-brand-600" style={{ width: `${setup.progress?.percent ?? 0}%` }} />
               </div>
             </div>
+            {tour.guideAvailable ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  const id = setup.nextStep!.id;
+                  tour.startGuide(id === "programmes" ? "matieres" : id);
+                }}
+                className="hidden shrink-0 items-center gap-1 rounded-md border border-brand-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-brand-800 hover:bg-brand-50 sm:inline-flex dark:bg-transparent dark:text-brand-200"
+              >
+                <PlayCircle className="h-3.5 w-3.5" />
+                Montrer comment
+              </button>
+            ) : null}
             <span className="shrink-0 rounded-md bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white">Continuer</span>
           </Link>
         ) : null}

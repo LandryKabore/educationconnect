@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { Check, ChevronRight, Circle, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Circle, PlayCircle, Sparkles } from "lucide-react";
+import { usePageTour } from "@/components/tour/TourProvider";
 import { useSchoolSetupProgress } from "@/hooks/useSchoolSetupProgress";
 import { enterSetupGuide } from "@/lib/setupGuide";
 import { Badge, Button, Card, EmptyState } from "@/components/ui";
@@ -13,6 +14,9 @@ function setupLink(to: string) {
 
 export default function ConfigurationEcole() {
   const { steps, progress, nextStep, isLoading, counts } = useSchoolSetupProgress();
+  const { guideAvailable, startGuide } = usePageTour();
+  // a setup step opens its part of the guide (subjects come before their coefficients)
+  const partOf = (id: string) => (id === "programmes" ? "matieres" : id);
 
   if (isLoading && !counts) {
     return <p className="text-slate-500">Chargement de la configuration…</p>;
@@ -27,6 +31,14 @@ export default function ConfigurationEcole() {
       <PageBanner
         title="Configuration de l’école"
         subtitle="Suivez ces étapes dans l’ordre pour préparer l’année scolaire."
+        actions={
+          guideAvailable ? (
+            <Button data-tour="guide-start" type="button" onClick={() => startGuide()}>
+              <PlayCircle className="h-4 w-4" />
+              Guide pas à pas
+            </Button>
+          ) : undefined
+        }
       />
 
       <Card className="mb-6">
@@ -133,6 +145,20 @@ export default function ConfigurationEcole() {
                       </p>
                     ) : null}
                   </div>
+                  {guideAvailable ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        startGuide(partOf(step.id));
+                      }}
+                      className="hidden shrink-0 items-center gap-1 self-center rounded-md border border-brand-200 px-2.5 py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50 sm:inline-flex dark:border-brand-800 dark:text-brand-300"
+                    >
+                      <PlayCircle className="h-3.5 w-3.5" />
+                      Montrer comment
+                    </button>
+                  ) : null}
                   <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-slate-300" />
                 </Card>
               </Link>

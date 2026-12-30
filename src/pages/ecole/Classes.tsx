@@ -267,7 +267,7 @@ export default function Classes() {
               ))}
             </Select>
           ) : null}
-            <Button type="button" onClick={openCustomCreate} disabled={!yearId}>
+            <Button data-tour="classes-custom" type="button" onClick={openCustomCreate} disabled={!yearId}>
               <Plus className="h-4 w-4" />
               Classe personnalisée
             </Button>
@@ -393,7 +393,7 @@ export default function Classes() {
             <Button type="button" variant="ghost" size="sm" onClick={clearSelection} disabled={saving}>
               Tout décocher
             </Button>
-            <Button type="button" onClick={() => void handleAddSelected()} disabled={saving}>
+            <Button data-tour="classes-create" type="button" onClick={() => void handleAddSelected()} disabled={saving}>
               {saving ? "Création…" : selected.size === 1 ? "Créer la classe" : `Créer les ${selected.size} classes`}
             </Button>
           </div>

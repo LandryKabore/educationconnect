@@ -269,7 +269,7 @@ export default function ParametresEcole() {
 
             {/* save bar: stays in view while the form scrolls */}
             <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 rounded-b-lg border-t border-slate-200 bg-white/95 px-6 py-4 backdrop-blur dark:border-[var(--border)] dark:bg-[var(--surface)]/95">
-              <SaveButton saving={saving} dirty={dirty} disabled={!isSchoolFormComplete(form)} />
+              <span data-tour="settings-save"><SaveButton saving={saving} dirty={dirty} disabled={!isSchoolFormComplete(form)} /></span>
               {dirty ? (
                 <>
                   <Button type="button" variant="ghost" disabled={saving} onClick={() => setForm(schoolToForm(school))}>

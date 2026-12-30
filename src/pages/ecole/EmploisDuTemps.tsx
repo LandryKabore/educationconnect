@@ -767,7 +767,7 @@ export default function EmploisDuTemps() {
               <Download className="h-4 w-4" />
               {exporting ? "Export…" : "PDF"}
             </Button>
-            <Button onClick={() => openCreate()} disabled={readOnly}>
+            <Button data-tour="edt-add" onClick={() => openCreate()} disabled={readOnly}>
               <Plus className="h-4 w-4" />
               Ajouter un créneau
             </Button>
@@ -896,7 +896,7 @@ export default function EmploisDuTemps() {
         </span>
 
         {viewMode === "classe" && !readOnly && filterClassId && slots.some((x) => x.class_section_id === filterClassId) ? (
-          <Button type="button" size="sm" variant="outline" onClick={() => setCopying(true)}>
+          <Button data-tour="edt-copy" type="button" size="sm" variant="outline" onClick={() => setCopying(true)}>
             <Copy className="h-4 w-4" />
             Copier vers d’autres classes
           </Button>
@@ -998,7 +998,7 @@ export default function EmploisDuTemps() {
               </p>
             ) : null}
 
-            <div className={showWeekGrid ? "block" : "hidden md:block"}>
+            <div data-tour="edt-grid" className={showWeekGrid ? "block" : "hidden md:block"}>
               <TimetableGrid
                 slots={gridSlots}
                 title=""

@@ -221,7 +221,7 @@ export default function Annees() {
         <Card className="space-y-3">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Créez votre année scolaire</h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">Ses dates servent aux Trimestres, aux absences et aux bulletins.</p>
-          <Button onClick={openCreate}>
+          <Button data-tour="year-create" onClick={openCreate}>
             <CalendarPlus className="h-4 w-4" />
             Créer l’année
           </Button>
@@ -254,6 +254,7 @@ export default function Annees() {
                   </Button>
                 ) : null}
                 <Button
+                  data-tour="year-dates"
                   size="sm"
                   variant="outline"
                   onClick={() => setForm({ id: year.id, label: year.label, start: year.start_date.slice(0, 10), end: year.end_date.slice(0, 10) })}
@@ -388,7 +389,7 @@ export default function Annees() {
                     ) : null}
                   </div>
                   <div className="mt-auto flex flex-wrap gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setEditing(t.label)}>
+                    <Button data-tour="trimester-dates" size="sm" variant="outline" onClick={() => setEditing(t.label)}>
                       <Pencil className="h-3.5 w-3.5" />
                       Dates
                     </Button>
@@ -398,7 +399,7 @@ export default function Annees() {
                         Rouvrir
                       </Button>
                     ) : t.state !== "next" ? (
-                      <Button size="sm" onClick={() => setClosing(t.label)}>
+                      <Button data-tour="trimester-close" size="sm" onClick={() => setClosing(t.label)}>
                         <Lock className="h-3.5 w-3.5" />
                         Clôturer
                       </Button>
