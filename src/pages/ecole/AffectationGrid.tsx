@@ -346,6 +346,7 @@ export default function AffectationGrid() {
                       <th scope="row" className="sticky left-0 z-10 max-w-64 border-b border-r border-slate-100 bg-white px-2 py-1 text-left dark:border-[var(--border)] dark:bg-[var(--surface)]">
                         <button
                           type="button"
+                          data-tour={r.id === shownRows[0]?.id ? "aff-row" : undefined}
                           onClick={() => setTarget({ kind: "row", subjectId: r.id })}
                           className="group flex w-full items-center gap-2 rounded px-1 py-1 text-left hover:bg-brand-50 dark:hover:bg-emerald-950/40"
                           title={`Choisir un enseignant de ${r.name} pour plusieurs classes`}
@@ -368,7 +369,7 @@ export default function AffectationGrid() {
                         const changed = isChanged(k);
                         const first = ts[0] ? teacherById.get(ts[0]) : null;
                         return (
-                          <td key={c.id} className="border-b border-r border-slate-100 p-0.5 dark:border-[var(--border)]">
+                          <td key={c.id} data-tour="aff-cell" className="border-b border-r border-slate-100 p-0.5 dark:border-[var(--border)]">
                             <button
                               type="button"
                               onClick={() => setTarget({ kind: "cell", classId: c.id, subjectId: r.id })}
@@ -433,7 +434,7 @@ export default function AffectationGrid() {
             <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => setDraft(new Map())}>
               Tout annuler
             </Button>
-            <Button type="button" disabled={saving} onClick={() => setReview(true)}>
+            <Button data-tour="aff-save" type="button" disabled={saving} onClick={() => setReview(true)}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Enregistrer
             </Button>

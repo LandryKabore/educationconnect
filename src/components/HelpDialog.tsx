@@ -125,6 +125,22 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
               Revoir la visite guidée de cette page
             </button>
           ) : null}
+          {tour.guideAvailable ? (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                window.setTimeout(() => tour.startGuide(), 150);
+              }}
+              className="flex w-full items-center gap-3 rounded-md border border-slate-200 px-4 py-3 text-left font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800"
+            >
+              <PlayCircle className="h-5 w-5 shrink-0 text-brand-700" />
+              <span>
+                Guide complet : préparer l’école de A à Z
+                <span className="block text-xs font-normal text-slate-500">Classes, coefficients, enseignants, élèves, parents, emplois du temps…</span>
+              </span>
+            </button>
+          ) : null}
           {tips.map((t) => (
             <div key={t.q} className="rounded-xl border border-slate-200 px-4 py-3 dark:border-slate-700">
               <p className="font-semibold text-slate-900 dark:text-slate-100">{t.q}</p>

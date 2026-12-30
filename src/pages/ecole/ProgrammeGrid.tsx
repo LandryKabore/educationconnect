@@ -310,7 +310,7 @@ export default function ProgrammeGrid() {
         <>
           <div className="mb-3 flex flex-wrap items-center gap-3">
             {emptyWithModel.length > 0 ? (
-              <Button type="button" onClick={() => applyModel(emptyWithModel)}>
+              <Button data-tour="prog-fill" type="button" onClick={() => applyModel(emptyWithModel)}>
                 <Wand2 className="h-4 w-4" />
                 {emptyWithModel.length > 1
                   ? `Remplir les ${emptyWithModel.length} classes vides avec leur programme habituel`
@@ -362,7 +362,7 @@ export default function ProgrammeGrid() {
                         {c.name}
                       </Link>
                       {isEmpty(c) ? <span className="mx-auto mt-1 block w-fit rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Aucune matière</span> : null}
-                      <span className="mt-1 flex justify-center gap-1">
+                      <span data-tour={c.id === cols[0]?.id ? "prog-col-tools" : undefined} className="mt-1 flex justify-center gap-1">
                         <button
                           type="button"
                           disabled={!c.grid}
@@ -402,7 +402,7 @@ export default function ProgrammeGrid() {
                       const changed = isChanged(c.id, r.id);
                       const bad = v.trim() !== "" && !(parseCoef(v) > 0 && parseCoef(v) <= 20);
                       return (
-                        <td key={c.id} className={cn("border-b border-r border-slate-100 p-0.5 text-center dark:border-[var(--border)]", isEmpty(c) && "bg-amber-50/70 dark:bg-amber-950/20")}>
+                        <td key={c.id} data-tour="prog-cell" className={cn("border-b border-r border-slate-100 p-0.5 text-center dark:border-[var(--border)]", isEmpty(c) && "bg-amber-50/70 dark:bg-amber-950/20")}>
                           <input
                             value={v}
                             onChange={(e) => setCell(c.id, r.id, e.target.value)}
@@ -468,7 +468,7 @@ export default function ProgrammeGrid() {
             >
               Tout annuler
             </Button>
-            <Button type="button" disabled={saving || plan.invalid > 0} onClick={() => setReview(true)}>
+            <Button data-tour="prog-save" type="button" disabled={saving || plan.invalid > 0} onClick={() => setReview(true)}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Enregistrer
             </Button>

@@ -443,7 +443,7 @@ export default function Parents() {
         title="Parents"
         subtitle="Comptes, identifiants et liaison avec les élèves"
         actions={
-          <Button onClick={() => setShowForm(true)}>Nouveau parent</Button>
+          <Button data-tour="parents-new" onClick={() => setShowForm(true)}>Nouveau parent</Button>
         }
       />
 
@@ -505,7 +505,7 @@ export default function Parents() {
                 <Download className="mr-1 h-4 w-4" />
                 Télécharger les mots de passe temporaires
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => void printAllFamilySheets()}>
+              <Button data-tour="parents-sheets" type="button" variant="outline" size="sm" onClick={() => void printAllFamilySheets()}>
                 <FileText className="mr-1 h-4 w-4" />
                 Fiches famille (PDF)
               </Button>

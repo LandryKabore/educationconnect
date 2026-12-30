@@ -829,7 +829,7 @@ export default function Enseignants() {
                 Qui enseigne quoi
               </Button>
             </Link>
-            <Button type="button" onClick={openCreate}>
+            <Button data-tour="teachers-new" type="button" onClick={openCreate}>
               Nouvel enseignant
             </Button>
           </div>
