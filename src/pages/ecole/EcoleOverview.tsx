@@ -17,12 +17,14 @@ import {
   Settings,
   UserPlus,
   type LucideIcon,
+  PlayCircle,
 } from "lucide-react";
 import { relativeFr, snippet } from "@/lib/portalHomeFormat";
 import { formatDateSafe } from "@/lib/dateFr";
 import { fetchDeparturesSummary, fetchSchoolHomeStats } from "@/lib/scaleApi";
 import { Button, EmptyState } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePageTour } from "@/components/tour/TourProvider";
 import { usePendingExamsCount } from "@/hooks/usePendingExamsCount";
 import { useSchoolSetupProgress } from "@/hooks/useSchoolSetupProgress";
 import { useStudentsWithoutClassCount } from "@/hooks/useStudentsWithoutClassCount";
@@ -67,6 +69,7 @@ type Todo = { key: string; to: string; icon: LucideIcon; text: string; hint?: st
  */
 export default function EcoleOverview() {
   const { schoolId, schools, user } = useAuth();
+  const tour = usePageTour();
   const navigate = useNavigate();
   const school = schools.find((s) => s.id === schoolId);
   const { data: unread = EMPTY_UNREAD_INBOX } = useUnreadMessagesCount();
@@ -193,9 +196,21 @@ export default function EcoleOverview() {
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/[0.06]" />
         <div className="relative flex flex-col gap-5 p-6 lg:flex-row lg:items-end lg:justify-between lg:p-7">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
-              {[formatDateSafe(today, "EEEE d MMMM", { locale: fr }), trimester?.label, data.yearLabel].filter(Boolean).join(" · ")}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
+                {[formatDateSafe(today, "EEEE d MMMM", { locale: fr }), trimester?.label, data.yearLabel].filter(Boolean).join(" · ")}
+              </p>
+              {tour.available ? (
+                <button
+                  type="button"
+                  onClick={tour.start}
+                  className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-medium text-white/90 ring-1 ring-white/20 hover:bg-white/20"
+                >
+                  <PlayCircle className="h-3.5 w-3.5" />
+                  Visite guidée
+                </button>
+              ) : null}
+            </div>
             <h1 className="mt-2 line-clamp-2 text-3xl font-bold leading-tight tracking-tight">{school?.name ?? "Mon école"}</h1>
             <p className="mt-1.5 text-sm text-white/80">{getTimeGreeting()} · Administration</p>
           </div>

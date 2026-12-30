@@ -111,7 +111,7 @@ const SCHOOL_ADMIN: Record<string, TourStep[]> = {
   ],
   "/statistiques": [
     S("banner-actions", FileSpreadsheet, "Exporter", "Téléchargez les chiffres en Excel ou imprimez-les pour l’inspection."),
-    S("banner-stats", BarChart3, "L’école en chiffres", "Élèves, filles et garçons, sorties de l’école."),
+    S("banner", BarChart3, "L’école en chiffres", "Les effectifs de l’année choisie : élèves, filles et garçons, sorties de l’école. Changez d’année en haut à droite."),
     S("stats-levels", GraduationCap, "Par niveau et par classe", "Les effectifs détaillés, puis les âges des élèves et les sorties."),
   ],
   "/messages": [

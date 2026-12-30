@@ -14,6 +14,7 @@ export function usePageTour() {
 }
 
 const LOCAL_KEY = "edufaso:tours-seen";
+const SHELL_TARGETS = new Set(["sidebar", "search"]);
 
 function readLocal(): string[] {
   try {
@@ -61,7 +62,8 @@ export function TourProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setRunning(null);
     if (!tour || !userId || seenRef.current.has(tour.id)) return;
-    const first = tour.steps.find((s) => s.target)?.target;
+    // wait for the page's own first element: the menu and search may be hidden on a narrow screen
+    const first = tour.steps.find((s) => s.target && !SHELL_TARGETS.has(s.target))?.target;
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
