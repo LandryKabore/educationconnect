@@ -90,7 +90,7 @@ export function PresenceToday({ schoolId, onShowAbsences }: { schoolId: string; 
 
   return (
     <div className="mb-4 grid gap-3 lg:grid-cols-2">
-      <section className="rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+      <section data-tour="today-calls" className="rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
           <ClipboardCheck className="h-4 w-4 text-brand-700" /> Appels d’aujourd’hui
         </h2>
@@ -135,7 +135,7 @@ export function PresenceToday({ schoolId, onShowAbsences }: { schoolId: string; 
         )}
       </section>
 
-      <section className="rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+      <section data-tour="today-repeated" className="rounded-md border border-slate-200 bg-white px-4 py-3 dark:border-[var(--border)] dark:bg-[var(--surface)]">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
           <UserX className="h-4 w-4 text-rose-600" /> Absences répétées · 30 derniers jours
         </h2>

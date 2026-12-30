@@ -385,7 +385,7 @@ export default function PresencesEcole() {
         />
       ) : null}
 
-      <Card className="mb-4" id="pe-filtres">
+      <Card data-tour="pres-filters" className="mb-4" id="pe-filtres">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <div className="col-span-2 lg:col-span-3">
             <DateRangeFilter
@@ -457,7 +457,7 @@ export default function PresencesEcole() {
         <EmptyState message="Choisissez une période valide (la date de début doit précéder la date de fin)." />
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div data-tour="pres-stats" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Card className="py-3">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Présence</p>
               <p className="mt-1 text-2xl font-bold text-emerald-700">{rate === null ? "—" : `${rate.toLocaleString("fr-FR")} %`}</p>
@@ -487,7 +487,7 @@ export default function PresencesEcole() {
           ) : listTotal === 0 ? (
             <EmptyState message="Aucune présence ne correspond à ces filtres." />
           ) : (
-            <Card className="overflow-hidden p-0">
+            <Card data-tour="pres-list" className="overflow-hidden p-0">
               {canSelectAll || selection.count > 0 ? (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-100 bg-slate-50 px-4 py-2 text-sm text-slate-600 dark:border-slate-700 dark:bg-[var(--surface-2)] dark:text-slate-300">
                   {allMatchingSelected ? (

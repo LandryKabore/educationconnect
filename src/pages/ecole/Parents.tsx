@@ -477,7 +477,7 @@ export default function Parents() {
         <EmptyState message="Aucun parent enregistré." />
       ) : (
         <div className={cn("space-y-4", selection.count > 0 && "pb-24")}>
-          <Card className="p-4">
+          <Card data-tour="list-filters" className="p-4">
             <Label htmlFor="search-parents">Rechercher</Label>
             <SearchField
               id="search-parents"
@@ -488,7 +488,7 @@ export default function Parents() {
             />
           </Card>
 
-          <Card className="overflow-hidden p-0">
+          <Card data-tour="list-table" className="overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <p className="text-sm text-slate-600 dark:text-slate-300">
                 <span className="font-semibold text-slate-900 dark:text-slate-100">

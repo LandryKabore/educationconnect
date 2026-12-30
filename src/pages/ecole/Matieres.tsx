@@ -432,7 +432,7 @@ export default function Matieres() {
             ) : null}
           </div>
 
-          <Card className={cn("mb-6", selected.size > 0 && "mb-24")}>
+          <Card data-tour="matieres-list" className={cn("mb-6", selected.size > 0 && "mb-24")}>
             <p className="mb-5 text-sm text-slate-500">
               Touchez une matière grise pour la cocher. Une matière verte est déjà dans votre école : touchez-la pour la renommer, × pour la supprimer.
             </p>

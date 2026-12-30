@@ -1507,7 +1507,7 @@ export default function Eleves() {
         <EmptyState message="Aucun élève inscrit." />
       ) : (
         <div className={cn("space-y-4", selection.count > 0 && "pb-24")}>
-          <Card className="p-4">
+          <Card data-tour="list-filters" className="p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="min-w-0 flex-1">
                 <Label htmlFor="search-eleves">Rechercher</Label>
@@ -1538,7 +1538,7 @@ export default function Eleves() {
             </div>
           </Card>
 
-          <Card className="overflow-hidden p-0">
+          <Card data-tour="list-table" className="overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <p className="text-sm text-slate-600 dark:text-slate-300">
                 <span className="font-semibold text-slate-900 dark:text-slate-100">

@@ -567,7 +567,7 @@ export default function ExamensEcole() {
       {readOnly ? <ReadOnlyBanner module="devoirs" /> : null}
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+        <div data-tour="exam-tabs" className="inline-flex flex-wrap rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
           {TABS.map(([key, label]) => (
             <button
               key={key}
@@ -722,7 +722,7 @@ export default function ExamensEcole() {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div data-tour="exam-list" className="space-y-4">
           {days.map(([day, list]) => (
             <section key={day} className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
               <h3 className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-sm font-semibold capitalize text-slate-700 dark:border-[var(--border)] dark:bg-slate-900/40 dark:text-slate-200">

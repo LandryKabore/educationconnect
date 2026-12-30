@@ -89,7 +89,7 @@ export default function ConfigurationEcole() {
         </Card>
       ) : null}
 
-      <ol className="space-y-3">
+      <ol data-tour="setup-steps" className="space-y-3">
         {steps.map((step) => {
           const done = step.status === "done";
           const optional = step.optional && step.status !== "done";

@@ -229,7 +229,7 @@ export default function Annees() {
       ) : year ? (
         <>
           {/* the year */}
-          <Card className="space-y-4">
+          <Card data-tour="year-card" className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -265,7 +265,7 @@ export default function Annees() {
             </div>
 
             {/* timeline: the three Trimestres, and today */}
-            <div>
+            <div data-tour="year-timeline">
               <div className="relative flex h-10 overflow-hidden rounded-md border border-slate-200 dark:border-slate-700">
                 {trimesters.map((t) => {
                   const w = t.start && t.end ? Math.max(4, (days(t.start, t.end) / total) * 100) : 100 / 3;
@@ -303,7 +303,7 @@ export default function Annees() {
 
           {/* the rentrée */}
           {showRentree ? (
-            <Card className={cn("space-y-3 border-2", yearOver ? "border-red-200 dark:border-red-900/60" : "border-brand-200 dark:border-brand-800")}>
+            <Card data-tour="year-rentree" className={cn("space-y-3 border-2", yearOver ? "border-red-200 dark:border-red-900/60" : "border-brand-200 dark:border-brand-800")}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Rentrée {prepared?.label ?? next}</h2>
@@ -350,7 +350,7 @@ export default function Annees() {
           ) : null}
 
           {/* the Trimestres */}
-          <section>
+          <section data-tour="year-trimesters">
             <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Trimestres</h2>
               <Link to="/suivi-notes" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">
@@ -432,7 +432,7 @@ export default function Annees() {
           ) : null}
 
           {/* all the years */}
-          <section>
+          <section data-tour="year-all">
             <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Toutes les années</h2>
               <Button size="sm" variant="outline" onClick={openCreate}>

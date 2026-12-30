@@ -281,7 +281,7 @@ export default function Classes() {
           <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
             Créez d’abord une année dans{" "}
             <Link to="/annees" className="font-medium underline">
-              Années scolaires
+              Année et trimestres
             </Link>
             .
           </p>
@@ -361,7 +361,7 @@ export default function Classes() {
             ) : null}
           </div>
 
-          <Card className={cn("mb-6", selected.size > 0 && "mb-24")}>
+          <Card data-tour="classes-list" className={cn("mb-6", selected.size > 0 && "mb-24")}>
             <p className="mb-4 text-sm text-slate-500">
               Touchez une classe grise pour la cocher, « + Section » pour en ajouter une au niveau, une classe verte pour l’ouvrir, × pour la retirer.
             </p>
