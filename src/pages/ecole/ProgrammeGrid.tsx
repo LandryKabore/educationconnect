@@ -402,7 +402,7 @@ export default function ProgrammeGrid() {
                       const changed = isChanged(c.id, r.id);
                       const bad = v.trim() !== "" && !(parseCoef(v) > 0 && parseCoef(v) <= 20);
                       return (
-                        <td key={c.id} className={cn("border-b border-r border-slate-100 p-0.5 text-center dark:border-[var(--border)]", isEmpty(c) && "bg-amber-50/70 dark:bg-amber-950/20")}>
+                        <td key={c.id} data-tour="prog-cell" className={cn("border-b border-r border-slate-100 p-0.5 text-center dark:border-[var(--border)]", isEmpty(c) && "bg-amber-50/70 dark:bg-amber-950/20")}>
                           <input
                             value={v}
                             onChange={(e) => setCell(c.id, r.id, e.target.value)}

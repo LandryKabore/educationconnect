@@ -369,7 +369,7 @@ export default function AffectationGrid() {
                         const changed = isChanged(k);
                         const first = ts[0] ? teacherById.get(ts[0]) : null;
                         return (
-                          <td key={c.id} className="border-b border-r border-slate-100 p-0.5 dark:border-[var(--border)]">
+                          <td key={c.id} data-tour="aff-cell" className="border-b border-r border-slate-100 p-0.5 dark:border-[var(--border)]">
                             <button
                               type="button"
                               onClick={() => setTarget({ kind: "cell", classId: c.id, subjectId: r.id })}
