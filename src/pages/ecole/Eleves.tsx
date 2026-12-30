@@ -957,6 +957,7 @@ export default function Eleves() {
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
+              data-tour="students-import"
               variant="outline"
               onClick={() => {
                 setPreviewRows([]);
@@ -973,6 +974,7 @@ export default function Eleves() {
               Importer
             </Button>
             <Button
+              data-tour="students-new"
               onClick={() => {
                 setShowForm(true);
                 setShowImport(false);
@@ -1039,7 +1041,7 @@ export default function Eleves() {
       ) : null}
 
       {sansClasseCount > 0 ? (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        <div data-tour="students-noclass" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
           <div>
             <p className="font-semibold">
               {sansClasseCount} élève{sansClasseCount > 1 ? "s" : ""} sans classe
@@ -1548,6 +1550,7 @@ export default function Eleves() {
                 {debouncedSearch.trim() ? ` · « ${debouncedSearch.trim()} »` : ""}
               </p>
               <Button
+                data-tour="students-passwords"
                 type="button"
                 variant="outline"
                 size="sm"

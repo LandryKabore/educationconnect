@@ -357,6 +357,7 @@ export default function Matieres() {
         subtitle="Catalogue de l’école — le programme se règle ensuite dans chaque classe"
         actions={
           <Button
+            data-tour="matieres-custom"
             type="button"
             onClick={openCustomCreate}
           >
@@ -529,7 +530,7 @@ export default function Matieres() {
             <Button type="button" variant="ghost" size="sm" onClick={clearSelection} disabled={saving}>
               Tout décocher
             </Button>
-            <Button type="button" onClick={() => void handleAddSelected()} disabled={saving}>
+            <Button data-tour="matieres-add" type="button" onClick={() => void handleAddSelected()} disabled={saving}>
               {saving ? "Ajout…" : selected.size === 1 ? "Ajouter la matière" : `Ajouter les ${selected.size} matières`}
             </Button>
           </div>

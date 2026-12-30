@@ -106,7 +106,7 @@ export function BulletinIdentityCard({ school }: { school: School }) {
 
       <div className="grid gap-6 p-6 lg:grid-cols-2">
         <div className="space-y-4">
-          <div>
+          <div data-tour="settings-logo">
             <Label>Logo de l’école</Label>
             <div className="mt-1 flex flex-wrap items-center gap-3">
               <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white p-1 dark:border-slate-700">
@@ -128,7 +128,7 @@ export function BulletinIdentityCard({ school }: { school: School }) {
             </div>
             {!school.logo_path ? <p className="mt-1 text-xs text-slate-500">Sans logo, celui d’EduFaso est imprimé.</p> : null}
           </div>
-          <div>
+          <div data-tour="settings-head">
             <Label htmlFor="bul-titre">Au-dessus de la signature</Label>
             <Input id="bul-titre" list="bul-titres" value={headTitle} onChange={(e) => setHeadTitle(e.target.value)} placeholder="Le Chef d’établissement" maxLength={40} />
             <datalist id="bul-titres">
@@ -146,7 +146,7 @@ export function BulletinIdentityCard({ school }: { school: School }) {
             <Input id="bul-zone" value={area} onChange={(e) => setArea(e.target.value)} placeholder="ex. Direction régionale du Centre" maxLength={120} />
           </div>
           <div className="flex items-center gap-3">
-            <Button type="button" onClick={() => void save()} disabled={!dirty || saving}>
+            <Button data-tour="settings-bulletin-save" type="button" onClick={() => void save()} disabled={!dirty || saving}>
               {saving ? "Enregistrement…" : "Enregistrer"}
             </Button>
             {dirty ? <span className="text-sm text-amber-700">Modifications non enregistrées</span> : null}
