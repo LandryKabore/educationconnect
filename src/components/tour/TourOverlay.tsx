@@ -51,6 +51,8 @@ export function TourOverlay({
   const location = useLocation();
   const [box, setBox] = useState<Box | null>(null);
   const [ready, setReady] = useState(false);
+  // the step's element, or its stand-in when the element is not on the page
+  const [useAlt, setUseAlt] = useState(false);
   const [bubbleH, setBubbleH] = useState(180);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const dir = useRef<1 | -1>(1);
@@ -78,6 +80,7 @@ export function TourOverlay({
   // wait for the element, then skip it or centre the bubble if it never comes
   useEffect(() => {
     setReady(false);
+    setUseAlt(false);
     setBox(null);
     if (!step || !onPage) return;
     if (!step.target) {
@@ -86,10 +89,14 @@ export function TourOverlay({
     }
     const started = Date.now();
     const timer = window.setInterval(() => {
-      const el = findTarget(step.target!);
+      const main = findTarget(step.target!);
+      // the stand-in only once the page has had time to draw the real element
+      const alt = !main && step.fallback && Date.now() - started > 1500 ? findTarget(step.fallback.target) : null;
+      const el = main ?? alt;
       const busy = document.querySelector('[role="dialog"][aria-modal="true"]:not([data-tour-overlay])');
       if (el && !busy) {
         window.clearInterval(timer);
+        setUseAlt(!main);
         const r = el.getBoundingClientRect();
         const fits = r.top >= 72 && r.bottom <= window.innerHeight - 24;
         if (!fits) el.scrollIntoView({ block: r.height > window.innerHeight * 0.6 ? "start" : "center", behavior: "smooth" });
@@ -107,13 +114,14 @@ export function TourOverlay({
     return () => window.clearInterval(timer);
   }, [step, onPage, index, go]);
 
+  const target = useAlt ? step?.fallback?.target : step?.target;
   const measure = useCallback(() => {
-    if (!step?.target) return setBox(null);
-    const el = findTarget(step.target);
+    if (!target) return setBox(null);
+    const el = findTarget(target);
     if (!el) return setBox(null);
     const r = el.getBoundingClientRect();
     setBox({ top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 });
-  }, [step]);
+  }, [target]);
 
   // follow the element while the page scrolls or resizes
   useLayoutEffect(() => {
@@ -227,7 +235,7 @@ export function TourOverlay({
           ) : null}
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{step.title}</p>
-            <p className="mt-1 whitespace-pre-line text-sm text-slate-600 dark:text-slate-300">{step.body}</p>
+            <p className="mt-1 whitespace-pre-line text-sm text-slate-600 dark:text-slate-300">{useAlt && step.fallback ? step.fallback.body : step.body}</p>
           </div>
           <button type="button" onClick={() => onFinish(false)} aria-label="Fermer la visite" className="-mr-1 -mt-1 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800">
             <X className="h-4 w-4" />

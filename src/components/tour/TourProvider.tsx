@@ -92,7 +92,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
 
   // only what is on the page: a page tour does not wait for missing parts
   const startPage = useCallback((t: Tour) => {
-    const steps = t.steps.filter((s) => !s.target || findTarget(s.target));
+    const steps = t.steps.filter((s) => !s.target || findTarget(s.target) || (s.fallback && findTarget(s.fallback.target)));
     if (steps.length) setRunning({ tour: { ...t, steps }, index: 0 });
   }, []);
 

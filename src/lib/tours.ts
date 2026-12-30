@@ -56,6 +56,9 @@ export type TourStep = {
   partId?: string;
   /** when the element is not on the page: skip the step (default) or show the bubble in the middle */
   ifMissing?: "skip" | "center";
+  /** when the element is not on the page (a button that only shows up when there is something to do):
+   * point at this one instead, with a text saying why */
+  fallback?: { target: string; body: string };
 };
 /** `id` carries a version: change it when a tour changes enough to be shown again. */
 export type Tour = { id: string; steps: TourStep[] };
@@ -226,7 +229,7 @@ export const SETUP_PARTS: PartDef[] = [
     title: "2. L’année et les Trimestres",
     path: "/annees",
     steps: [
-      C("year-create", CalendarPlus, "Créer l’année scolaire", "Sans année, le bouton « Créer l’année » est ici : son nom (ex. 2026-2027), la date de rentrée et la date de fin. Elle devient l’année courante, et ses trois Trimestres sont préparés. Une année existe déjà ? Passez à la suite."),
+      { ...C("year-create", CalendarPlus, "Créer l’année scolaire", "Sans année, le bouton « Créer l’année » est ici : son nom (ex. 2026-2027), la date de rentrée et la date de fin. Elle devient l’année courante, et ses trois Trimestres sont préparés. Une année existe déjà ? Passez à la suite."), fallback: { target: "year-all", body: "Votre année existe déjà, donc « Créer l’année » n’apparaît pas. Pour une autre année : « Année vide » ici. Pour passer à l’année suivante avec les mêmes classes et faire passer les élèves : la carte « Rentrée » en fin d’année." } },
       C("year-card", CalendarRange, "L’année courante", "Ici, ses dates et les jours restants. Toutes les classes, absences et notes sont rangées dans cette année."),
       C("year-dates", CalendarDays, "Changer les dates de l’année", "« Dates de l’année » si la rentrée ou la fin bouge."),
       C("trimester-dates", CalendarRange, "Les dates de chaque Trimestre", "Sur chaque Trimestre, « Dates » : début et fin. Elles décident dans quel Trimestre tombe chaque note et chaque absence. Réglez les trois Trimestres."),
@@ -239,7 +242,7 @@ export const SETUP_PARTS: PartDef[] = [
     steps: [
       C("classes-list", CheckCircle2, "Cocher les classes", "Les niveaux de l’école sont rangés par cycle. Touchez une classe grise pour la cocher (ex. 6ème A). « + Section » ajoute une lettre au niveau (6ème B, 6ème C…). Une classe verte existe déjà : touchez-la pour l’ouvrir, × pour la retirer."),
       C("classes-custom", Plus, "Une classe au nom particulier", "« Classe personnalisée » pour un nom hors liste (ex. 6ème Bilingue) : choisissez son niveau pour qu’elle ait le bon programme."),
-      C("classes-create", Save, "Créer les classes cochées", "Dès qu’une classe est cochée, une barre apparaît en bas de l’écran : « Créer les N classes ». Rien n’est créé avant ce bouton."),
+      { ...C("classes-create", Save, "Créer les classes cochées", "Dès qu’une classe est cochée, une barre apparaît en bas de l’écran : « Créer les N classes ». Rien n’est créé avant ce bouton."), fallback: { target: "classes-list", body: "Aucune classe n’est cochée pour l’instant, donc le bouton « Créer les N classes » n’est pas affiché. Touchez une classe grise : une barre apparaît en bas de l’écran avec ce bouton." } },
     ],
   },
   {
@@ -249,7 +252,7 @@ export const SETUP_PARTS: PartDef[] = [
     steps: [
       C("matieres-list", CheckCircle2, "Cocher les matières", "Les matières sont rangées par domaine. Touchez une matière grise pour la cocher, ou « Tout cocher » sur un domaine. Une matière verte est déjà dans l’école : touchez-la pour la renommer."),
       C("matieres-custom", Plus, "Une matière hors liste", "« Matière personnalisée » pour une matière propre à l’école (ex. Mooré, Informatique)."),
-      C("matieres-add", Save, "Ajouter les matières cochées", "Dès qu’une matière est cochée, une barre apparaît en bas de l’écran : « Ajouter les N matières »."),
+      { ...C("matieres-add", Save, "Ajouter les matières cochées", "Dès qu’une matière est cochée, une barre apparaît en bas de l’écran : « Ajouter les N matières »."), fallback: { target: "matieres-list", body: "Aucune matière n’est cochée pour l’instant, donc le bouton « Ajouter les N matières » n’est pas affiché. Touchez une matière grise : une barre apparaît en bas de l’écran avec ce bouton." } },
     ],
   },
   {
@@ -257,10 +260,10 @@ export const SETUP_PARTS: PartDef[] = [
     title: "5. Matières par classe et coefficients",
     path: "/programmes",
     steps: [
-      C("prog-fill", Wand2, "Remplir en un clic", "Quand des classes n’ont pas encore de matières, le bouton « Remplir les classes vides avec leur programme habituel » apparaît au-dessus de la grille : il met dans chaque classe ses matières et des coefficients courants pour son niveau."),
+      { ...C("prog-fill", Wand2, "Remplir en un clic", "Quand des classes n’ont pas encore de matières, le bouton « Remplir les classes vides avec leur programme habituel » apparaît au-dessus de la grille : il met dans chaque classe ses matières et des coefficients courants pour son niveau."), fallback: { target: "prog-col-tools", body: "Toutes vos classes ont déjà leurs matières, donc le bouton « Remplir les classes vides… » n’apparaît pas. Pour une seule classe : ✦ sous son nom la remplit avec son programme habituel. Rien n’est enregistré avant « Enregistrer »." } },
       C("grid-table", LayoutGrid, "Régler un coefficient", "Une ligne par matière, une colonne par classe. Touchez une case et tapez le coefficient (ex. 4 en Français en 3ème). Videz une case : la matière n’est pas enseignée dans cette classe (elle affiche —). Faites défiler vers la droite pour les autres classes."),
       C("prog-col-tools", Copy, "Une classe à la fois", "Sous le nom de chaque classe : ✦ la remplit avec son programme habituel, ⧉ copie son programme vers d’autres classes (ex. 6ème A vers 6ème B, C, D)."),
-      C("prog-save", Save, "Enregistrer les coefficients", "Dès qu’une case change, une barre apparaît en bas de l’écran : « Enregistrer », puis vérifiez la liste des changements et confirmez. Comparez avec la grille officielle de votre ministère."),
+      { ...C("prog-save", Save, "Enregistrer les coefficients", "Dès qu’une case change, une barre apparaît en bas de l’écran : « Enregistrer », puis vérifiez la liste des changements et confirmez. Comparez avec la grille officielle de votre ministère."), fallback: { target: "grid-table", body: "Aucun changement pour l’instant, donc pas de bouton « Enregistrer ». Changez une case : une barre apparaît en bas de l’écran avec « Enregistrer », puis vous confirmez la liste des changements." } },
     ],
   },
   {
@@ -279,7 +282,7 @@ export const SETUP_PARTS: PartDef[] = [
     steps: [
       C("grid-table", Link2, "Un enseignant par case", "Une ligne par matière, une colonne par classe. Touchez une case pour choisir l’enseignant de cette matière dans cette classe. « Retirer l’enseignant » vide la case."),
       C("aff-row", Users, "Toute une ligne d’un coup", "Touchez le nom d’une matière : choisissez l’enseignant puis cochez ses classes (un niveau entier en un clic). Pratique pour « M. Traoré fait les Mathématiques de toutes les 6ème »."),
-      C("aff-save", Save, "Enregistrer", "Dès qu’une case change, une barre apparaît en bas de l’écran : « Enregistrer », puis confirmez. L’enseignant voit aussitôt ses classes, ses élèves et son cahier de textes."),
+      { ...C("aff-save", Save, "Enregistrer", "Dès qu’une case change, une barre apparaît en bas de l’écran : « Enregistrer », puis confirmez. L’enseignant voit aussitôt ses classes, ses élèves et son cahier de textes."), fallback: { target: "grid-table", body: "Aucun changement pour l’instant, donc pas de bouton « Enregistrer ». Choisissez un enseignant dans une case : une barre apparaît en bas de l’écran avec « Enregistrer », puis vous confirmez." } },
     ],
   },
   {
@@ -289,7 +292,7 @@ export const SETUP_PARTS: PartDef[] = [
     steps: [
       C("students-import", Upload, "Importer toute une liste", "« Importer » : téléchargez le modèle Excel, une ligne par élève (nom, prénom, date de naissance, sexe, classe…), puis choisissez le fichier. Vous voyez un aperçu avant de valider. Chaque élève reçoit son identifiant."),
       C("students-new", UserPlus, "Inscrire un élève", "« Nouvel élève » pour une inscription à la fois, directement dans sa classe."),
-      C("students-noclass", Filter, "Placer les élèves sans classe", "Quand des élèves n’ont pas de classe, un encadré orange les compte ici. Filtrez sur « Sans classe », cochez les élèves, choisissez la classe dans la barre du bas puis « Affecter »."),
+      { ...C("students-noclass", Filter, "Placer les élèves sans classe", "Quand des élèves n’ont pas de classe, un encadré orange les compte ici. Filtrez sur « Sans classe », cochez les élèves, choisissez la classe dans la barre du bas puis « Affecter »."), fallback: { target: "list-filters", body: "Tous vos élèves ont une classe, donc l’encadré orange n’apparaît pas. Si des élèves n’en ont pas : choisissez « Sans classe » dans le filtre Classe, cochez-les, puis leur classe dans la barre du bas et « Affecter »." } },
       C("students-passwords", Download, "Les mots de passe des élèves", "« Télécharger les mots de passe temporaires » : la liste à imprimer et à distribuer. Chaque élève choisit son mot de passe à la première connexion."),
     ],
   },
@@ -309,7 +312,7 @@ export const SETUP_PARTS: PartDef[] = [
     steps: [
       C("edt-add", Plus, "Ajouter un cours", "« Ajouter un créneau » : la classe, le jour, l’heure de début et de fin, la matière ; l’enseignant et la salle sont proposés. Ou touchez une case vide de la grille."),
       C("edt-grid", CalendarDays, "La semaine de la classe", "Touchez un cours pour le déplacer, le modifier ou le retirer. Un enseignant ou une salle à deux endroits à la fois est signalé."),
-      C("edt-copy", Copy, "Copier vers d’autres classes", "Quand la semaine d’une classe est prête, choisissez cette classe : « Copier vers d’autres classes » apparaît et reprend sa semaine pour les classes du même niveau. Changez ensuite les enseignants si besoin."),
+      { ...C("edt-copy", Copy, "Copier vers d’autres classes", "Quand la semaine d’une classe est prête, choisissez cette classe : « Copier vers d’autres classes » apparaît et reprend sa semaine pour les classes du même niveau. Changez ensuite les enseignants si besoin."), fallback: { target: "edt-mode", body: "« Copier vers d’autres classes » apparaît quand la vue « Classe » montre une classe qui a déjà ses cours : choisissez-la, puis copiez sa semaine vers les classes du même niveau." } },
       C("edt-mode", LayoutGrid, "Vérifier par enseignant et par salle", "Passez en vue « Enseignant » ou « Salle » pour voir la semaine de chacun. « PDF » imprime l’emploi du temps affiché."),
     ],
   },
@@ -323,7 +326,7 @@ export const SETUP_PARTS: PartDef[] = [
       { ...C("exam-tabs", CheckCircle2, "Confirmer les examens", "Les examens proposés par les enseignants attendent dans « À confirmer ». Élèves et parents ne les voient qu’après votre confirmation."), path: "/devoirs-ecole" },
       { ...C("grid-table", BarChart3, "Avant les bulletins", "Le suivi des notes montre, matière par matière, les classes complètes (vert) et ce qui manque (orange, rouge). Relancez les enseignants concernés."), path: "/suivi-notes" },
       { ...C("bul-pick", FileText, "Imprimer les bulletins", "Choisissez le Trimestre et la classe : aperçu, PDF de chaque élève ou de toute la classe, avec moyenne, rang et QR code de vérification."), path: "/bulletins" },
-      { ...C("trimester-close", Lock, "Clôturer le Trimestre", "Une fois les bulletins imprimés : « Clôturer » verrouille les notes du Trimestre. À la fin de l’année, la carte « Rentrée » prépare l’année suivante."), path: "/annees" },
+      { ...C("trimester-close", Lock, "Clôturer le Trimestre", "Une fois les bulletins imprimés : « Clôturer » verrouille les notes du Trimestre. À la fin de l’année, la carte « Rentrée » prépare l’année suivante."), path: "/annees" , fallback: { target: "year-trimesters", body: "« Clôturer » apparaît sur le Trimestre en cours ou terminé : il verrouille ses notes une fois les bulletins imprimés. À la fin de l’année, la carte « Rentrée » prépare l’année suivante." } },
       { ...C(undefined, Sparkles, "C’est prêt", "Votre école est en place. Revoyez une partie de ce guide depuis « Mise en route », ou la visite de n’importe quelle page avec « Visite guidée » en haut de la page ou le bouton Aide."), path: "/ecole/configuration" },
     ],
   },
