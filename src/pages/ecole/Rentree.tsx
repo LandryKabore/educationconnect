@@ -28,7 +28,7 @@ const byLevel = (a: Cls, b: Cls) =>
 
 function Step({ n, title, done, active, children }: { n: number; title: string; done?: boolean; active?: boolean; children: React.ReactNode }) {
   return (
-    <Card className={cn("space-y-4", active ? "ring-2 ring-brand-500" : !done && "opacity-60")}>
+    <Card data-tour={`rentree-step-${n}`} className={cn("space-y-4", active ? "ring-2 ring-brand-500" : !done && "opacity-60")}>
       <div className="flex items-center gap-3">
         <span
           className={cn(

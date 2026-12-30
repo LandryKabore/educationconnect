@@ -75,7 +75,7 @@ export default function CahierEcole() {
               "Toutes les matières ont au moins une saisie sur la période."
             )}
           </p>
-          <Card className="overflow-x-auto !p-0">
+          <Card data-tour="cahier-table" className="overflow-x-auto !p-0">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                 <tr>

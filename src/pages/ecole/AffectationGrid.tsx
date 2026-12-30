@@ -309,7 +309,7 @@ export default function AffectationGrid() {
           </div>
 
           <WideGrid>
-            <table className="border-collapse text-sm">
+            <table data-tour="grid-table" className="border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-900/40">
                   <th className="sticky left-0 z-10 min-w-52 border-b border-r border-slate-200 bg-slate-50 px-3 py-1.5 text-left dark:border-[var(--border)] dark:bg-slate-900" />

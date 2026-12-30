@@ -4,10 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchMessageContacts, fetchSentAnnouncements } from "@/lib/scaleApi";
 import { format, isToday, isYesterday } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowLeft, Check, CheckCheck, Loader2, Megaphone, MessageSquare, MessagesSquare, PenSquare, Search, Send, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Loader2, Megaphone, MessageSquare, MessagesSquare, PenSquare, PlayCircle, Search, Send, X } from "lucide-react";
 import { toast } from "sonner";
 import { useMessageRecipients, RecipientsLineText } from "@/hooks/useMessageRecipients";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePageTour } from "@/components/tour/TourProvider";
 import { formatDateSafe, parseValidDate } from "@/lib/dateFr";
 import { supabase } from "@/lib/supabase";
 import type { AppRole, MessageRow, Profile } from "@/lib/types";
@@ -162,6 +163,7 @@ export default function Messages({
   view?: MessagesView;
 }) {
   const { user, schoolId, role } = useAuth();
+  const tour = usePageTour();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1754,7 +1756,7 @@ export default function Messages({
 
   return (
     <div className="flex h-[calc(100dvh-8.5rem)] min-h-[560px] overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-[var(--border)] dark:bg-[var(--surface)]">
-      <aside
+      <aside data-tour="msg-list"
         className={cn(
           "w-full flex-col border-r border-slate-200 lg:flex lg:w-[350px] lg:shrink-0 dark:border-[var(--border)]",
           listOpenOnMobile ? "flex" : "hidden",
@@ -1763,8 +1765,19 @@ export default function Messages({
         <div className="border-b border-slate-200 px-4 pb-3 pt-4 dark:border-[var(--border)]">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
                 {isAnnoncesView ? "Annonces" : "Messages"}
+                {tour.available ? (
+                  <button
+                    type="button"
+                    onClick={tour.start}
+                    title="Visite guidée"
+                    aria-label="Visite guidée"
+                    className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-700 dark:hover:bg-[var(--surface-2)]"
+                  >
+                    <PlayCircle className="h-4 w-4" />
+                  </button>
+                ) : null}
               </h1>
               <p className="text-xs text-slate-500">
                 {isAnnoncesView
@@ -1789,7 +1802,8 @@ export default function Messages({
               ) : null
             ) : (
               <button
-                type="button"
+data-tour="msg-write"
+                                type="button"
                 onClick={startCompose}
                 className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white transition hover:bg-brand-800"
               >
@@ -1934,7 +1948,7 @@ export default function Messages({
         </div>
       </aside>
 
-      <section className={cn("min-w-0 flex-1 flex-col", listOpenOnMobile ? "hidden lg:flex" : "flex")}>
+      <section data-tour="msg-thread" className={cn("min-w-0 flex-1 flex-col", listOpenOnMobile ? "hidden lg:flex" : "flex")}>
         {tab === "compose" ? (
           composeMessage
         ) : tab === "announce" && canAnnounce ? (

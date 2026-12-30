@@ -420,7 +420,7 @@ export default function Bulletins() {
         <EmptyState message="Aucune classe configurée." />
       ) : (
         <div className="space-y-4">
-          <Card className="space-y-4">
+          <Card data-tour="bul-pick" className="space-y-4">
             <div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.2fr)]">
               <div>
                 <Label htmlFor="search-bulletins">Rechercher un élève</Label>
@@ -563,7 +563,7 @@ export default function Bulletins() {
               ) : null}
             </Card>
           ) : (
-            <Card className="overflow-hidden p-0">
+            <Card data-tour="bul-list" className="overflow-hidden p-0">
               <DataTable
                 rows={students}
                 columns={studentColumns}

@@ -334,7 +334,7 @@ export default function ClassDetail() {
       />
 
       {isAdmin ? (
-        <div className="mb-4 flex flex-wrap gap-2" role="tablist">
+        <div data-tour="class-tabs" className="mb-4 flex flex-wrap gap-2" role="tablist">
           {ADMIN_TABS.map(([key, label]) => (
             <button
               key={key}

@@ -381,7 +381,7 @@ export default function CompositionsEcole() {
       {readOnly ? <ReadOnlyBanner module="compositions" /> : null}
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
+        <div data-tour="compo-tabs" className="inline-flex rounded-md border border-slate-200 bg-white p-1 dark:border-[var(--border)] dark:bg-[var(--surface)]">
           {WHEN.map(([key, label]) => (
             <button
               key={key}
@@ -459,7 +459,7 @@ export default function CompositionsEcole() {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div data-tour="compo-list" className="space-y-4">
           {groups.map((g) => (
             <section key={g.key} className="overflow-hidden rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
               <header className="border-b border-slate-100 dark:border-[var(--border)]">
