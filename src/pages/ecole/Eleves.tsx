@@ -7,7 +7,7 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { toast } from "sonner";
-import { Download, KeyRound, Link2, LogOut, Undo2, Upload, User } from "lucide-react";
+import { Download, KeyRound, Link2, LogOut, Undo2, Upload, User, UserPlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { ClassSection } from "@/lib/types";
@@ -948,6 +948,26 @@ export default function Eleves() {
       })),
   ];
 
+  // A real class picked in the filter (not « sans classe » / « anciens élèves »).
+  const pickedClass =
+    selectedClassId && !selectedClassId.startsWith("__") ? selectedClassId : "";
+  const openImport = () => {
+    setPreviewRows([]);
+    setParseErrors([]);
+    setImportCreds([]);
+    setImportFailed([]);
+    setImportDone(0);
+    setImportTotal(0);
+    if (pickedClass && !defaultClassId) setDefaultClassId(pickedClass);
+    setShowImport(true);
+    setShowForm(false);
+  };
+  const openNew = () => {
+    setShowForm(true);
+    setShowImport(false);
+    if (pickedClass && !classId) setClassId(pickedClass);
+  };
+
   return (
     <div>
       <SetupGuideBar />
@@ -959,33 +979,14 @@ export default function Eleves() {
             <Button
               data-tour="students-import"
               variant="outline"
-              onClick={() => {
-                setPreviewRows([]);
-                setParseErrors([]);
-                setImportCreds([]);
-                setImportFailed([]);
-                setImportDone(0);
-                setImportTotal(0);
-                setShowImport(true);
-                setShowForm(false);
-              }}
+              onClick={openImport}
             >
               <Upload className="mr-1 h-4 w-4" />
               Importer
             </Button>
             <Button
               data-tour="students-new"
-              onClick={() => {
-                setShowForm(true);
-                setShowImport(false);
-                if (
-                  selectedClassId &&
-                  selectedClassId !== "__none__" &&
-                  !classId
-                ) {
-                  setClassId(selectedClassId);
-                }
-              }}
+              onClick={openNew}
             >
               Nouvel élève
             </Button>
@@ -1581,7 +1582,27 @@ export default function Eleves() {
                           : "Aucun élève dans cette classe."
                   }
                 />
-                {search.trim() || selectedClassId ? (
+                {pickedClass && !debouncedSearch.trim() ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button type="button" onClick={openNew}>
+                        <UserPlus className="mr-1 h-4 w-4" />
+                        Ajouter un élève à cette classe
+                      </Button>
+                      <Button type="button" variant="outline" onClick={openImport}>
+                        <Upload className="mr-1 h-4 w-4" />
+                        Importer une liste Excel
+                      </Button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="text-xs text-slate-500 underline-offset-2 hover:underline"
+                    >
+                      Voir toutes les classes
+                    </button>
+                  </div>
+                ) : search.trim() || selectedClassId ? (
                   <div className="flex justify-center">
                     <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
                       Effacer les filtres
