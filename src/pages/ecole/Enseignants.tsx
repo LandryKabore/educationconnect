@@ -1,4 +1,5 @@
 import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
+import { useCurrentClasses } from "@/hooks/useCurrentClasses";
 import { useEffect, useMemo, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
 import { Link, useSearchParams } from "react-router-dom";
@@ -353,18 +354,7 @@ export default function Enseignants() {
     }
   };
 
-  const { data: classesRaw = [] } = useQuery({
-    queryKey: ["classes", schoolId],
-    enabled: !!schoolId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("classes")
-        .select("*")
-        .eq("school_id", schoolId!)
-        .order("name");
-      return (data ?? []) as ClassSection[];
-    },
-  });
+  const { data: classesRaw = [] } = useCurrentClasses(schoolId);
   const classes = useMemo(
     () => sortClassesByProgression(classesRaw),
     [classesRaw],

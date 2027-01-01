@@ -1,4 +1,5 @@
 import { useSchoolPersonPanel } from "@/components/ecole/SchoolPersonPanel";
+import { useCurrentClasses } from "@/hooks/useCurrentClasses";
 import { useSchoolSetupProgress } from "@/hooks/useSchoolSetupProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { appBaseUrl } from "@/lib/config";
@@ -216,18 +217,7 @@ export default function Eleves() {
   const [bulkClassId, setBulkClassId] = useState("");
   const [bulkAssigning, setBulkAssigning] = useState(false);
 
-  const { data: classesRaw = [] } = useQuery({
-    queryKey: ["classes", schoolId],
-    enabled: !!schoolId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("classes")
-        .select("*")
-        .eq("school_id", schoolId!)
-        .order("name");
-      return (data ?? []) as ClassSection[];
-    },
-  });
+  const { data: classesRaw = [] } = useCurrentClasses(schoolId);
   const classes = useMemo(
     () => sortClassesByProgression(classesRaw),
     [classesRaw],
