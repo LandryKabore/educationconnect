@@ -68,87 +68,87 @@ const S = (target: string | undefined, icon: LucideIcon, title: string, body: st
 /** School administration: one tour per tab. Keys are paths; `*` stands for one path segment. */
 const SCHOOL_ADMIN: Record<string, TourStep[]> = {
   "/ecole": [
-    S(undefined, Sparkles, "Bienvenue", "Une minute pour découvrir cette page. « Visite guidée » la remontre."),
-    S("sidebar", Menu, "Le menu", "Toutes les pages de l’école, rangées par thème."),
-    S("search", Search, "Rechercher", "Un élève, un parent, un enseignant ou une classe. Raccourci : Ctrl K."),
-    S("home-banner", LayoutGrid, "Aujourd’hui", "Le Trimestre en cours et les chiffres du jour."),
-    S("home-todo", ListChecks, "À faire", "Ce qui attend votre action. Chaque ligne a son bouton."),
-    S("today-calls", ClipboardCheck, "Appels du jour", "Les cours dont l’appel est fait, en retard ou à venir."),
-    S("today-repeated", Users, "Absences répétées", "Les élèves absents 3 jours ou plus. Touchez un nom pour le détail."),
-    S("home-week", CalendarDays, "Cette semaine", "Les examens à venir et vos derniers messages."),
-    S("home-shortcuts", MousePointerClick, "Raccourcis", "Les actions les plus fréquentes, en un clic."),
+    S(undefined, Sparkles, "Bienvenue", "On vous montre cette page en une minute. Pour la revoir : « Visite guidée », en haut."),
+    S("sidebar", Menu, "Le menu", "Ici, vous allez sur toutes les pages de l’école."),
+    S("search", Search, "Rechercher", "Ici, vous trouvez vite un élève, un parent, un enseignant ou une classe."),
+    S("home-banner", LayoutGrid, "Aujourd’hui", "Ici, vous voyez le Trimestre en cours et les chiffres du jour."),
+    S("home-todo", ListChecks, "À faire", "Ici, ce que vous avez à faire. Cliquez sur une ligne pour le faire."),
+    S("today-calls", ClipboardCheck, "Appels du jour", "Ici, vous voyez si les enseignants ont fait l’appel aujourd’hui."),
+    S("today-repeated", Users, "Absences répétées", "Ici, les élèves absents 3 jours ou plus ce mois-ci."),
+    S("home-week", CalendarDays, "Cette semaine", "Ici, les examens de la semaine et vos derniers messages."),
+    S("home-shortcuts", MousePointerClick, "Raccourcis", "Ici, ce que vous faites le plus souvent, en un clic."),
   ],
   "/presences-ecole": [
-    S("today-calls", ClipboardCheck, "Appels du jour", "En retard = le cours a commencé sans appel."),
-    S("today-repeated", Users, "Absences répétées", "Les élèves qui manquent souvent, à suivre avec les parents."),
-    S("pres-filters", Filter, "Filtrer", "Choisissez les dates, la classe ou un élève."),
-    S("pres-stats", BarChart3, "Les chiffres", "Présence, absences et retards de la période."),
-    S("pres-list", CheckCircle2, "Justifier", "Cochez des absences et justifiez-les ensemble."),
+    S("today-calls", ClipboardCheck, "Appels du jour", "Ici, les appels du jour. « En retard » : le cours a commencé et l’appel n’est pas fait."),
+    S("today-repeated", Users, "Absences répétées", "Ici, les élèves qui manquent souvent. Pensez à prévenir les parents."),
+    S("pres-filters", Filter, "Filtrer", "Ici, vous choisissez les jours, la classe ou l’élève."),
+    S("pres-stats", BarChart3, "Les chiffres", "Ici, le nombre d’absences et de retards sur ces jours."),
+    S("pres-list", CheckCircle2, "Justifier", "Un parent a donné un mot d’excuse ? Cochez l’absence ici, puis « Justifier »."),
   ],
   "/cahier-ecole": [
-    S("banner-actions", Filter, "Période et classe", "Choisissez les jours et la classe à vérifier."),
-    S("cahier-table", BookOpenCheck, "Qui remplit le cahier", "Une case vide = un cahier à relancer."),
+    S("banner-actions", Filter, "Période et classe", "Ici, vous choisissez les jours et la classe."),
+    S("cahier-table", BookOpenCheck, "Qui remplit le cahier", "Ici, vous voyez si les enseignants remplissent le cahier de textes. Case vide : pas rempli."),
   ],
   "/espace-classe-ecole": [
-    S("banner-stats", MessagesSquare, "Espace classe", "Les élèves s’entraident par classe. Vous lisez tout."),
-    S("espace-reports", Flag, "Signalements", "Masquez ou gardez les messages signalés."),
-    S("espace-classes", Users, "Les classes", "Ouvrez une classe pour lire ses échanges."),
+    S("banner-stats", MessagesSquare, "Espace classe", "Ici, les élèves de chaque classe discutent entre eux. Vous pouvez tout lire."),
+    S("espace-reports", Flag, "Signalements", "Ici, les messages signalés. Vous les masquez ou vous les gardez."),
+    S("espace-classes", Users, "Les classes", "Cliquez sur une classe pour lire ses messages."),
   ],
   "/devoirs-ecole": [
-    S("banner-actions", FileText, "Créer un examen", "Un examen créé ici est visible tout de suite."),
-    S("exam-tabs", CheckCircle2, "À confirmer", "Les examens des enseignants attendent votre accord avant d’être visibles."),
-    S("exam-list", CalendarDays, "Jour par jour", "En orange : deux examens à la même heure."),
+    S("banner-actions", FileText, "Créer un examen", "Ici, vous créez un examen. Les élèves le voient tout de suite."),
+    S("exam-tabs", CheckCircle2, "À confirmer", "Ici, les examens créés par les enseignants. Confirmez-les pour que les élèves les voient."),
+    S("exam-list", CalendarDays, "Jour par jour", "Ici, les examens jour par jour. En orange : deux examens à la même heure."),
   ],
   "/compositions-ecole": [
-    S("banner-actions", ClipboardList, "Nouvelle composition", "Une session de plusieurs jours et matières."),
-    S("compo-tabs", CalendarRange, "Filtrer", "À venir, en cours ou passées."),
-    S("compo-list", MousePointerClick, "Les sessions", "Ouvrez une session pour ses épreuves et horaires."),
+    S("banner-actions", ClipboardList, "Nouvelle composition", "Ici, vous créez une composition : plusieurs matières sur plusieurs jours."),
+    S("compo-tabs", CalendarRange, "Filtrer", "Ici, vous voyez les compositions à venir, en cours ou passées."),
+    S("compo-list", MousePointerClick, "Les sessions", "Cliquez sur une composition pour voir ses épreuves et ses horaires."),
   ],
   "/saisie-enseignant": [
-    S("saisie-pick", PencilLine, "Saisir pour un enseignant", "Choisissez l’enseignant, sa classe et son devoir, puis saisissez les notes."),
+    S("saisie-pick", PencilLine, "Saisir pour un enseignant", "Un enseignant ne peut pas saisir ses notes ? Faites-le ici à sa place."),
   ],
   "/suivi-notes": [
-    S("banner-actions", Filter, "Le Trimestre", "Choisissez le Trimestre à vérifier."),
-    S("suivi-legend", CheckCircle2, "Les couleurs", "Vert : complet. Orange : notes manquantes. Rouge : aucune note."),
-    S("grid-table", LayoutGrid, "La grille", "Survolez une case pour savoir qui doit saisir."),
+    S("banner-actions", Filter, "Le Trimestre", "Ici, vous choisissez le Trimestre."),
+    S("suivi-legend", CheckCircle2, "Les couleurs", "Vert : toutes les notes sont là. Orange : il en manque. Rouge : aucune note."),
+    S("grid-table", LayoutGrid, "La grille", "Ici, chaque classe et chaque matière. Passez la souris sur une case pour voir qui doit saisir."),
   ],
   "/bulletins": [
-    S("bul-pick", Filter, "Choisir", "Le Trimestre, puis la classe."),
-    S("bul-list", FileText, "Aperçu ou PDF", "Un élève ou toute la classe d’un coup."),
-    S(undefined, Lock, "Bulletins émis", "En bas de la page : les bulletins déjà téléchargés, à retrouver ou annuler."),
+    S("bul-pick", Filter, "Choisir", "Ici, vous choisissez le Trimestre, puis la classe."),
+    S("bul-list", FileText, "Aperçu ou PDF", "Ici, vous voyez ou imprimez le bulletin d’un élève, ou de toute la classe."),
+    S(undefined, Lock, "Bulletins émis", "En bas de la page, vous retrouvez les bulletins déjà imprimés."),
   ],
   "/statistiques": [
-    S("banner-actions", FileSpreadsheet, "Exporter", "En Excel ou à imprimer."),
-    S("banner", BarChart3, "L’école en chiffres", "Changez d’année en haut à droite."),
-    S("stats-levels", GraduationCap, "Le détail", "Par niveau, par classe, âges et sorties."),
+    S("banner-actions", FileSpreadsheet, "Exporter", "Ici, vous téléchargez les chiffres en Excel, ou vous les imprimez."),
+    S("banner", BarChart3, "L’école en chiffres", "Ici, les chiffres de l’école. Vous pouvez changer d’année."),
+    S("stats-levels", GraduationCap, "Le détail", "Ici, le détail par niveau et par classe."),
   ],
   "/messages": [
-    S("msg-write", PenSquare, "Écrire", "À un parent, un enseignant, un élève ou une classe."),
-    S("msg-list", MessageSquare, "Conversations", "Les non lues sont en gras."),
-    S("msg-thread", MessagesSquare, "Répondre", "Vos messages partent au nom de l’Administration."),
+    S("msg-write", PenSquare, "Écrire", "Ici, vous écrivez à un parent, un enseignant, un élève ou une classe."),
+    S("msg-list", MessageSquare, "Conversations", "Ici, vos conversations. Celles en gras ne sont pas lues."),
+    S("msg-thread", MessagesSquare, "Répondre", "Ici, vous répondez. Vos messages sont signés « Administration »."),
   ],
   "/annonces": [
-    S("msg-list", MessageSquare, "Les annonces", "Les informations officielles de l’école."),
-    S("msg-thread", PenSquare, "Nouvelle annonce", "Choisissez qui la reçoit, écrivez, envoyez."),
+    S("msg-list", MessageSquare, "Les annonces", "Ici, les annonces envoyées à toute l’école."),
+    S("msg-thread", PenSquare, "Nouvelle annonce", "Ici, vous écrivez une annonce et vous choisissez qui la reçoit."),
   ],
   "/ecole/configuration": [
-    S("banner", Rocket, "Mise en route", "Les étapes pour préparer l’année, dans l’ordre."),
-    S("guide-start", PlayCircle, "Guide pas à pas", "Il ouvre chaque page et montre quoi faire."),
-    S("setup-steps", ListChecks, "Les étapes", "« Montrer comment » lance le guide à cette étape."),
+    S("banner", Rocket, "Mise en route", "Ici, tout ce qu’il faut pour préparer l’école, dans l’ordre."),
+    S("guide-start", PlayCircle, "Guide pas à pas", "Cliquez ici : on vous emmène sur chaque page et on vous montre quoi faire."),
+    S("setup-steps", ListChecks, "Les étapes", "Une étape vous bloque ? « Montrer comment » vous la montre."),
   ],
   "/classes/*": [
-    S("banner", GraduationCap, "Une classe", "Ses élèves, son programme, son emploi du temps, ses notes."),
-    S("banner-actions", UserPlus, "Ajouter des élèves", "Inscrire, importer, ou placer des élèves déjà inscrits."),
-    S("class-tabs", LayoutGrid, "Les onglets", "Passez d’un sujet à l’autre."),
+    S("banner", GraduationCap, "Une classe", "Ici, tout sur cette classe : élèves, matières, emploi du temps, notes."),
+    S("banner-actions", UserPlus, "Ajouter des élèves", "Ici, vous ajoutez des élèves à cette classe."),
+    S("class-tabs", LayoutGrid, "Les onglets", "Cliquez sur un onglet pour changer de sujet."),
   ],
   "/annees/rentree": [
-    S("rentree-step-1", CalendarRange, "1. La nouvelle année", "Son nom, ses dates, et ce qu’elle reprend."),
-    S("rentree-step-2", Users, "2. Le passage", "Chaque classe passe à la suivante. Marquez qui redouble ou part."),
-    S("rentree-step-3", Rocket, "3. Commencer", "Tous les élèves changent de classe en même temps."),
+    S("rentree-step-1", CalendarRange, "1. La nouvelle année", "Ici, vous donnez un nom et des dates à la nouvelle année."),
+    S("rentree-step-2", Users, "2. Le passage", "Ici, les élèves passent en classe supérieure. Marquez ceux qui redoublent ou qui partent."),
+    S("rentree-step-3", Rocket, "3. Commencer", "Cliquez ici : tous les élèves changent de classe en même temps."),
   ],
   "/signalements": [
-    S("banner-stats", Flag, "Signalements", "Les problèmes envoyés avec le bouton Aide."),
-    S("report-detail", MousePointerClick, "Traiter", "Changez le statut et ajoutez une note interne."),
+    S("banner-stats", Flag, "Signalements", "Ici, les problèmes que les utilisateurs vous ont envoyés."),
+    S("report-detail", MousePointerClick, "Traiter", "Cliquez sur un problème pour le marquer comme réglé."),
   ],
 };
 
@@ -167,12 +167,12 @@ export const SETUP_PARTS: PartDef[] = [
     title: "1. La fiche de l’école",
     path: "/ecole/parametres",
     steps: [
-      C(undefined, Rocket, "Préparer l’école, pas à pas", "Le guide ouvre chaque page et montre quoi faire.\n« Faire maintenant » : vous le faites. « Continuer » : étape suivante."),
-      C("settings-form", Settings, "Remplir la fiche", "Nom, type, ville, téléphone, e-mail. Les champs * sont obligatoires."),
-      C("settings-save", Save, "Enregistrer", "Touchez « Enregistrer » une fois la fiche remplie."),
-      C("settings-logo", ImagePlus, "Ajouter le logo", "Il sera imprimé en haut des bulletins."),
-      C("settings-head", UserCog, "Qui signe les bulletins", "Le titre (ex. Le Directeur) et le nom. L’aperçu à droite montre le résultat."),
-      C("settings-bulletin-save", Save, "Enregistrer", "Touchez « Enregistrer » sous ces champs."),
+      C(undefined, Rocket, "Préparer l’école, pas à pas", "On vous emmène sur chaque page et on vous montre quoi faire.\n« Faire maintenant » : vous le faites tout de suite. « Suivant » : on continue."),
+      C("settings-form", Settings, "Remplir la fiche", "Ici, vous écrivez le nom de l’école, sa ville et son téléphone."),
+      C("settings-save", Save, "Enregistrer", "Cliquez ici pour garder ce que vous avez écrit."),
+      C("settings-logo", ImagePlus, "Ajouter le logo", "Ici, vous ajoutez le logo de l’école. Il sera en haut des bulletins."),
+      C("settings-head", UserCog, "Qui signe les bulletins", "Ici, vous écrivez qui signe les bulletins. Par exemple : Le Directeur, M. Ouédraogo."),
+      C("settings-bulletin-save", Save, "Enregistrer", "Cliquez ici pour garder la signature."),
     ],
   },
   {
@@ -180,9 +180,9 @@ export const SETUP_PARTS: PartDef[] = [
     title: "2. L’année",
     path: "/annees",
     steps: [
-      { ...C("year-create", CalendarPlus, "Créer l’année", "Touchez « Créer l’année » : son nom (ex. 2026-2027) et ses dates."), fallback: { target: "year-card", body: "Votre année existe déjà. Rien à faire ici." } },
-      C("year-dates", CalendarDays, "Vérifier les dates", "« Dates de l’année » si la rentrée ou la fin change."),
-      C("trimester-dates", CalendarRange, "Dates des Trimestres", "Sur chaque Trimestre, « Dates » : son début et sa fin."),
+      { ...C("year-create", CalendarPlus, "Créer l’année", "Ici, vous créez l’année scolaire. Par exemple : 2026-2027."), fallback: { target: "year-card", body: "Votre année scolaire est déjà créée. Rien à faire ici." } },
+      C("year-dates", CalendarDays, "Vérifier les dates", "La rentrée ou la fin de l’année change ? Changez les dates ici."),
+      C("trimester-dates", CalendarRange, "Dates des Trimestres", "Ici, vous mettez le début et la fin de chaque Trimestre."),
     ],
   },
   {
@@ -190,9 +190,9 @@ export const SETUP_PARTS: PartDef[] = [
     title: "3. Les classes",
     path: "/classes",
     steps: [
-      C("classes-list", CheckCircle2, "Cocher les classes", "Touchez une classe grise pour la cocher. « + Section » ajoute une lettre (6ème B, 6ème C…)."),
-      C("classes-custom", Plus, "Un nom spécial ?", "« Classe personnalisée » (ex. 6ème Bilingue)."),
-      { ...C("classes-create", Save, "Créer", "Touchez « Créer les classes » en bas de l’écran."), fallback: { target: "classes-list", body: "Cochez une classe : le bouton « Créer » apparaît en bas de l’écran." } },
+      C("classes-list", CheckCircle2, "Cocher les classes", "Ici, vous cochez les classes de votre école. Vous avez deux 6ème ? « + Section » ajoute la 6ème B."),
+      C("classes-custom", Plus, "Un nom spécial ?", "Votre classe n’est pas dans la liste ? Créez-la ici."),
+      { ...C("classes-create", Save, "Créer", "Cliquez ici pour créer les classes cochées."), fallback: { target: "classes-list", body: "Cochez une classe : le bouton « Créer » apparaîtra en bas." } },
     ],
   },
   {
@@ -200,9 +200,9 @@ export const SETUP_PARTS: PartDef[] = [
     title: "4. Les matières",
     path: "/matieres",
     steps: [
-      C("matieres-list", CheckCircle2, "Cocher les matières", "Touchez une matière grise pour la cocher, ou « Tout cocher »."),
-      C("matieres-custom", Plus, "Une autre matière ?", "« Matière personnalisée » (ex. Mooré)."),
-      { ...C("matieres-add", Save, "Ajouter", "Touchez « Ajouter les matières » en bas de l’écran."), fallback: { target: "matieres-list", body: "Cochez une matière : le bouton « Ajouter » apparaît en bas de l’écran." } },
+      C("matieres-list", CheckCircle2, "Cocher les matières", "Ici, vous cochez les matières enseignées dans votre école."),
+      C("matieres-custom", Plus, "Une autre matière ?", "Votre matière n’est pas dans la liste ? Créez-la ici. Par exemple : Mooré."),
+      { ...C("matieres-add", Save, "Ajouter", "Cliquez ici pour ajouter les matières cochées."), fallback: { target: "matieres-list", body: "Cochez une matière : le bouton « Ajouter » apparaîtra en bas." } },
     ],
   },
   {
@@ -210,10 +210,10 @@ export const SETUP_PARTS: PartDef[] = [
     title: "5. Les coefficients",
     path: "/programmes",
     steps: [
-      { ...C("prog-fill", Wand2, "Remplir en un clic", "Ce bouton met les matières et les coefficients habituels dans les classes vides."), fallback: { target: "prog-col-tools", body: "Vos classes ont déjà leurs matières. ✦ sous une classe la remplit à nouveau." } },
-      C("prog-cell", LayoutGrid, "Changer un coefficient", "Touchez une case et tapez le chiffre. Case vide = matière non enseignée."),
-      C("prog-col-tools", Copy, "Copier une classe", "⧉ sous une classe copie ses coefficients vers d’autres classes."),
-      { ...C("prog-save", Save, "Enregistrer", "Touchez « Enregistrer » en bas de l’écran, puis confirmez."), fallback: { target: "prog-cell", body: "Changez une case : le bouton « Enregistrer » apparaît en bas de l’écran." } },
+      { ...C("prog-fill", Wand2, "Mettre les coefficients", "Cliquez ici : on met les coefficients habituels dans toutes vos classes."), fallback: { target: "prog-col-tools", body: "Vos classes ont déjà leurs coefficients. Rien à faire ici." } },
+      C("prog-cell", LayoutGrid, "Changer un coefficient", "Un coefficient est faux ? Cliquez sur la case et tapez le bon chiffre."),
+      C("prog-col-tools", Copy, "Copier une classe", "Ici, vous copiez les coefficients d’une classe vers une autre."),
+      { ...C("prog-save", Save, "Enregistrer", "Cliquez ici pour garder vos changements."), fallback: { target: "prog-cell", body: "Changez une case : le bouton « Enregistrer » apparaîtra en bas." } },
     ],
   },
   {
@@ -221,8 +221,8 @@ export const SETUP_PARTS: PartDef[] = [
     title: "6. Les enseignants",
     path: "/enseignants",
     steps: [
-      C("teachers-new", UserPlus, "Ajouter un enseignant", "Touchez « Nouvel enseignant » : nom et téléphone. Son identifiant est créé."),
-      C("list-table", KeyRound, "Donner les identifiants", "Cochez des enseignants, puis « Identifiants (CSV) » pour les imprimer."),
+      C("teachers-new", UserPlus, "Ajouter un enseignant", "Ici, vous créez un enseignant."),
+      C("list-table", KeyRound, "Les identifiants", "Ici, vos enseignants. Cochez-les pour imprimer leurs identifiants de connexion."),
     ],
   },
   {
@@ -230,9 +230,9 @@ export const SETUP_PARTS: PartDef[] = [
     title: "7. Qui enseigne quoi",
     path: "/affectations",
     steps: [
-      C("aff-cell", Link2, "Choisir l’enseignant", "Touchez une case et choisissez qui enseigne cette matière dans cette classe."),
-      C("aff-row", Users, "Plusieurs classes d’un coup", "Touchez le nom d’une matière pour donner plusieurs classes au même enseignant."),
-      { ...C("aff-save", Save, "Enregistrer", "Touchez « Enregistrer » en bas de l’écran, puis confirmez."), fallback: { target: "aff-cell", body: "Choisissez un enseignant : le bouton « Enregistrer » apparaît en bas de l’écran." } },
+      C("aff-cell", Link2, "Choisir l’enseignant", "Ici, vous choisissez qui enseigne cette matière dans cette classe."),
+      C("aff-row", Users, "Plusieurs classes d’un coup", "Un enseignant a plusieurs classes ? Cliquez sur la matière pour les lui donner d’un coup."),
+      { ...C("aff-save", Save, "Enregistrer", "Cliquez ici pour garder vos changements."), fallback: { target: "aff-cell", body: "Choisissez un enseignant : le bouton « Enregistrer » apparaîtra en bas." } },
     ],
   },
   {
@@ -240,10 +240,10 @@ export const SETUP_PARTS: PartDef[] = [
     title: "8. Les élèves",
     path: "/eleves",
     steps: [
-      C("students-import", Upload, "Importer une liste", "« Importer » : remplissez le modèle Excel, une ligne par élève, puis envoyez-le."),
-      C("students-new", UserPlus, "Ou un par un", "« Nouvel élève » inscrit un élève dans sa classe."),
-      { ...C("students-noclass", Filter, "Élèves sans classe", "Cochez-les, puis choisissez leur classe dans la barre du bas."), fallback: { target: "list-filters", body: "Tous vos élèves ont une classe. Sinon : filtre Classe → « Sans classe »." } },
-      C("students-passwords", Download, "Mots de passe", "Téléchargez la liste et distribuez-la aux élèves."),
+      C("students-import", Upload, "Importer un fichier Excel", "Vous avez la liste de vos élèves dans un fichier Excel ? Importez-la ici, tous d’un coup."),
+      C("students-new", UserPlus, "Ajouter un élève", "Ici, vous ajoutez un élève à la fois."),
+      { ...C("students-noclass", Filter, "Élèves sans classe", "Ici, les élèves qui n’ont pas de classe. Cochez-les pour leur en donner une."), fallback: { target: "list-filters", body: "Tous vos élèves ont une classe. Rien à faire ici." } },
+      C("students-passwords", Download, "Mots de passe", "Ici, vous imprimez les mots de passe des élèves pour les leur donner."),
     ],
   },
   {
@@ -251,8 +251,8 @@ export const SETUP_PARTS: PartDef[] = [
     title: "9. Les parents",
     path: "/parents",
     steps: [
-      C("parents-new", UserPlus, "Ajouter un parent", "« Nouveau parent » : nom, téléphone, puis ses enfants."),
-      C("parents-sheets", FileText, "Fiches famille", "Un PDF par famille avec les identifiants, à remettre aux parents."),
+      C("parents-new", UserPlus, "Ajouter un parent", "Ici, vous créez un parent et vous lui ajoutez ses enfants."),
+      C("parents-sheets", FileText, "Fiches famille", "Ici, vous imprimez une fiche par famille avec ses identifiants, à donner aux parents."),
     ],
   },
   {
@@ -260,10 +260,10 @@ export const SETUP_PARTS: PartDef[] = [
     title: "10. Les emplois du temps",
     path: "/emplois-du-temps",
     steps: [
-      C("edt-add", Plus, "Ajouter un cours", "« Ajouter un créneau » : jour, heure, matière. Ou touchez une case vide."),
-      C("edt-grid", CalendarDays, "Modifier un cours", "Touchez un cours pour le changer ou le retirer."),
-      { ...C("edt-copy", Copy, "Copier une semaine", "Copie la semaine de cette classe vers les autres classes du niveau."), fallback: { target: "edt-mode", body: "Choisissez une classe qui a ses cours : « Copier vers d’autres classes » apparaît." } },
-      C("edt-mode", LayoutGrid, "Voir par enseignant ou salle", "Pour vérifier la semaine de chacun. « PDF » pour imprimer."),
+      C("edt-add", Plus, "Ajouter un cours", "Ici, vous ajoutez un cours : le jour, l’heure et la matière."),
+      C("edt-grid", CalendarDays, "Modifier un cours", "Cliquez sur un cours pour le changer ou le retirer."),
+      { ...C("edt-copy", Copy, "Copier une semaine", "Les 6ème A et 6ème B ont le même emploi du temps ? Copiez-le ici."), fallback: { target: "edt-mode", body: "Choisissez une classe qui a déjà ses cours : le bouton « Copier » apparaîtra." } },
+      C("edt-mode", LayoutGrid, "Voir par enseignant ou salle", "Ici, vous voyez la semaine d’un enseignant ou d’une salle."),
     ],
   },
   {
@@ -271,19 +271,19 @@ export const SETUP_PARTS: PartDef[] = [
     title: "11. Pendant l’année",
     path: "/ecole",
     steps: [
-      C("home-todo", ListChecks, "Chaque jour : « À faire »", "Ce qui attend votre action. Chaque ligne a son bouton."),
-      { ...C("today-calls", ClipboardCheck, "Les appels", "Les enseignants font l’appel ; vous suivez et justifiez les absences."), path: "/presences-ecole" },
-      { ...C("exam-tabs", CheckCircle2, "Confirmer les examens", "Les élèves ne voient un examen qu’après votre confirmation."), path: "/devoirs-ecole" },
-      { ...C("grid-table", BarChart3, "Vérifier les notes", "Vert : complet. Orange ou rouge : des notes manquent."), path: "/suivi-notes" },
-      { ...C("bul-pick", FileText, "Imprimer les bulletins", "Choisissez le Trimestre et la classe, puis le PDF."), path: "/bulletins" },
-      { ...C("trimester-close", Lock, "Clôturer le Trimestre", "Après les bulletins : les notes sont verrouillées."), path: "/annees", fallback: { target: "year-trimesters", body: "« Clôturer » apparaît sur le Trimestre en cours, après les bulletins." } },
-      { ...C(undefined, Sparkles, "C’est prêt", "Revoyez une étape avec « Montrer comment », ou une page avec « Visite guidée »."), path: "/ecole/configuration" },
+      C("home-todo", ListChecks, "Chaque jour : « À faire »", "Ici, ce que vous avez à faire. Cliquez sur une ligne pour le faire."),
+      { ...C("today-calls", ClipboardCheck, "Les appels", "Ici, vous voyez si les enseignants ont fait l’appel."), path: "/presences-ecole" },
+      { ...C("exam-tabs", CheckCircle2, "Confirmer les examens", "Ici, vous confirmez les examens des enseignants. Sinon, les élèves ne les voient pas."), path: "/devoirs-ecole" },
+      { ...C("grid-table", BarChart3, "Vérifier les notes", "Ici, vous voyez si toutes les notes sont saisies. Orange ou rouge : il en manque."), path: "/suivi-notes" },
+      { ...C("bul-pick", FileText, "Imprimer les bulletins", "Ici, vous imprimez les bulletins de la classe."), path: "/bulletins" },
+      { ...C("trimester-close", Lock, "Clôturer le Trimestre", "Après les bulletins, cliquez ici. Les notes ne pourront plus changer."), path: "/annees", fallback: { target: "year-trimesters", body: "Le bouton « Clôturer » apparaîtra ici, après les bulletins." } },
+      { ...C(undefined, Sparkles, "C’est prêt", "Votre école est prête. Pour revoir une page : « Visite guidée », en haut de la page."), path: "/ecole/configuration" },
     ],
   },
 ];
 
 const SETUP_GUIDE: Tour = {
-  id: "school_admin:guide@2",
+  id: "school_admin:guide@3",
   steps: SETUP_PARTS.flatMap((p) =>
     p.steps.map((s) => ({ path: p.path, ...s, part: p.title, partId: p.id })),
   ),
@@ -300,25 +300,22 @@ Object.assign(SCHOOL_ADMIN, {
   "/ecole/parametres": partTour("profil"),
   "/annees": [
     ...partTour("annee"),
-    S("year-timeline", CalendarDays, "Où en est l’année", "Le trait rouge, c’est aujourd’hui."),
-    S("trimester-close", Lock, "Clôturer un Trimestre", "Verrouille ses notes, après les bulletins."),
-    S("year-rentree", Rocket, "La rentrée", "Prépare l’année suivante et fait passer les élèves."),
-    S("year-all", ListChecks, "Toutes les années", "« Voir » montre une autre année."),
+    S("year-timeline", CalendarDays, "Où en est l’année", "Ici, vous voyez où vous en êtes dans l’année. Le trait rouge : aujourd’hui."),
+    S("trimester-close", Lock, "Clôturer un Trimestre", "Après les bulletins, cliquez ici. Les notes ne pourront plus changer."),
+    S("year-rentree", Rocket, "La rentrée", "En fin d’année, cliquez ici pour préparer l’année suivante."),
+    S("year-all", ListChecks, "Toutes les années", "Ici, toutes vos années scolaires."),
   ],
-  "/classes": partTour("classes", [S("section-tabs", LayoutGrid, "Quatre pages, dans l’ordre", "Classes, matières, coefficients, puis qui enseigne quoi.")]),
+  "/classes": partTour("classes", [S("section-tabs", LayoutGrid, "Quatre pages, dans l’ordre", "Ces 4 pages se font dans l’ordre : classes, matières, coefficients, puis qui enseigne quoi.")]),
   "/matieres": partTour("matieres"),
   "/programmes": partTour("programmes"),
-  "/enseignants": [...partTour("enseignants"), S("list-filters", Filter, "Chercher", "Par nom ou téléphone.")],
+  "/enseignants": [...partTour("enseignants"), S("list-filters", Filter, "Chercher", "Ici, vous cherchez un enseignant par son nom.")],
   "/affectations": partTour("affectations"),
-  "/eleves": [...partTour("eleves"), S("list-filters", Filter, "Chercher", "Par nom, identifiant ou classe."), S("list-table", MousePointerClick, "La fiche d’un élève", "Cliquez sur une ligne pour l’ouvrir.")],
-  "/parents": [...partTour("parents"), S("list-table", MousePointerClick, "La fiche d’un parent", "Cliquez sur un parent pour l’ouvrir.")],
+  "/eleves": [...partTour("eleves"), S("list-filters", Filter, "Chercher", "Ici, vous cherchez un élève, ou vous choisissez une classe."), S("list-table", MousePointerClick, "La fiche d’un élève", "Cliquez sur un élève pour voir sa fiche.")],
+  "/parents": [...partTour("parents"), S("list-table", MousePointerClick, "La fiche d’un parent", "Cliquez sur un parent pour voir sa fiche.")],
   "/emplois-du-temps": partTour("emploi"),
 });
-// tours that changed: shown again once
-const VERSION: Record<string, number> = {
-  "/ecole/parametres": 2, "/annees": 2, "/classes": 2, "/matieres": 2, "/programmes": 2,
-  "/enseignants": 2, "/affectations": 2, "/eleves": 2, "/parents": 2, "/emplois-du-temps": 2, "/ecole/configuration": 2,
-};
+// bump when the texts change, so every tour is shown once more
+const TOURS_VERSION = 3;
 
 /** The full setup guide of a role, if it has one. */
 export function guideFor(role: AppRole | null | undefined): Tour | null {
@@ -338,5 +335,5 @@ export function findTour(role: AppRole | null | undefined, path: string): Tour |
   const byPath = role ? TOURS[role] : undefined;
   if (!byPath) return null;
   const key = Object.keys(byPath).find((k) => !k.includes("*") && matches(k, path)) ?? Object.keys(byPath).find((k) => matches(k, path));
-  return key ? { id: `${role}:${key}@${VERSION[key] ?? 1}`, steps: byPath[key] } : null;
+  return key ? { id: `${role}:${key}@${TOURS_VERSION}`, steps: byPath[key] } : null;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCurrentClasses } from "@/hooks/useCurrentClasses";
 import { appBaseUrl } from "@/lib/config";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -331,14 +332,7 @@ export default function EleveDetail() {
   const former = formerQuery.data ?? null;
   const rosterReady = enrollmentReady && (!!enrollment || formerQuery.isFetched);
 
-  const { data: classesRaw = [] } = useQuery({
-    queryKey: ["classes", schoolId],
-    enabled: !!schoolId,
-    queryFn: async () => {
-      const { data } = await supabase.from("classes").select("*").eq("school_id", schoolId!).order("name");
-      return (data ?? []) as ClassSection[];
-    },
-  });
+  const { data: classesRaw = [] } = useCurrentClasses(schoolId);
   const classes = useMemo(() => sortClassesByProgression(classesRaw), [classesRaw]);
 
   const { data: years = [] } = useQuery({

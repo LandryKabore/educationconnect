@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useCurrentClasses } from "@/hooks/useCurrentClasses";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Copy, Download, Plus } from "lucide-react";
@@ -112,18 +113,7 @@ export default function EmploisDuTemps() {
   const todayDow = schoolToday();
   const schoolName = schools.find((s) => s.id === schoolId)?.name ?? "École";
 
-  const { data: classesRaw } = useQuery({
-    queryKey: ["classes", schoolId],
-    enabled: !!schoolId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("classes")
-        .select("*")
-        .eq("school_id", schoolId!)
-        .order("name");
-      return (data ?? []) as ClassSection[];
-    },
-  });
+  const { data: classesRaw } = useCurrentClasses(schoolId);
   const classes = useMemo(
     () => sortClassesByProgression(classesRaw ?? EMPTY_CLASSES),
     [classesRaw],

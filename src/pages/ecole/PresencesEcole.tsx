@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useCurrentClasses } from "@/hooks/useCurrentClasses";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -103,19 +104,7 @@ export default function PresencesEcole() {
     setPage(1);
   };
 
-  const { data: classes = [] } = useQuery({
-    queryKey: ["classes", schoolId],
-    enabled: !!schoolId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("classes")
-        .select("id, name, grade_level")
-        .eq("school_id", schoolId!)
-        .order("name");
-      if (error) throw error;
-      return sortClassesByProgression((data ?? []) as ClassSection[]);
-    },
-  });
+  const { data: classes = [] } = useCurrentClasses(schoolId);
 
   const { data: subjects = [] } = useQuery({
     queryKey: ["matieres", schoolId, "names"],
