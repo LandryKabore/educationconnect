@@ -1,4 +1,5 @@
 import { SectionTabs } from "@/components/admin/SectionTabs";
+import { currentYearId } from "@/hooks/useCurrentClasses";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -96,10 +97,10 @@ export default function Matieres() {
     queryKey: ["classes-count", schoolId],
     enabled: !!schoolId,
     queryFn: async () => {
-      const { count } = await supabase
-        .from("classes")
-        .select("id", { count: "exact", head: true })
-        .eq("school_id", schoolId!);
+      const year = await currentYearId(schoolId!);
+      let q = supabase.from("classes").select("id", { count: "exact", head: true }).eq("school_id", schoolId!);
+      if (year) q = q.or(`academic_year_id.eq.${year},academic_year_id.is.null`);
+      const { count } = await q;
       return count ?? 0;
     },
   });

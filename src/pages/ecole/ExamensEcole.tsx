@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useCurrentClasses } from "@/hooks/useCurrentClasses";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isPast } from "date-fns";
@@ -92,19 +93,7 @@ export default function ExamensEcole() {
   const [examSaving, setExamSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ExamRow | null>(null);
 
-  const { data: classes = [] } = useQuery({
-    queryKey: ["classes", schoolId],
-    enabled: !!schoolId,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("classes")
-        .select("id, name, grade_level")
-        .eq("school_id", schoolId!)
-        .order("name");
-      if (error) throw error;
-      return sortClassesByProgression((data ?? []) as ClassSection[]);
-    },
-  });
+  const { data: classes = [] } = useCurrentClasses(schoolId);
 
   const classIds = useMemo(() => classes.map((c) => c.id), [classes]);
 

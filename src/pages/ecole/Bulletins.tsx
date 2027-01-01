@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useCurrentClasses } from "@/hooks/useCurrentClasses";
 import { ReadOnlyBanner, useModuleReadOnly } from "@/components/ReadOnlyBanner";
 import { zipSync } from "fflate";
 import { Link, useSearchParams } from "react-router-dom";
@@ -89,18 +90,7 @@ export default function Bulletins() {
     );
   };
 
-  const { data: classesRaw = [] } = useQuery({
-    queryKey: ["classes", schoolId],
-    enabled: !!schoolId,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("classes")
-        .select("*")
-        .eq("school_id", schoolId!)
-        .order("name");
-      return (data ?? []) as ClassSection[];
-    },
-  });
+  const { data: classesRaw = [] } = useCurrentClasses(schoolId);
   const classes = useMemo(
     () => sortClassesByProgression(classesRaw),
     [classesRaw],
