@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { ClassChipRow } from "@/components/ClassChipRow";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -58,11 +60,13 @@ export default function MesEleves() {
     queryKey: ["teacher-mes-eleves", user?.id, "v2"],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data: aff, error } = await supabase
+      const { data: affAll, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, subject_id, classes(id, name, grade_level), matieres(name)")
+        .select("class_section_id, subject_id, classes(id, name, grade_level, academic_year_id), matieres(name)")
         .eq("teacher_id", user!.id);
       if (error) throw error;
+      // this school year's classes only (last year's copies showed every class twice)
+      const aff = await onlyCurrentYear((affAll ?? []) as { classes?: { academic_year_id?: string | null } | null }[]);
 
       const classMap = new Map<string, ClassTab>();
       for (const row of aff ?? []) {
@@ -154,8 +158,19 @@ export default function MesEleves() {
         <EmptyState message="Aucune classe assignée — aucun élève à afficher." />
       ) : (
         <div className="grid gap-6 lg:h-[calc(100dvh-22rem)] lg:min-h-[360px] lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_340px]">
-          {/* ── Classes ── */}
-          <Card className="flex min-h-0 flex-col p-0">
+          {/* ── Classes (one row of buttons on narrow screens) ── */}
+          <ClassChipRow
+            tour="class-pick"
+            className="lg:hidden"
+            chips={[
+              { id: "__all", name: `Toutes (${students.length})`, plain: true },
+              ...classes.map((c) => ({ id: c.classId, name: c.className })),
+            ]}
+            selectedId={selectedClassId || "__all"}
+            onSelect={(id) => setParam("classe", id === "__all" ? "" : id)}
+          />
+          {/* ── Classes (side list on wide screens) ── */}
+          <Card data-tour="class-pick" className="hidden min-h-0 flex-col p-0 lg:flex">
             <p className="shrink-0 border-b border-slate-100 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[var(--border)]">
               Classes
             </p>
@@ -183,7 +198,7 @@ export default function MesEleves() {
           {/* ── Students ── */}
           <Card className="flex min-h-0 flex-col p-0">
             <div className="flex shrink-0 items-center gap-3 border-b border-slate-100 px-4 py-3 dark:border-[var(--border)]">
-              <label className="relative flex-1">
+              <label data-tour="students-search" className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   value={search}

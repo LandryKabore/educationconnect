@@ -52,7 +52,7 @@ export function PageBanner({
     <section
       data-tour="banner"
       className={cn(
-        "relative mb-6 overflow-hidden rounded-lg bg-gradient-to-br text-white shadow-lg",
+        "relative mb-6 overflow-clip rounded-lg bg-gradient-to-br text-white shadow-lg",
         dark
           ? "from-slate-950 via-emerald-950 to-brand-900 shadow-slate-900/30"
           : "from-brand-800 via-brand-700 to-brand-600 shadow-brand-900/25",

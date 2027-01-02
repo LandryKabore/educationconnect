@@ -314,6 +314,45 @@ Object.assign(SCHOOL_ADMIN, {
   "/parents": [...partTour("parents"), S("list-table", MousePointerClick, "La fiche d’un parent", "Cliquez sur un parent pour voir sa fiche.")],
   "/emplois-du-temps": partTour("emploi"),
 });
+/** Teachers: one tour per page, in the same plain words (« Ici, vous… »). */
+const TEACHER: Record<string, TourStep[]> = {
+  "/tableau-de-bord": [
+    S(undefined, Sparkles, "Bienvenue", "On vous montre cette page en une minute. Pour la revoir : « Visite guidée », en haut."),
+    S("sidebar", Menu, "Le menu", "Ici, vous allez sur toutes vos pages : classes, notes, appel, messages."),
+    S("day-now", PlayCircle, "Maintenant", "Ici, ce qui compte maintenant : votre cours en ce moment, le prochain, ou ce qu’il reste à faire aujourd’hui."),
+    S("day-lessons", CalendarDays, "Votre journée", "Ici, tous vos cours d’aujourd’hui. Pour chaque cours : l’appel, puis le cahier de textes."),
+    S("day-catchup", ListChecks, "À rattraper", "Ici, ce que vous n’avez pas fini les jours d’avant. Cliquez pour le faire."),
+  ],
+  "/a-faire": [
+    S("todo-lessons", ClipboardCheck, "Vos cours à compléter", "Ici, chaque cours où il manque l’appel ou le cahier. Cliquez sur le bouton pour le faire."),
+    S("todo-notes", PencilLine, "Notes à saisir", "Ici, les interrogations où il manque des notes. Cliquez sur « Saisir »."),
+  ],
+  "/mes-classes": [
+    S("banner-stats", BarChart3, "Vos chiffres", "Ici, vos classes, vos élèves et la moyenne dans votre matière."),
+    S("class-cards", Users, "Vos classes", "Ici, chaque classe. Cliquez sur « Évaluations », « Appel » ou « Élèves » pour y aller."),
+  ],
+  "/mes-eleves": [
+    S("class-pick", LayoutGrid, "Choisir une classe", "Ici, vous choisissez une classe. « Toutes » : tous vos élèves."),
+    S("students-search", Search, "Chercher", "Ici, vous cherchez un élève par son nom."),
+  ],
+  "/exercices-maison": [
+    S("class-pick", LayoutGrid, "Choisir une classe", "Ici, vous choisissez la classe."),
+    S("homework-new", Plus, "Donner un exercice", "Ici, vous donnez un exercice à faire à la maison. Les élèves et les parents le voient."),
+  ],
+  "/devoirs": [
+    S("class-pick", LayoutGrid, "Choisir une classe", "Ici, vous choisissez la classe. Le chiffre orange : les notes qui manquent."),
+    S("eval-new", Plus, "Nouvelle évaluation", "Ici, vous créez une interrogation ou un examen. Ensuite, vous mettez les notes."),
+  ],
+  "/mon-emploi-du-temps": [
+    S("banner-actions", Download, "Télécharger", "Ici, vous téléchargez votre emploi du temps en PDF pour l’imprimer."),
+    S("edt-grid", CalendarDays, "Votre semaine", "Ici, tous vos cours de la semaine. Cliquez sur un cours pour l’ouvrir."),
+  ],
+  "/presences": [
+    S("appel-day", CalendarDays, "Le jour", "Ici, vous choisissez le jour de l’appel. Par défaut : aujourd’hui."),
+    S("appel-list", ClipboardCheck, "Faire l’appel", "Ici, vos cours du jour. Cliquez sur « Faire l’appel » et cochez les absents."),
+  ],
+};
+
 // bump when the texts change, so every tour is shown once more
 const TOURS_VERSION = 3;
 
@@ -322,7 +361,7 @@ export function guideFor(role: AppRole | null | undefined): Tour | null {
   return role === "school_admin" ? SETUP_GUIDE : null;
 }
 
-const TOURS: Partial<Record<AppRole, Record<string, TourStep[]>>> = { school_admin: SCHOOL_ADMIN };
+const TOURS: Partial<Record<AppRole, Record<string, TourStep[]>>> = { school_admin: SCHOOL_ADMIN, teacher: TEACHER };
 
 function matches(pattern: string, path: string) {
   const a = pattern.split("/");

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
@@ -97,12 +98,12 @@ export function useTeacherSlots(enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("creneaux_edt")
-        .select("id, day_of_week, start_time, end_time, room, class_section_id, subject_id, matieres(name), classes(name)")
+        .select("id, day_of_week, start_time, end_time, room, class_section_id, subject_id, matieres(name), classes(name, academic_year_id)")
         .eq("teacher_id", user!.id)
         .order("day_of_week")
         .order("start_time");
       if (error) throw error;
-      return (data ?? []) as unknown as TeacherSlot[];
+      return (await onlyCurrentYear((data ?? []) as unknown as { classes?: { academic_year_id?: string | null } | null }[])) as unknown as TeacherSlot[];
     },
   });
 }

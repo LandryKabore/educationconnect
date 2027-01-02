@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -78,12 +79,12 @@ export default function CahierTextes() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("creneaux_edt")
-        .select("id, class_section_id, subject_id, day_of_week, start_time, end_time, matieres(name), classes!inner(name, school_id)")
+        .select("id, class_section_id, subject_id, day_of_week, start_time, end_time, matieres(name), classes!inner(name, school_id, academic_year_id)")
         .eq("teacher_id", user!.id)
         .eq("classes.school_id", schoolId!)
         .order("start_time");
       if (error) throw error;
-      return (data ?? []) as unknown as SlotRow[];
+      return (await onlyCurrentYear((data ?? []) as { classes?: { academic_year_id?: string | null } | null }[])) as unknown as SlotRow[];
     },
   });
 
@@ -93,11 +94,11 @@ export default function CahierTextes() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, subject_id, matieres(name), classes!inner(name, school_id)")
+        .select("class_section_id, subject_id, matieres(name), classes!inner(name, school_id, academic_year_id)")
         .eq("teacher_id", user!.id)
         .eq("classes.school_id", schoolId!);
       if (error) throw error;
-      return (data ?? []) as unknown as Assignment[];
+      return (await onlyCurrentYear((data ?? []) as { classes?: { academic_year_id?: string | null } | null }[])) as unknown as Assignment[];
     },
   });
 
