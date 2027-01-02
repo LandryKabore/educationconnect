@@ -29,6 +29,7 @@ const dayLong = (date: string) => capitalize(format(new Date(`${date}T12:00:00`)
 
 /** What the teacher should do next for a lesson. */
 function nextAction(l: Lesson): { label: string; tab: "appel" | "cahier"; primary: boolean } | null {
+  if (l.studentCount === 0) return null;
   if (l.timing === "upcoming") return { label: "Préparer", tab: "appel", primary: false };
   if (l.appel !== "done" && l.studentCount > 0) return { label: "Faire l’appel", tab: "appel", primary: true };
   if (l.cahier !== "done") return { label: "Remplir le cahier", tab: "cahier", primary: l.timing === "over" };
@@ -441,10 +442,12 @@ function LessonRow({ lesson: l, nowMin }: { lesson: Lesson; nowMin: number }) {
             {l.studentCount} élèves
             {l.timing === "upcoming" && start - nowMin <= 90 ? ` · dans ${start - nowMin} min` : ""}
           </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <JobChip label="Appel" state={l.appel} due={l.appelDue} />
-            <JobChip label="Cahier" state={l.cahier} due={l.cahierDue} />
-          </div>
+          {l.studentCount > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              <JobChip label="Appel" state={l.appel} due={l.appelDue} />
+              <JobChip label="Cahier" state={l.cahier} due={l.cahierDue} />
+            </div>
+          ) : null}
         </div>
         {action ? (
           <span
@@ -457,6 +460,10 @@ function LessonRow({ lesson: l, nowMin }: { lesson: Lesson; nowMin: number }) {
           >
             {action.label}
             <ArrowRight className="h-4 w-4" />
+          </span>
+        ) : l.studentCount === 0 ? (
+          <span className="inline-flex h-9 shrink-0 items-center rounded-md bg-slate-100 px-3 text-sm font-semibold text-slate-500 dark:bg-[var(--surface-2)]">
+            Aucun élève inscrit
           </span>
         ) : (
           <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-emerald-50 px-3 text-sm font-semibold text-emerald-700">

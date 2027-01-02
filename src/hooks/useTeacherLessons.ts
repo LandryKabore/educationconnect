@@ -222,7 +222,8 @@ export function useTeacherLessons(now: Date, enabled = true) {
           cahier: entry ? "done" : "todo",
           cahierEntryId: entry?.id ?? null,
           appelDue: timing !== "upcoming" && studentCount > 0,
-          cahierDue: timing === "over",
+          // a class with no pupils yet has no lesson to write up: no task, not even the cahier
+          cahierDue: timing === "over" && studentCount > 0,
         });
       }
     }
