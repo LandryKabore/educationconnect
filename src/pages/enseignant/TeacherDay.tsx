@@ -9,10 +9,7 @@ import {
   Check,
   ClipboardCheck,
   Clock,
-  ListTodo,
-  MessageSquare,
   NotebookPen,
-  Users,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { iso, lessonHours, lessonPath, type JobState, type Lesson, type TeacherSlot } from "@/hooks/useTeacherLessons";
@@ -82,28 +79,34 @@ export default function TeacherDay() {
                 <span className="animate-greeting-wave ml-2" aria-hidden>👋</span>
               </h1>
               <p className="mt-2 text-sm font-medium text-white/85">
-                {todayLessons.length === 0
+                {isLoading
+                  ? "Chargement de votre journée…"
+                  : todayLessons.length === 0
                   ? "Pas de cours aujourd’hui."
                   : `${todayLessons.length} cours aujourd’hui · ${Math.max(0, due.total - due.done)} tâche${due.total - due.done > 1 ? "s" : ""} en attente`}
               </p>
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <BannerTile label="Cours aujourd’hui" value={String(todayLessons.length)} hint={todayLessons.length ? `${todayLessons.filter((l) => l.timing === "over").length} terminé${todayLessons.filter((l) => l.timing === "over").length > 1 ? "s" : ""}` : "journée libre"} />
+            <div className={cn("grid grid-cols-3 gap-3", isLoading && "animate-pulse opacity-60")}>
+              <BannerTile label="Cours aujourd’hui" value={isLoading ? "…" : String(todayLessons.length)} hint={isLoading ? "" : todayLessons.length ? `${todayLessons.filter((l) => l.timing === "over").length} terminé${todayLessons.filter((l) => l.timing === "over").length > 1 ? "s" : ""}` : "journée libre"} />
               <BannerTile
                 label="Tâches du jour"
-                value={due.total ? `${due.done}/${due.total}` : "—"}
-                hint={due.total === 0 ? "rien à faire pour l’instant" : due.done === due.total ? "tout est fait" : "appels et cahiers"}
+                value={isLoading ? "…" : due.total ? `${due.done}/${due.total}` : "—"}
+                hint={isLoading ? "" : due.total === 0 ? "rien à faire pour l’instant" : due.done === due.total ? "tout est fait" : "appels et cahiers"}
               />
               <BannerTile
                 to="/a-faire"
                 label="En retard"
-                value={String(lateCount)}
-                hint={lateCount ? "voir la liste" : "rien en retard"}
+                value={isLoading ? "…" : String(lateCount)}
+                hint={isLoading ? "" : lateCount ? "voir la liste" : "rien en retard"}
               />
             </div>
           </div>
           <div className="lg:col-span-5">
+            {isLoading ? (
+              <div className="h-[150px] animate-pulse rounded-md bg-white/90" aria-hidden />
+            ) : (
             <NowCard live={live} upcoming={upcoming} nowMin={nowMin} todayCount={todayLessons.length} nextDay={nextDay} due={due} />
+            )}
           </div>
         </div>
         <div className="flex h-1" aria-hidden>
@@ -153,88 +156,14 @@ export default function TeacherDay() {
           )}
         </section>
 
-        {/* ── Side: late, grading, shortcuts ── */}
-        <aside className="space-y-6 lg:col-span-4">
-          <Card>
-            <div className="flex items-center gap-3">
-              <span className={cn("flex h-9 w-9 items-center justify-center rounded-md", previousDaysLate.length ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700")}>
-                {previousDaysLate.length ? <AlertTriangle className="h-4 w-4" /> : <Check className="h-4 w-4" />}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="font-bold text-slate-900 dark:text-slate-50">Jours précédents</h3>
-                <p className="text-xs text-slate-500">Appels et cahiers des 7 derniers jours</p>
-              </div>
-            </div>
-            {previousDaysLate.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">Tout est à jour.</p>
-            ) : (
-              <ul className="mt-3 divide-y divide-slate-100 dark:divide-[var(--border)]">
-                {previousDaysLate.slice(0, 5).map((l) => (
-                  <li key={l.key}>
-                    <Link to={lessonPath(l, l.appel !== "done" ? "appel" : "cahier")} className="flex items-center gap-3 py-2.5">
-                      <span className="w-14 shrink-0 text-xs font-semibold capitalize text-slate-500">
-                        {format(new Date(`${l.date}T12:00:00`), "EEE d", { locale: fr })}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
-                          {l.subjectName} · {l.className}
-                        </span>
-                        <span className="block truncate text-xs text-amber-700">
-                          {[l.appel !== "done" ? "appel" : null, l.cahier !== "done" ? "cahier" : null].filter(Boolean).join(" et ")} à faire
-                        </span>
-                      </span>
-                      <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {previousDaysLate.length > 5 ? (
-              <Link to="/a-faire" className="mt-2 inline-block text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
-                Voir les {previousDaysLate.length}
-              </Link>
-            ) : null}
-          </Card>
-
-          <Card>
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
-                <NotebookPen className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="font-bold text-slate-900 dark:text-slate-50">Notes à saisir</h3>
-                <p className="text-xs text-slate-500">Évaluations passées sans toutes les notes</p>
-              </div>
-              <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-slate-50">{todo.ungraded.length}</span>
-            </div>
-            {todo.ungraded.slice(0, 3).map((e) => (
-              <Link
-                key={e.id}
-                to={`/classes/${e.classId}/notes/${e.id}`}
-                className="mt-3 flex items-center justify-between gap-3 rounded-md bg-slate-50 px-3 py-2 text-sm hover:bg-slate-100 dark:bg-[var(--surface-2)]"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold text-slate-900 dark:text-slate-100">{e.title}</span>
-                  <span className="block truncate text-xs text-slate-500">
-                    {e.className} · {e.missing} note{e.missing > 1 ? "s" : ""} manquante{e.missing > 1 ? "s" : ""}
-                  </span>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-              </Link>
-            ))}
-            {todo.ungraded.length > 3 ? (
-              <Link to="/a-faire" className="mt-2 inline-block text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
-                Tout voir
-              </Link>
-            ) : null}
-          </Card>
-
-          <div className="grid grid-cols-2 gap-3">
-            <Shortcut to="/a-faire" icon={ListTodo} label="À faire" badge={todo.count} />
-            <Shortcut to="/messages" icon={MessageSquare} label="Messages" badge={todo.unreadMessages} />
-            <Shortcut to="/mes-classes" icon={Users} label="Mes classes" />
-            <Shortcut to="/exercices-maison" icon={BookOpenCheck} label="Exercices de maison" />
-          </div>
+        {/* ── Side: one card for everything left from earlier days (details in « À faire ») ── */}
+        <aside className="lg:col-span-4">
+          <CatchUpCard
+            loading={isLoading}
+            appels={previousDaysLate.filter((l) => l.appel !== "done" && l.appelDue).length}
+            cahiers={previousDaysLate.filter((l) => l.cahier !== "done" && l.cahierDue).length}
+            notes={todo.ungraded.length}
+          />
         </aside>
       </div>
     </div>
@@ -525,19 +454,50 @@ function LessonRow({ lesson: l, nowMin }: { lesson: Lesson; nowMin: number }) {
   );
 }
 
-function Shortcut({ to, icon: Icon, label, badge }: { to: string; icon: typeof Clock; label: string; badge?: number }) {
+/** Earlier days' roll calls and cahiers, and grades to enter, with one link to « À faire ». */
+function CatchUpCard({ loading, appels, cahiers, notes }: { loading: boolean; appels: number; cahiers: number; notes: number }) {
+  const total = appels + cahiers + notes;
+  const rows = [
+    { n: appels, one: "appel à faire", many: "appels à faire", icon: ClipboardCheck },
+    { n: cahiers, one: "cahier de textes à remplir", many: "cahiers de textes à remplir", icon: BookOpenCheck },
+    { n: notes, one: "évaluation à noter", many: "évaluations à noter", icon: NotebookPen },
+  ].filter((r) => r.n > 0);
   return (
-    <Link
-      to={to}
-      className="relative flex flex-col items-start gap-2 rounded-lg border border-slate-200 bg-white p-3.5 text-sm font-semibold text-slate-800 transition hover:border-brand-300 hover:shadow-sm dark:border-[var(--border)] dark:bg-[var(--surface)] dark:text-slate-100"
-    >
-      <Icon className="h-5 w-5 text-brand-700 dark:text-brand-300" />
-      {label}
-      {badge ? (
-        <span className="absolute right-3 top-3 flex h-5 min-w-5 items-center justify-center rounded-md bg-rose-500 px-1.5 text-[11px] font-bold text-white">
-          {badge}
+    <Card>
+      <div className="flex items-center gap-3">
+        <span className={cn("flex h-9 w-9 items-center justify-center rounded-md", total ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700")}>
+          {total ? <AlertTriangle className="h-4 w-4" /> : <Check className="h-4 w-4" />}
         </span>
-      ) : null}
-    </Link>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold text-slate-900 dark:text-slate-50">À rattraper</h3>
+          <p className="text-xs text-slate-500">Ce qui reste des jours précédents</p>
+        </div>
+      </div>
+      {loading ? (
+        <div className="mt-3 h-16 animate-pulse rounded-md bg-slate-100 dark:bg-[var(--surface-2)]" />
+      ) : total === 0 ? (
+        <p className="mt-3 text-sm text-slate-500">Rien à rattraper. Tout est à jour.</p>
+      ) : (
+        <>
+          <ul className="mt-3 space-y-2">
+            {rows.map((r) => (
+              <li key={r.one} className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200">
+                <r.icon className="h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  <span className="font-bold tabular-nums">{r.n}</span> {r.n > 1 ? r.many : r.one}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/a-faire"
+            className="mt-4 flex h-10 items-center justify-center gap-2 rounded-md bg-brand-700 text-sm font-semibold text-white transition hover:bg-brand-800"
+          >
+            Tout faire dans « À faire »
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </>
+      )}
+    </Card>
   );
 }
