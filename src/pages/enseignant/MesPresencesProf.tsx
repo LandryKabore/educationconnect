@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
@@ -93,11 +94,11 @@ export default function MesPresencesProf() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, classes(id, name, grade_level)")
+        .select("class_section_id, classes(id, name, grade_level, academic_year_id)")
         .eq("teacher_id", user!.id);
       if (error) throw error;
       const map = new Map<string, { id: string; name: string; grade_level: string | null }>();
-      for (const row of data ?? []) {
+      for (const row of await onlyCurrentYear((data ?? []) as { classes?: { academic_year_id?: string | null } | null }[])) {
         const r = row as unknown as {
           class_section_id: string;
           classes: { id: string; name: string; grade_level: string | null } | null;
@@ -207,7 +208,7 @@ export default function MesPresencesProf() {
           { label: "À faire", value: String(toDo), hint: toDo ? "cours commencés" : "rien en attente" },
         ]}
         aside={
-          <div className="rounded-md bg-[#fff] p-4 text-slate-900 shadow-sm dark:bg-[var(--surface)] dark:text-slate-100">
+          <div data-tour="appel-day" className="rounded-md bg-[#fff] p-4 text-slate-900 shadow-sm dark:bg-[var(--surface)] dark:text-slate-100">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Jour de l’appel</p>
             <div className="mt-2 flex items-center gap-2">
               <button type="button" onClick={() => shift(-1)} aria-label="Jour précédent" className={navBtn}>
@@ -281,7 +282,7 @@ export default function MesPresencesProf() {
             </section>
           ) : null}
 
-          <section className="rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
+          <section data-tour="appel-list" className="rounded-md border border-slate-200 bg-white dark:border-[var(--border)] dark:bg-[var(--surface)]">
             <h2 className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 text-sm font-bold text-slate-900 dark:border-[var(--border)] dark:text-slate-100">
               <CalendarDays className="h-4 w-4 text-brand-700 dark:text-brand-300" />
               Cours {isToday ? "d’aujourd’hui" : `du ${dayLabel(date).toLowerCase()}`}

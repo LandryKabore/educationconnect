@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { ClassChipRow } from "@/components/ClassChipRow";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { differenceInCalendarDays, format } from "date-fns";
@@ -62,11 +64,13 @@ export default function ExercicesMaison() {
     queryKey: ["teacher-exercices", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data: aff, error } = await supabase
+      const { data: affAll, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, subject_id, classes(id, name, grade_level), matieres(name)")
+        .select("class_section_id, subject_id, classes(id, name, grade_level, academic_year_id), matieres(name)")
         .eq("teacher_id", user!.id);
       if (error) throw error;
+      // this school year's classes only (last year's copies showed every class twice)
+      const aff = await onlyCurrentYear((affAll ?? []) as { classes?: { academic_year_id?: string | null } | null }[]);
       const byClass = new Map<string, ClassRow & { gradeLevel: string | null }>();
       for (const row of aff ?? []) {
         const r = row as unknown as {
@@ -246,8 +250,20 @@ export default function ExercicesMaison() {
         <EmptyState message="Aucune classe assignée pour le moment." />
       ) : (
         <div className="grid gap-6 lg:h-[calc(100dvh-22rem)] lg:min-h-[360px] lg:grid-cols-[240px_minmax(0,1fr)]">
-          {/* ── Classes ── */}
-          <Card className="flex min-h-0 flex-col p-0">
+          {/* ── Classes (one row of buttons on narrow screens) ── */}
+          <ClassChipRow
+            tour="class-pick"
+            className="lg:hidden"
+            chips={classes.map((c) => ({
+              id: c.classId,
+              name: c.className,
+              badge: items.filter((h) => h.classId === c.classId && isUpcoming(h)).length,
+            }))}
+            selectedId={selectedId}
+            onSelect={(id) => setParam("classe", id)}
+          />
+          {/* ── Classes (side list on wide screens) ── */}
+          <Card data-tour="class-pick" className="hidden min-h-0 flex-col p-0 lg:flex">
             <p className="shrink-0 border-b border-slate-100 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[var(--border)]">
               Classes
             </p>
@@ -324,6 +340,7 @@ export default function ExercicesMaison() {
                   <button
                     type="button"
                     onClick={() => setForm({ evaluation: null })}
+                    data-tour="homework-new"
                     className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white transition hover:bg-brand-800"
                   >
                     <Plus className="h-4 w-4" />

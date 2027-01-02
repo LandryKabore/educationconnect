@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -51,11 +52,13 @@ export default function TeacherHome() {
     queryFn: async () => {
       const uid = user!.id;
 
-      const { data: aff, error } = await supabase
+      const { data: affAll, error } = await supabase
         .from("affectations_enseignement")
-        .select("id, class_section_id, classes(id, name, grade_level), matieres(name)")
+        .select("id, class_section_id, classes(id, name, grade_level, academic_year_id), matieres(name)")
         .eq("teacher_id", uid);
       if (error) throw error;
+      // this school year's classes only (last year's copies showed every class twice)
+      const aff = await onlyCurrentYear((affAll ?? []) as { classes?: { academic_year_id?: string | null } | null }[]);
 
       const assignments = (aff ?? []).map((a) => {
         const row = a as unknown as {
@@ -300,13 +303,13 @@ export default function TeacherHome() {
       const { data, error } = await supabase
         .from("creneaux_edt")
         .select(
-          "id, day_of_week, start_time, end_time, room, class_section_id, subject_id, matieres(name), classes(name)",
+          "id, day_of_week, start_time, end_time, room, class_section_id, subject_id, matieres(name), classes(name, academic_year_id)",
         )
         .eq("teacher_id", user!.id)
         .order("day_of_week")
         .order("start_time");
       if (error) throw error;
-      return (data ?? []) as unknown as {
+      return (await onlyCurrentYear((data ?? []) as { classes?: { academic_year_id?: string | null } | null }[])) as unknown as {
         id: string;
         day_of_week: number;
         start_time: string;

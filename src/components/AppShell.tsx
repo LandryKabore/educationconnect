@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { useRememberBackTarget } from "@/lib/backTarget";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -432,6 +433,7 @@ export function AppShell() {
     exitSupportMode,
   } = useAuth();
   const location = useLocation();
+  useRememberBackTarget(location);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [pageOpening, setPageOpening] = useState(false);
