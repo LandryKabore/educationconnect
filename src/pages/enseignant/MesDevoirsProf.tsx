@@ -96,12 +96,21 @@ export default function MesDevoirsProf() {
       if (ordered.length === 0) return [] as ClassRow[];
       const classIds = ordered.map((c) => c.classId);
 
-      const { data: evals, error: evalError } = await supabase
+      // evaluations and class rosters at the same time (one after the other took seconds)
+      const [{ data: evals, error: evalError }, { data: insc }] = await Promise.all([
+        supabase
         .from("evaluations")
         .select("id, class_section_id, subject_id, period_label, type, eval_date, title, description, max_score, admin_confirmed, matieres(name), notes(count)")
         .eq("teacher_id", user!.id)
         .in("class_section_id", classIds)
-        .order("eval_date", { ascending: false, nullsFirst: true });
+        .order("eval_date", { ascending: false, nullsFirst: true }),
+        supabase
+          .from("inscriptions")
+          .select("class_section_id")
+          .in("class_section_id", classIds)
+          .eq("status", "active")
+          .limit(5000),
+      ]);
       if (evalError) throw evalError;
       const rows = (evals ?? []) as unknown as {
         id: string;
@@ -122,12 +131,6 @@ export default function MesDevoirsProf() {
       const graded = new Map<string, number>(rows.map((r) => [r.id, r.notes?.[0]?.count ?? 0]));
 
       const roster = new Map<string, number>();
-      const { data: insc } = await supabase
-        .from("inscriptions")
-        .select("class_section_id")
-        .in("class_section_id", classIds)
-        .eq("status", "active")
-        .limit(5000);
       for (const row of (insc ?? []) as { class_section_id: string }[]) {
         roster.set(row.class_section_id, (roster.get(row.class_section_id) ?? 0) + 1);
       }
