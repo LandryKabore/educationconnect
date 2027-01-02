@@ -250,13 +250,14 @@ export default function MesDevoirsProf() {
         <div className="grid gap-6 lg:h-[calc(100dvh-22rem)] lg:min-h-[360px] lg:grid-cols-[240px_minmax(0,1fr)]">
           {/* ── Classes (one row of buttons on narrow screens) ── */}
           <ClassChipRow
+            tour="class-pick"
             className="lg:hidden"
             chips={classes.map((c) => ({ id: c.classId, name: c.className, badge: c.toGrade }))}
             selectedId={selectedId}
             onSelect={(id) => setParam("classe", id)}
           />
           {/* ── Classes (side list on wide screens) ── */}
-          <Card className="hidden min-h-0 flex-col p-0 lg:flex">
+          <Card data-tour="class-pick" className="hidden min-h-0 flex-col p-0 lg:flex">
             <p className="shrink-0 border-b border-slate-100 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[var(--border)]">
               Classes
             </p>
@@ -340,6 +341,7 @@ export default function MesDevoirsProf() {
                   <button
                     type="button"
                     onClick={() => setForm({ evaluation: null, type: "interrogation" })}
+                    data-tour="eval-new"
                     className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white transition hover:bg-brand-800"
                   >
                     <Plus className="h-4 w-4" />

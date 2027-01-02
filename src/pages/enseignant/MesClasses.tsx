@@ -202,7 +202,7 @@ export default function MesClasses() {
       ) : classes.length === 0 ? (
         <EmptyState message="Aucune classe assignée pour le moment." />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div data-tour="class-cards" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {classes.map((c) => {
             const avg = classAverage(c);
             const tone = avgTone(avg);

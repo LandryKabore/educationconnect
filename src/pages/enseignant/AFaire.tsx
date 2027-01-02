@@ -43,6 +43,7 @@ export default function AFaire() {
       ) : (
         <div className="space-y-6">
           <Group
+            tour="todo-lessons"
             icon={ClipboardCheck}
             title="Cours à compléter"
             hint="Pour chaque cours : l’appel, puis le cahier de textes"
@@ -53,7 +54,7 @@ export default function AFaire() {
           </Group>
 
           <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-            <Group icon={NotebookPen} title="Notes à saisir" hint="Interrogations et examens passés sans toutes les notes" count={t.ungraded.length} empty="Toutes les notes sont saisies.">
+            <Group tour="todo-notes" icon={NotebookPen} title="Notes à saisir" hint="Interrogations et examens passés sans toutes les notes" count={t.ungraded.length} empty="Toutes les notes sont saisies.">
               {t.ungraded.map((e) => (
                 <Item
                   key={e.id}
@@ -93,7 +94,9 @@ function Group({
   empty,
   muted,
   children,
+  tour,
 }: {
+  tour?: string;
   icon: typeof ClipboardCheck;
   title: string;
   hint: string;
@@ -103,7 +106,7 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="p-0">
+    <Card data-tour={tour} className="p-0">
       <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-[var(--border)]">
         <span
           className={cn(

@@ -21,7 +21,10 @@ export function ClassChipRow({
   selectedId,
   onSelect,
   className,
+  tour,
 }: {
+  /** data-tour marker, for the page tour */
+  tour?: string;
   chips: ClassChip[];
   selectedId: string | null | undefined;
   onSelect: (id: string) => void;
@@ -58,7 +61,7 @@ export function ClassChipRow({
   };
 
   return (
-    <div className={cn("relative min-w-0", className)}>
+    <div data-tour={tour} className={cn("relative min-w-0", className)}>
       {edges.left ? (
         <button
           type="button"

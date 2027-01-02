@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
   AlertTriangle,
+  PlayCircle,
   ArrowRight,
   BookOpenCheck,
   CalendarDays,
@@ -20,6 +21,7 @@ import { timeToMinutes } from "@/lib/timetableConflicts";
 import { cn, personName } from "@/lib/utils";
 import { useNow } from "@/lib/weekGrid";
 import { Card } from "@/components/ui";
+import { usePageTour } from "@/components/tour/TourProvider";
 import { timeFr } from "@/lib/timetableLayout";
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -36,6 +38,7 @@ function nextAction(l: Lesson): { label: string; tab: "appel" | "cahier"; primar
 /** Teacher home: today's lessons, what to do now, and what is late. */
 export default function TeacherDay() {
   const { profile } = useAuth();
+  const tour = usePageTour();
   const now = useNow(60_000);
   const todo = useTeacherTodo(now);
   const { todayLessons, nextDay, hasTimetable, isLoading, slots, compositions } = todo.lessons;
@@ -66,15 +69,27 @@ export default function TeacherDay() {
   return (
     <div className="space-y-6">
       {/* ── Banner ── */}
-      <section className="relative overflow-hidden rounded-lg bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 text-white shadow-lg shadow-brand-900/25">
+      <section data-tour="banner" className="relative overflow-clip rounded-lg bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 text-white shadow-lg shadow-brand-900/25">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/[0.06]" />
         <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-white/[0.04]" />
         <div className="relative grid gap-6 p-6 lg:grid-cols-12 lg:items-center lg:gap-8 lg:p-8">
           <div className="space-y-5 lg:col-span-7">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
-                {getTimeGreeting()} · {dayLong(format(now, "yyyy-MM-dd"))}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
+                  {getTimeGreeting()} · {dayLong(format(now, "yyyy-MM-dd"))}
+                </p>
+                {tour.available ? (
+                  <button
+                    type="button"
+                    onClick={tour.start}
+                    className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-medium text-white/90 ring-1 ring-white/20 hover:bg-white/20"
+                  >
+                    <PlayCircle className="h-3.5 w-3.5" />
+                    Visite guidée
+                  </button>
+                ) : null}
+              </div>
               <h1 className="mt-2 text-3xl font-bold tracking-tight lg:text-[2rem]">{name || "Ma journée"}
                 <span className="animate-greeting-wave ml-2" aria-hidden>👋</span>
               </h1>
@@ -101,7 +116,7 @@ export default function TeacherDay() {
               />
             </div>
           </div>
-          <div className="lg:col-span-5">
+          <div data-tour="day-now" className="lg:col-span-5">
             {isLoading ? (
               <div className="h-[150px] animate-pulse rounded-md bg-white/90" aria-hidden />
             ) : (
@@ -120,7 +135,7 @@ export default function TeacherDay() {
 
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* ── Today's lessons ── */}
-        <section className="lg:col-span-8">
+        <section data-tour="day-lessons" className="lg:col-span-8">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-50">Aujourd’hui</h2>
             <Link to="/mon-emploi-du-temps" className="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
@@ -157,7 +172,7 @@ export default function TeacherDay() {
         </section>
 
         {/* ── Side: one card for everything left from earlier days (details in « À faire ») ── */}
-        <aside className="lg:col-span-4">
+        <aside data-tour="day-catchup" className="lg:col-span-4">
           <CatchUpCard
             loading={isLoading}
             appels={previousDaysLate.filter((l) => l.appel !== "done" && l.appelDue).length}
