@@ -42,3 +42,15 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Copy, then say so: « Copié » when it worked, or ask to copy by hand when the browser refused
+ * (before, a refused copy said nothing and the old clipboard content got pasted instead).
+ */
+export async function copyWithFeedback(text: string, what = "Copié"): Promise<boolean> {
+  const ok = await copyToClipboard(text);
+  const { toast } = await import("sonner");
+  if (ok) toast.success(what, { duration: 2500 });
+  else toast.error("Copie impossible. Sélectionnez le texte et copiez-le à la main.");
+  return ok;
+}

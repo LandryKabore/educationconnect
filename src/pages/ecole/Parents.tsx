@@ -18,7 +18,7 @@ import {
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { usePageParams } from "@/hooks/usePageParams";
 import { useRowSelection } from "@/hooks/useRowSelection";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyToClipboard, copyWithFeedback } from "@/lib/clipboard";
 import {
   credentialsToCsv,
   downloadTextFile,
@@ -271,7 +271,7 @@ export default function Parents() {
           description: `${res.username ?? ""} · ${res.tempPassword}`,
           action: {
             label: "Copier",
-            onClick: () => void copyToClipboard(creds),
+            onClick: () => void copyWithFeedback(creds, "Identifiant et mot de passe copiés"),
           },
           duration: 30_000,
         });
