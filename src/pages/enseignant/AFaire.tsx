@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import { ArrowRight, BookOpenCheck, CheckCircle2, ClipboardCheck, Hourglass, MessageSquare, NotebookPen } from "lucide-react";
+import { ArrowRight, BookOpenCheck, CheckCircle2, ClipboardCheck, Hourglass, NotebookPen } from "lucide-react";
 import { lessonHours, lessonPath, type Lesson } from "@/hooks/useTeacherLessons";
 import { useTeacherTodo } from "@/hooks/useTeacherTodo";
 import { evaluationTypeLabel } from "@/lib/evaluationTypes";
@@ -12,6 +12,7 @@ import { Card } from "@/components/ui";
 
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
 const shortDay = (d: string) => format(new Date(`${d}T12:00:00`), "EEE d MMM", { locale: fr });
+const dayLong = (d: string) => format(new Date(`${d}T12:00:00`), "EEEE d MMMM", { locale: fr });
 
 /** Teacher task inbox: everything still to do, each with a button to the right screen. */
 export default function AFaire() {
@@ -23,11 +24,13 @@ export default function AFaire() {
     <div>
       <PageBanner
         title="À faire"
-        subtitle={total === 0 ? "Tout est à jour. Bravo !" : `${total} tâche${total > 1 ? "s" : ""} en attente`}
+        subtitle={
+          t.isLoading ? "Chargement…" : total === 0 ? "Tout est à jour. Bravo !" : `${total} tâche${total > 1 ? "s" : ""} en attente`
+        }
         stats={[
-          { label: "Appels", value: String(t.lateAppels.length), hint: "à faire" },
-          { label: "Cahiers", value: String(t.lateCahiers.length), hint: "à remplir" },
-          { label: "Notes", value: String(t.ungraded.length), hint: "évaluations à noter" },
+          { label: "Appels", value: t.isLoading ? "…" : String(t.lateAppels.length), hint: "à faire" },
+          { label: "Cahiers", value: t.isLoading ? "…" : String(t.lateCahiers.length), hint: "à remplir" },
+          { label: "Notes", value: t.isLoading ? "…" : String(t.ungraded.length), hint: "évaluations à noter" },
         ]}
       />
 
@@ -38,29 +41,31 @@ export default function AFaire() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-          <Group icon={ClipboardCheck} title="Appels à faire" hint="Cours commencés ou terminés sans appel validé" count={t.lateAppels.length} empty="Tous les appels sont faits.">
-            <ByDay lessons={t.lateAppels} today={iso(now)} cta="Faire l’appel" tab="appel" />
+        <div className="space-y-6">
+          <Group
+            icon={ClipboardCheck}
+            title="Cours à compléter"
+            hint="Pour chaque cours : l’appel, puis le cahier de textes"
+            count={t.lessons.lateLessons.length}
+            empty="Tous les appels et cahiers sont faits."
+          >
+            <ByDay lessons={t.lessons.lateLessons} today={iso(now)} />
           </Group>
 
-          <Group icon={BookOpenCheck} title="Cahiers de textes à remplir" hint="Cours terminés sans cahier de textes" count={t.lateCahiers.length} empty="Tous les cahiers sont remplis.">
-            <ByDay lessons={t.lateCahiers} today={iso(now)} cta="Remplir" tab="cahier" />
-          </Group>
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+            <Group icon={NotebookPen} title="Notes à saisir" hint="Interrogations et examens passés sans toutes les notes" count={t.ungraded.length} empty="Toutes les notes sont saisies.">
+              {t.ungraded.map((e) => (
+                <Item
+                  key={e.id}
+                  to={`/classes/${e.classId}/notes/${e.id}`}
+                  title={e.title}
+                  meta={`${evaluationTypeLabel(e.type)} · ${e.subjectName} · ${e.className} · ${shortDay(e.evalDate)}`}
+                  badge={`${e.missing} note${e.missing > 1 ? "s" : ""} manquante${e.missing > 1 ? "s" : ""}`}
+                  cta="Saisir"
+                />
+              ))}
+            </Group>
 
-          <Group icon={NotebookPen} title="Notes à saisir" hint="Interrogations et examens passés sans toutes les notes" count={t.ungraded.length} empty="Toutes les notes sont saisies.">
-            {t.ungraded.map((e) => (
-              <Item
-                key={e.id}
-                to={`/classes/${e.classId}/notes/${e.id}`}
-                title={e.title}
-                meta={`${evaluationTypeLabel(e.type)} · ${e.subjectName} · ${e.className} · ${shortDay(e.evalDate)}`}
-                badge={`${e.missing} note${e.missing > 1 ? "s" : ""} manquante${e.missing > 1 ? "s" : ""}`}
-                cta="Saisir"
-              />
-            ))}
-          </Group>
-
-          <div className="space-y-6">
             <Group icon={Hourglass} title="Examens en attente" hint="Proposés, en attente de confirmation par l’administration" count={t.pendingExams.length} empty="Aucun examen en attente." muted>
               {t.pendingExams.map((e) => (
                 <Item
@@ -73,21 +78,6 @@ export default function AFaire() {
                 />
               ))}
             </Group>
-
-            <Card>
-              <Link to="/messages" className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300">
-                  <MessageSquare className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold text-slate-900 dark:text-slate-50">Messages</span>
-                  <span className="block text-xs text-slate-500">
-                    {t.unreadMessages ? `${t.unreadMessages} non lu${t.unreadMessages > 1 ? "s" : ""}` : "Tout est lu"}
-                  </span>
-                </span>
-                <ArrowRight className="h-4 w-4 text-slate-400" />
-              </Link>
-            </Card>
           </div>
         </div>
       )}
@@ -142,39 +132,84 @@ function Group({
   );
 }
 
-/** « Aujourd’hui » first, then « Jours précédents » (only the groups that have lessons). */
-function ByDay({ lessons, today, cta, tab }: { lessons: Lesson[]; today: string; cta: string; tab: "appel" | "cahier" }) {
-  const groups = [
-    { title: "Aujourd’hui", items: lessons.filter((l) => l.date === today) },
-    { title: "Jours précédents", items: lessons.filter((l) => l.date < today) },
-  ].filter((g) => g.items.length > 0);
+/** Today first, then each earlier day, newest first (only days that have lessons left). */
+function ByDay({ lessons, today }: { lessons: Lesson[]; today: string }) {
+  const days = [...new Set(lessons.map((l) => l.date))].sort((x, y) => y.localeCompare(x));
   return (
     <>
-      {groups.map((g) => (
-        <li key={g.title}>
-          <p className="flex items-center justify-between bg-slate-50 px-5 py-1.5 text-xs font-bold text-slate-700 dark:bg-[var(--surface-2)] dark:text-slate-200">
-            {g.title}
-            <span className="font-semibold tabular-nums text-slate-500">{g.items.length}</span>
-          </p>
-          <ul className="divide-y divide-slate-100 dark:divide-[var(--border)]">
-            {g.items.map((l) => (
-              <LessonItem key={l.key} lesson={l} cta={cta} tab={tab} />
-            ))}
-          </ul>
-        </li>
-      ))}
+      {days.map((d) => {
+        const items = lessons.filter((l) => l.date === d).sort((x, y) => x.start.localeCompare(y.start));
+        return (
+          <li key={d}>
+            <p className="flex items-center justify-between bg-slate-50 px-5 py-1.5 text-xs font-bold capitalize text-slate-700 dark:bg-[var(--surface-2)] dark:text-slate-200">
+              {d === today ? "Aujourd’hui" : dayLong(d)}
+              <span className="font-semibold normal-case tabular-nums text-slate-500">
+                {items.length} cours
+              </span>
+            </p>
+            <ul className="divide-y divide-slate-100 dark:divide-[var(--border)]">
+              {items.map((l) => (
+                <LessonItem key={l.key} lesson={l} />
+              ))}
+            </ul>
+          </li>
+        );
+      })}
     </>
   );
 }
 
-function LessonItem({ lesson: l, cta, tab }: { lesson: Lesson; cta: string; tab: "appel" | "cahier" }) {
+/** One lesson, with a button for each job still open (roll call, cahier) and a check for done ones. */
+function LessonItem({ lesson: l }: { lesson: Lesson }) {
+  const appelOpen = l.appelDue && l.appel !== "done";
+  const cahierOpen = l.cahierDue && l.cahier !== "done";
   return (
-    <Item
-      to={lessonPath(l, tab)}
-      title={`${l.subjectName} · ${l.className}`}
-      meta={`${shortDay(l.date)} · ${lessonHours(l)}`}
-      cta={cta}
-    />
+    <li className="flex flex-wrap items-center gap-3 px-5 py-3">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+          {l.subjectName} · {l.className}
+        </span>
+        <span className="block truncate text-xs text-slate-500">{lessonHours(l)}</span>
+      </span>
+      <span className="flex shrink-0 flex-wrap gap-2">
+        {appelOpen ? (
+          <JobButton to={lessonPath(l, "appel")} icon={ClipboardCheck} label="Faire l’appel" />
+        ) : l.appelDue ? (
+          <DoneChip label="Appel fait" />
+        ) : null}
+        {cahierOpen ? (
+          <JobButton to={lessonPath(l, "cahier")} icon={BookOpenCheck} label="Remplir le cahier" outline={appelOpen} />
+        ) : l.cahierDue ? (
+          <DoneChip label="Cahier rempli" />
+        ) : null}
+      </span>
+    </li>
+  );
+}
+
+function JobButton({ to, icon: Icon, label, outline }: { to: string; icon: typeof ClipboardCheck; label: string; outline?: boolean }) {
+  return (
+    <Link
+      to={to}
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition",
+        outline
+          ? "border border-brand-700 text-brand-700 hover:bg-brand-50 dark:border-brand-300 dark:text-brand-300"
+          : "bg-brand-700 text-white hover:bg-brand-800",
+      )}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {label}
+    </Link>
+  );
+}
+
+function DoneChip({ label }: { label: string }) {
+  return (
+    <span className="inline-flex h-8 items-center gap-1 rounded-md bg-emerald-50 px-2.5 text-xs font-semibold text-emerald-700">
+      <CheckCircle2 className="h-3.5 w-3.5" />
+      {label}
+    </span>
   );
 }
 
