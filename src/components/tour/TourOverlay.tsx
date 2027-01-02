@@ -101,7 +101,8 @@ export function TourOverlay({
         const fits = r.top >= 72 && r.bottom <= window.innerHeight - 24;
         if (!fits) el.scrollIntoView({ block: r.height > window.innerHeight * 0.6 ? "start" : "center", behavior: "smooth" });
         setReady(true);
-      } else if (Date.now() - started > (step.path ? WAIT_MS : 1500)) {
+      } else if (Date.now() - started > (step.path && !document.querySelector('[data-tour="banner"]') ? WAIT_MS : 2500)) {
+        // a page still opening gets WAIT_MS; an open page only 2.5 s, so a skipped step is not a long pause
         window.clearInterval(timer);
         if (step.ifMissing === "center") setReady(true);
         else {

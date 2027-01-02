@@ -54,7 +54,7 @@ export type TourStep = {
   path?: string;
   part?: string;
   partId?: string;
-  /** when the element is not on the page: skip the step (default) or show the bubble in the middle */
+  /** when the element is not on the page: skip the step (default; use it when there is then nothing to do) or show the bubble in the middle */
   ifMissing?: "skip" | "center";
   /** when the element is not on the page (a button that only shows up when there is something to do):
    * point at this one instead, with a text saying why */
@@ -180,7 +180,7 @@ export const SETUP_PARTS: PartDef[] = [
     title: "2. L’année",
     path: "/annees",
     steps: [
-      { ...C("year-create", CalendarPlus, "Créer l’année", "Ici, vous créez l’année scolaire. Par exemple : 2026-2027."), fallback: { target: "year-card", body: "Votre année scolaire est déjà créée. Rien à faire ici." } },
+      { ...C("year-create", CalendarPlus, "Créer l’année", "Ici, vous créez l’année scolaire. Par exemple : 2026-2027."), fallback: { target: "year-card", body: "Ici, votre année scolaire. Elle est déjà créée." } },
       C("year-dates", CalendarDays, "Vérifier les dates", "La rentrée ou la fin de l’année change ? Changez les dates ici."),
       C("trimester-dates", CalendarRange, "Dates des Trimestres", "Ici, vous mettez le début et la fin de chaque Trimestre."),
     ],
@@ -210,7 +210,7 @@ export const SETUP_PARTS: PartDef[] = [
     title: "5. Les coefficients",
     path: "/programmes",
     steps: [
-      { ...C("prog-fill", Wand2, "Mettre les coefficients", "Cliquez ici : on met les coefficients habituels dans toutes vos classes."), fallback: { target: "prog-col-tools", body: "Vos classes ont déjà leurs coefficients. Rien à faire ici." } },
+      { ...C("prog-fill", Wand2, "Mettre les coefficients", "Cliquez ici : on met les coefficients habituels dans toutes vos classes."), ifMissing: "skip" },
       C("prog-cell", LayoutGrid, "Changer un coefficient", "Un coefficient est faux ? Cliquez sur la case et tapez le bon chiffre."),
       C("prog-col-tools", Copy, "Copier une classe", "Ici, vous copiez les coefficients d’une classe vers une autre."),
       { ...C("prog-save", Save, "Enregistrer", "Cliquez ici pour garder vos changements."), fallback: { target: "prog-cell", body: "Changez une case : le bouton « Enregistrer » apparaîtra en bas." } },
@@ -242,7 +242,7 @@ export const SETUP_PARTS: PartDef[] = [
     steps: [
       C("students-import", Upload, "Importer un fichier Excel", "Vous avez la liste de vos élèves dans un fichier Excel ? Importez-la ici, tous d’un coup."),
       C("students-new", UserPlus, "Ajouter un élève", "Ici, vous ajoutez un élève à la fois."),
-      { ...C("students-noclass", Filter, "Élèves sans classe", "Ici, les élèves qui n’ont pas de classe. Cochez-les pour leur en donner une."), fallback: { target: "list-filters", body: "Tous vos élèves ont une classe. Rien à faire ici." } },
+      { ...C("students-noclass", Filter, "Élèves sans classe", "Ici, les élèves qui n’ont pas de classe. Cochez-les pour leur en donner une."), ifMissing: "skip" },
       C("students-passwords", Download, "Mots de passe", "Ici, vous imprimez les mots de passe des élèves pour les leur donner."),
     ],
   },
