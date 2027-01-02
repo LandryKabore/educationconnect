@@ -1,4 +1,5 @@
 import { SectionTabs } from "@/components/admin/SectionTabs";
+import { copyWithFeedback } from "@/lib/clipboard";
 import { useMemo, useState } from "react";
 import type { AdminUserRow } from "@/lib/scaleApi";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -203,10 +204,10 @@ export default function AdminUsers() {
       toast.dismiss(loadingToast);
       if (action === "reset_password" && res.tempPassword) {
         toast.success("Mot de passe temporaire généré", {
-          description: res.tempPassword,
+          description: <span className="select-all font-mono text-base font-semibold tracking-wide">{res.tempPassword}</span>,
           action: {
             label: "Copier",
-            onClick: () => void navigator.clipboard.writeText(res.tempPassword!),
+            onClick: () => void copyWithFeedback(res.tempPassword!, "Mot de passe copié"),
           },
           duration: 30_000,
         });

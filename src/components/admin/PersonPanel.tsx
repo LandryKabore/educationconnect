@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { copyWithFeedback } from "@/lib/clipboard";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -125,8 +126,8 @@ export function PersonPanel() {
       if (r.error) throw new Error(r.error);
       if (action === "reset_password" && r.tempPassword) {
         toast.success("Mot de passe temporaire généré", {
-          description: r.tempPassword,
-          action: { label: "Copier", onClick: () => void navigator.clipboard.writeText(r.tempPassword!) },
+          description: <span className="select-all font-mono text-base font-semibold tracking-wide">{r.tempPassword}</span>,
+          action: { label: "Copier", onClick: () => void copyWithFeedback(r.tempPassword!, "Mot de passe copié") },
           duration: 30_000,
         });
       } else {

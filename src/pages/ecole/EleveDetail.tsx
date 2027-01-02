@@ -43,7 +43,7 @@ import type {
   Subject,
 } from "@/lib/types";
 import { cn, fromAuthEmail, fullName } from "@/lib/utils";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyToClipboard, copyWithFeedback } from "@/lib/clipboard";
 import { fetchClassStudentCounts, exitReasonLabel, setStudentIdentity } from "@/lib/scaleApi";
 import { NotesPeriodTables } from "@/components/NotesPeriodTables";
 import { ProfileAvatar, type ProfileAvatarHandle } from "@/components/ProfileAvatar";
@@ -619,7 +619,7 @@ export default function EleveDetail() {
           description: `${res.username ?? ""} · ${res.tempPassword}`,
           action: {
             label: "Copier",
-            onClick: () => void copyToClipboard(creds),
+            onClick: () => void copyWithFeedback(creds, "Identifiant et mot de passe copiés"),
           },
           duration: 30_000,
         });
