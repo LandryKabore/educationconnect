@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format, startOfWeek } from "date-fns";
@@ -73,13 +74,13 @@ export default function MonEmploiDuTempsProf() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("creneaux_edt")
-        .select("*, matieres(name), classes!inner(name, school_id)")
+        .select("*, matieres(name), classes!inner(name, school_id, academic_year_id)")
         .eq("teacher_id", user!.id)
         .eq("classes.school_id", schoolId!)
         .order("day_of_week")
         .order("start_time");
       if (error) throw error;
-      return (data ?? []) as SlotRow[];
+      return (await onlyCurrentYear((data ?? []) as unknown as { classes?: { academic_year_id?: string | null } | null }[])) as unknown as SlotRow[];
     },
   });
 
@@ -223,7 +224,7 @@ export default function MonEmploiDuTempsProf() {
       ) : slots.length === 0 ? (
         <EmptyState message="Aucun créneau planifié pour vous. L’administration peut vous affecter des cours dans l’emploi du temps." />
       ) : (
-        <section className="overflow-x-auto rounded-md border border-slate-200 bg-white shadow-sm dark:border-[var(--border)] dark:bg-[var(--surface)]">
+        <section data-tour="edt-grid" className="overflow-x-auto rounded-md border border-slate-200 bg-white shadow-sm dark:border-[var(--border)] dark:bg-[var(--surface)]">
           <div className="min-w-[760px]">
             <div className="grid grid-cols-[3.5rem_repeat(6,minmax(0,1fr))] border-b border-slate-200 dark:border-[var(--border)]">
               <span />

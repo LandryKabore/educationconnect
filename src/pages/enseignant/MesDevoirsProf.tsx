@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { ClassChipRow } from "@/components/ClassChipRow";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -65,11 +67,13 @@ export default function MesDevoirsProf() {
     queryKey: ["teacher-mes-devoirs", user?.id, "v2"],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data: aff, error } = await supabase
+      const { data: affAll, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, subject_id, classes(id, name, grade_level), matieres(name)")
+        .select("class_section_id, subject_id, classes(id, name, grade_level, academic_year_id), matieres(name)")
         .eq("teacher_id", user!.id);
       if (error) throw error;
+      // this school year's classes only (last year's copies showed every class twice)
+      const aff = await onlyCurrentYear((affAll ?? []) as { classes?: { academic_year_id?: string | null } | null }[]);
       const byClass = new Map<string, { classId: string; className: string; gradeLevel: string | null }>();
       const subjectsByClass = new Map<string, { id: string; name: string }[]>();
       for (const row of aff ?? []) {
@@ -92,12 +96,21 @@ export default function MesDevoirsProf() {
       if (ordered.length === 0) return [] as ClassRow[];
       const classIds = ordered.map((c) => c.classId);
 
-      const { data: evals, error: evalError } = await supabase
+      // evaluations and class rosters at the same time (one after the other took seconds)
+      const [{ data: evals, error: evalError }, { data: insc }] = await Promise.all([
+        supabase
         .from("evaluations")
         .select("id, class_section_id, subject_id, period_label, type, eval_date, title, description, max_score, admin_confirmed, matieres(name), notes(count)")
         .eq("teacher_id", user!.id)
         .in("class_section_id", classIds)
-        .order("eval_date", { ascending: false, nullsFirst: true });
+        .order("eval_date", { ascending: false, nullsFirst: true }),
+        supabase
+          .from("inscriptions")
+          .select("class_section_id")
+          .in("class_section_id", classIds)
+          .eq("status", "active")
+          .limit(5000),
+      ]);
       if (evalError) throw evalError;
       const rows = (evals ?? []) as unknown as {
         id: string;
@@ -118,12 +131,6 @@ export default function MesDevoirsProf() {
       const graded = new Map<string, number>(rows.map((r) => [r.id, r.notes?.[0]?.count ?? 0]));
 
       const roster = new Map<string, number>();
-      const { data: insc } = await supabase
-        .from("inscriptions")
-        .select("class_section_id")
-        .in("class_section_id", classIds)
-        .eq("status", "active")
-        .limit(5000);
       for (const row of (insc ?? []) as { class_section_id: string }[]) {
         roster.set(row.class_section_id, (roster.get(row.class_section_id) ?? 0) + 1);
       }
@@ -241,8 +248,16 @@ export default function MesDevoirsProf() {
         <EmptyState message="Aucune classe assignée pour le moment." />
       ) : (
         <div className="grid gap-6 lg:h-[calc(100dvh-22rem)] lg:min-h-[360px] lg:grid-cols-[240px_minmax(0,1fr)]">
-          {/* ── Classes ── */}
-          <Card className="flex min-h-0 flex-col p-0">
+          {/* ── Classes (one row of buttons on narrow screens) ── */}
+          <ClassChipRow
+            tour="class-pick"
+            className="lg:hidden"
+            chips={classes.map((c) => ({ id: c.classId, name: c.className, badge: c.toGrade }))}
+            selectedId={selectedId}
+            onSelect={(id) => setParam("classe", id)}
+          />
+          {/* ── Classes (side list on wide screens) ── */}
+          <Card data-tour="class-pick" className="hidden min-h-0 flex-col p-0 lg:flex">
             <p className="shrink-0 border-b border-slate-100 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[var(--border)]">
               Classes
             </p>
@@ -326,6 +341,7 @@ export default function MesDevoirsProf() {
                   <button
                     type="button"
                     onClick={() => setForm({ evaluation: null, type: "interrogation" })}
+                    data-tour="eval-new"
                     className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-700 px-3 text-sm font-semibold text-white transition hover:bg-brand-800"
                   >
                     <Plus className="h-4 w-4" />
