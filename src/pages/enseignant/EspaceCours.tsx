@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { readBackTarget } from "@/lib/backTarget";
 import { iso, lessonHours, lessonPath, useTeacherLessons, useTeacherSlots, type JobState } from "@/hooks/useTeacherLessons";
 import { evaluationTypeLabel } from "@/lib/evaluationTypes";
 import { supabase } from "@/lib/supabase";
@@ -73,11 +74,13 @@ export default function EspaceCours() {
   const cahier: JobState = lesson?.cahier ?? "todo";
   const timing = lesson?.timing ?? (date > iso(now) ? "upcoming" : "over");
 
+  const back = readBackTarget();
+
   return (
     <div className="space-y-6">
-      <Link to="/tableau-de-bord" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
+      <Link to={back.to} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">
         <ArrowLeft className="h-4 w-4" />
-        Ma journée
+        {back.label}
       </Link>
 
       {/* Banner: the lesson */}
