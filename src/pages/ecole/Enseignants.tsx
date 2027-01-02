@@ -11,7 +11,7 @@ import { supabase } from "@/lib/supabase";
 import type { ClassSection, Profile, Subject } from "@/lib/types";
 import { compareClassesByProgression, sortClassesByProgression } from "@/lib/classCatalog";
 import { cn, fromAuthEmail, fullName } from "@/lib/utils";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyToClipboard, copyWithFeedback } from "@/lib/clipboard";
 import {
   fetchAllTeachers,
   fetchTeachersPage,
@@ -328,7 +328,7 @@ export default function Enseignants() {
           description: `${res.username ?? ""} · ${res.tempPassword}`,
           action: {
             label: "Copier",
-            onClick: () => void copyToClipboard(creds),
+            onClick: () => void copyWithFeedback(creds, "Identifiant et mot de passe copiés"),
           },
           duration: 30_000,
         });

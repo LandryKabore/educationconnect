@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { copyWithFeedback } from "@/lib/clipboard";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, subDays } from "date-fns";
@@ -148,7 +149,7 @@ export function SchoolPersonPanel() {
       if (action === "reset_password" && r.tempPassword) {
         toast.success("Nouveau mot de passe temporaire", {
           description: `${r.username ?? ""} · ${r.tempPassword}`,
-          action: { label: "Copier", onClick: () => void navigator.clipboard.writeText(`${r.username}\n${r.tempPassword}`) },
+          action: { label: "Copier", onClick: () => void copyWithFeedback(`${r.username}\n${r.tempPassword}`, "Identifiant et mot de passe copiés") },
           duration: 30_000,
         });
       } else if (r.recoveryLink) {
