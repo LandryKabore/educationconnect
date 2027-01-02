@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ClassChipRow } from "@/components/ClassChipRow";
 import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -157,8 +158,18 @@ export default function MesEleves() {
         <EmptyState message="Aucune classe assignée — aucun élève à afficher." />
       ) : (
         <div className="grid gap-6 lg:h-[calc(100dvh-22rem)] lg:min-h-[360px] lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_340px]">
-          {/* ── Classes ── */}
-          <Card className="flex min-h-0 flex-col p-0">
+          {/* ── Classes (one row of buttons on narrow screens) ── */}
+          <ClassChipRow
+            className="lg:hidden"
+            chips={[
+              { id: "__all", name: `Toutes (${students.length})`, plain: true },
+              ...classes.map((c) => ({ id: c.classId, name: c.className })),
+            ]}
+            selectedId={selectedClassId || "__all"}
+            onSelect={(id) => setParam("classe", id === "__all" ? "" : id)}
+          />
+          {/* ── Classes (side list on wide screens) ── */}
+          <Card className="hidden min-h-0 flex-col p-0 lg:flex">
             <p className="shrink-0 border-b border-slate-100 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[var(--border)]">
               Classes
             </p>

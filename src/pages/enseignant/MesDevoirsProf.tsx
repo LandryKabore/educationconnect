@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ClassChipRow } from "@/components/ClassChipRow";
 import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -244,8 +245,15 @@ export default function MesDevoirsProf() {
         <EmptyState message="Aucune classe assignée pour le moment." />
       ) : (
         <div className="grid gap-6 lg:h-[calc(100dvh-22rem)] lg:min-h-[360px] lg:grid-cols-[240px_minmax(0,1fr)]">
-          {/* ── Classes ── */}
-          <Card className="flex min-h-0 flex-col p-0">
+          {/* ── Classes (one row of buttons on narrow screens) ── */}
+          <ClassChipRow
+            className="lg:hidden"
+            chips={classes.map((c) => ({ id: c.classId, name: c.className, badge: c.toGrade }))}
+            selectedId={selectedId}
+            onSelect={(id) => setParam("classe", id)}
+          />
+          {/* ── Classes (side list on wide screens) ── */}
+          <Card className="hidden min-h-0 flex-col p-0 lg:flex">
             <p className="shrink-0 border-b border-slate-100 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-[var(--border)]">
               Classes
             </p>
