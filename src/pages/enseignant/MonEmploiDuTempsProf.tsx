@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format, startOfWeek } from "date-fns";
@@ -73,13 +74,13 @@ export default function MonEmploiDuTempsProf() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("creneaux_edt")
-        .select("*, matieres(name), classes!inner(name, school_id)")
+        .select("*, matieres(name), classes!inner(name, school_id, academic_year_id)")
         .eq("teacher_id", user!.id)
         .eq("classes.school_id", schoolId!)
         .order("day_of_week")
         .order("start_time");
       if (error) throw error;
-      return (data ?? []) as SlotRow[];
+      return (await onlyCurrentYear((data ?? []) as unknown as { classes?: { academic_year_id?: string | null } | null }[])) as unknown as SlotRow[];
     },
   });
 

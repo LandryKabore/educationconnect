@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, ChevronRight, ClipboardCheck, GraduationCap, TrendingDown, Users } from "lucide-react";
 import { sortClassesByProgression } from "@/lib/classCatalog";
@@ -38,13 +39,15 @@ export default function MesClasses() {
     queryKey: ["teacher-mes-classes", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data: aff, error } = await supabase
+      const { data: affAll, error } = await supabase
         .from("affectations_enseignement")
         .select(
-          "class_section_id, subject_id, classes(id, name, grade_level), matieres(id, name)",
+          "class_section_id, subject_id, classes(id, name, grade_level, academic_year_id), matieres(id, name)",
         )
         .eq("teacher_id", user!.id);
       if (error) throw error;
+      // this school year's classes only (last year's copies showed every class twice)
+      const aff = await onlyCurrentYear((affAll ?? []) as { classes?: { academic_year_id?: string | null } | null }[]);
 
       const byClass = new Map<
         string,

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
@@ -93,11 +94,11 @@ export default function MesPresencesProf() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, classes(id, name, grade_level)")
+        .select("class_section_id, classes(id, name, grade_level, academic_year_id)")
         .eq("teacher_id", user!.id);
       if (error) throw error;
       const map = new Map<string, { id: string; name: string; grade_level: string | null }>();
-      for (const row of data ?? []) {
+      for (const row of await onlyCurrentYear((data ?? []) as { classes?: { academic_year_id?: string | null } | null }[])) {
         const r = row as unknown as {
           class_section_id: string;
           classes: { id: string; name: string; grade_level: string | null } | null;

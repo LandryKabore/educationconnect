@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -58,11 +59,13 @@ export default function MesEleves() {
     queryKey: ["teacher-mes-eleves", user?.id, "v2"],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data: aff, error } = await supabase
+      const { data: affAll, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, subject_id, classes(id, name, grade_level), matieres(name)")
+        .select("class_section_id, subject_id, classes(id, name, grade_level, academic_year_id), matieres(name)")
         .eq("teacher_id", user!.id);
       if (error) throw error;
+      // this school year's classes only (last year's copies showed every class twice)
+      const aff = await onlyCurrentYear((affAll ?? []) as { classes?: { academic_year_id?: string | null } | null }[]);
 
       const classMap = new Map<string, ClassTab>();
       for (const row of aff ?? []) {

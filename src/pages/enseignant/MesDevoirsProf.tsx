@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { onlyCurrentYear } from "@/lib/currentYear";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -65,11 +66,13 @@ export default function MesDevoirsProf() {
     queryKey: ["teacher-mes-devoirs", user?.id, "v2"],
     enabled: !!user?.id,
     queryFn: async () => {
-      const { data: aff, error } = await supabase
+      const { data: affAll, error } = await supabase
         .from("affectations_enseignement")
-        .select("class_section_id, subject_id, classes(id, name, grade_level), matieres(name)")
+        .select("class_section_id, subject_id, classes(id, name, grade_level, academic_year_id), matieres(name)")
         .eq("teacher_id", user!.id);
       if (error) throw error;
+      // this school year's classes only (last year's copies showed every class twice)
+      const aff = await onlyCurrentYear((affAll ?? []) as { classes?: { academic_year_id?: string | null } | null }[]);
       const byClass = new Map<string, { classId: string; className: string; gradeLevel: string | null }>();
       const subjectsByClass = new Map<string, { id: string; name: string }[]>();
       for (const row of aff ?? []) {
